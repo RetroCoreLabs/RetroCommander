@@ -51,12 +51,42 @@ namespace RetroCommander.Cli.Tests
             string[] commands =
             {
                 "formats", "new", "ls", "info", "copy-out", "copy-in", "conversions", "copy", "move",
-                "mkdir", "rm", "rename", "props", "view", "convert", "assoc", "script"
+                "mkdir", "rm", "rename", "props", "setprop", "view", "convert", "assoc", "script"
             };
             for (int i = 0; i < commands.Length; i++)
             {
                 Assert.That(output, Does.Contain("  " + commands[i] + " "), commands[i]);
             }
+        }
+
+        // props shows RetroIO's labels with * on what can change; setprop changes it in place and
+        // prints what the disk now holds; a refused value names the property and changes nothing.
+        [Test]
+        public async Task SetProp_ChangesAPropertyInPlace_AndRefusesABadValue()
+        {
+            string host = Path.Combine(_dir, "HELLO");
+            File.WriteAllBytes(host, new byte[] { 1, 2, 3 });
+            string disk = Path.Combine(_dir, "p.d64");
+            Assert.That((await Run("new", disk, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", host, disk)).Code, Is.EqualTo(0));
+
+            (int code, string shown, string err) = await Run("props", disk + ":HELLO");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(shown, Does.Match(@"\* .*cbm\.locked\s+no"));
+
+            (code, string changed, err) = await Run("setprop", disk + ":HELLO", "cbm.locked=true");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(changed, Does.Contain("(cbm.locked) = yes"));
+
+            (_, shown, _) = await Run("props", disk + ":HELLO");
+            Assert.That(shown, Does.Match(@"cbm\.locked\s+yes"), "the change did not stay on the disk");
+
+            (code, _, err) = await Run("setprop", disk + ":HELLO", "cbm.file_type=NOT-A-TYPE");
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(err, Does.Contain("cbm.file_type"));
+
+            (code, _, err) = await Run("setprop", disk + ":HELLO", "nonsense");
+            Assert.That(code, Is.EqualTo(2), err);
         }
 
         [Test]

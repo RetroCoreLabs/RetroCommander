@@ -47,7 +47,8 @@ namespace RetroCommander.Cli
             "  mkdir DISK:PATH                  make a folder\n" +
             "  rm DISK:FILE...                  delete files or folders\n" +
             "  rename DISK:FILE NEWNAME         rename a file or folder\n" +
-            "  props DISK:FILE                  every property the disk keeps for a file\n" +
+            "  props DISK:FILE                  every property the disk keeps for a file, * = can be changed\n" +
+            "  setprop DISK:FILE KEY=VALUE...   change properties in place (KEY as props shows it)\n" +
             "  view DISK:FILE [--text|--hex]    show a file: as text, or as hex when it is not text\n" +
             "  dirart list DISK                 directory names, the disk name and id as raw bytes\n" +
             "  dirart add DISK POSITION NAME    put a separator line (directory art) at POSITION\n" +
@@ -160,6 +161,9 @@ namespace RetroCommander.Cli
                         return 0;
                     case "props":
                         await PropsAsync(o);
+                        return 0;
+                    case "setprop":
+                        await SetPropAsync(o);
                         return 0;
                     case "view":
                         await ViewAsync(o);

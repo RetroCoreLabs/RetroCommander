@@ -20,9 +20,12 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - **Choosing the machine of a disk** when detection finds several layouts or none (CP/M first):
   RetroIO lists the layouts that fit and the options for typing one in; RetroCommander shows the
   list and remembers the choice per image.
-- **Properties view and editor built from RetroIO's property descriptions:** label, kind, allowed
-  values, whether it can be changed; changes go through RetroIO's one general call. Replaces the
-  NDFS-only access box. CP/M passwords come in this way, not by name.
+- **Properties window built from RetroIO's property descriptions.** The shared code
+  (`Core/Services/FileProperties.cs`) and the CLI (`props`, `setprop`) are done. The window waits
+  on two RetroIO fixes, asked for on 2026-11-29: ND dates are described as plain numbers, and the
+  ND access can be changed only as a raw number, not in the SINTRAN form. Built now, the window
+  would show less than its ND-only code does today. When the fixes arrive, the window gets one
+  editor for every format, and the ND access box and the ND date decoding are deleted.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
   properties of their own.
 - B4 in `BUGS.md`: the suspected cause (a whole blank disk made in memory) is removed and measured;

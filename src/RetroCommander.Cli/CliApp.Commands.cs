@@ -13,8 +13,10 @@ using System.Text;
 using System.Threading.Tasks;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Operations;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
+using RetroIO.Storage.Core.FileSources;
 using RetroIO.Storage.Local.Images;
 
 namespace RetroCommander.Cli
@@ -217,7 +219,37 @@ namespace RetroCommander.Cli
             try
             {
                 IFileSystemEntry entry = await FindEntryAsync(panel, target.Path);
-                // Every property the driver gives for the file, under the names it uses.
+                if (panel is DriverAdapterFileSystemPanel disk)
+                {
+                    // A disk image: the rows, their labels, the way each value reads and whether it
+                    // can be changed all come from RetroIO's descriptions (FileProperties).
+                    FilePropertyRow[] described = await FileProperties.ReadAsync(disk.FileSource, entry.FullPath);
+
+                    // First what every file has (the Properties window's top part), then the
+                    // disk's own properties.
+                    _out.WriteLine("Name:      " + entry.Name);
+                    _out.WriteLine("Location:  " + entry.FullPath);
+                    if (!entry.IsDirectory)
+                    {
+                        _out.WriteLine("Size:      " + entry.Size.ToString("N0", CultureInfo.InvariantCulture) + " bytes");
+                    }
+                    if (entry.ModifiedDate.HasValue)
+                    {
+                        _out.WriteLine("Modified:  " + entry.ModifiedDate.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                    }
+                    _out.WriteLine();
+
+                    string[][] table = new string[described.Length][];
+                    for (int i = 0; i < described.Length; i++)
+                    {
+                        table[i] = new[] { (described[i].CanChange ? "* " : "  ") + described[i].Label, described[i].Key, described[i].Shown };
+                    }
+                    WriteTable(table);
+                    return;
+                }
+
+                // A folder on this computer is not a RetroIO file source yet (RetroIO FILE-SOURCES.md
+                // moves it there); until then its properties are listed as the panel gives them.
                 IReadOnlyDictionary<string, object?> all = entry.Properties.GetAllProperties();
                 List<string[]> rows = new List<string[]>();
                 foreach (KeyValuePair<string, object?> kvp in all)
@@ -226,6 +258,67 @@ namespace RetroCommander.Cli
                 }
                 rows.Sort(static (a, b) => string.CompareOrdinal(a[0], b[0]));
                 WriteTable(rows.ToArray());
+            }
+            finally
+            {
+                target.Close(panel);
+            }
+        }
+
+        private async Task SetPropAsync(GlobalOptions o)
+        {
+            const string Usage = "setprop DISK:FILE KEY=VALUE...";
+            // Not OneDisk: that wants exactly one word after the command, and this one takes the
+            // changes after the disk.
+            if (o.Words.Count < 3)
+            {
+                throw new CliException(Usage + ": give at least one KEY=VALUE", usage: true);
+            }
+            DiskTarget target = DiskTarget.Parse(o.Words[1]);
+
+            Dictionary<string, string> changes = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 2; i < o.Words.Count; i++)
+            {
+                string word = o.Words[i];
+                int eq = word.IndexOf('=');
+                if (eq <= 0)
+                {
+                    throw new CliException(Usage + ": '" + word + "' is not KEY=VALUE", usage: true);
+                }
+                changes[word.Substring(0, eq)] = word.Substring(eq + 1);
+            }
+
+            IFileSystemPanel panel = await target.OpenAsync(o, write: true);
+            try
+            {
+                IFileSystemEntry entry = await FindEntryAsync(panel, target.Path);
+                if (panel is not DriverAdapterFileSystemPanel disk)
+                {
+                    throw new CliException(target.Path + ": this is not a disk image; it has no properties that can be changed here");
+                }
+
+                try
+                {
+                    await FileProperties.ChangeAsync(disk.FileSource, entry.FullPath, changes);
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new CliException(target.Path + ": " + ex.Message);
+                }
+                catch (FileSourceException ex)
+                {
+                    throw new CliException(target.Path + ": " + ex.Message);
+                }
+
+                // Read back, so what is printed is what the disk now holds, not what was asked for.
+                FilePropertyRow[] rows = await FileProperties.ReadAsync(disk.FileSource, entry.FullPath);
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    if (changes.ContainsKey(rows[i].Key))
+                    {
+                        _out.WriteLine(rows[i].Label + " (" + rows[i].Key + ") = " + rows[i].Shown);
+                    }
+                }
             }
             finally
             {

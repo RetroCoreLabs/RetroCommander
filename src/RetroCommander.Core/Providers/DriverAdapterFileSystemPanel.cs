@@ -56,6 +56,22 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// </summary>
     public IFileSystemDriver Driver => _driver;
 
+    /// <summary>
+    /// Gets the same live mount as RetroIO's one shape for "something with files in it", so the
+    /// properties view and editor, and later every other operation, need no driver-specific code.
+    /// </summary>
+    /// <remarks>
+    /// A view on <see cref="Driver"/>, made when first asked for. It is not disposed: disposing a
+    /// <see cref="RetroIO.Storage.Core.FileSources.DriverFileSource"/> disposes its driver, and the
+    /// driver belongs to this panel, which disposes it once in <see cref="Dispose"/>. This adapter is
+    /// to be replaced by the file source itself (RetroIO FILE-SOURCES.md), which ends the two owners.
+    /// </remarks>
+    public RetroIO.Storage.Core.FileSources.IFileSource FileSource
+        => _fileSource ??= new RetroIO.Storage.Core.FileSources.DriverFileSource(
+            _driver, _driver.VolumeLabel, RetroIO.Storage.Core.Utilities.PathCleaner.ExtractFilePathFromUri(_volumeUrn), IsReadOnly);
+
+    private RetroIO.Storage.Core.FileSources.IFileSource? _fileSource;
+
     /// <inheritdoc/>
     public string VolumeUrn => _volumeUrn;
 

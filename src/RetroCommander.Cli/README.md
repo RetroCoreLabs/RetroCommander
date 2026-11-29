@@ -173,13 +173,32 @@ rename DISK:FILE NEWNAME
 `rm` takes several files, all on one disk. A disk whose format has no folders refuses `mkdir` with
 the driver's message. Names must follow the disk's own rules; the driver refuses one that does not.
 
-### props
+### props and setprop
 
 ```text
 props DISK:FILE
+setprop DISK:FILE KEY=VALUE [KEY=VALUE...]
 ```
 
-Every property the disk keeps for the file, under the names the driver uses.
+`props` first prints what every file has: name, location, size and date. Then it lists every
+property the disk keeps for the file in three columns: the name, the key, and the value. A `*` before the name means the property can be changed. On a disk image, all of this
+comes from RetroIO's description of each property, so the program knows no format of its own:
+- a flag reads `yes` or `no`;
+- a choice reads by its label;
+- a password reads `(set)` or `(none)`, and is never printed.
+
+`setprop` changes properties in place, without rewriting the file. KEY is the key column of
+`props`. A value is in the same form RetroIO uses everywhere: `true` or `false` for a flag, one of
+the listed values for a choice, `yyyy-MM-ddTHH:mm:ss` for a date. Each value is checked against
+the property's description first. If any change is refused, nothing is changed, and the message
+names the property. Afterwards the program reads the disk back and prints what it now holds.
+
+```text
+retrocommander-cli setprop game.d64:HELLO cbm.locked=true
+Locked (cbm.locked) = yes
+```
+
+`setprop` works on disk images only. A folder on this computer is not described by RetroIO yet.
 
 ### view
 
