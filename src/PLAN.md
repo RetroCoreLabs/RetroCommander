@@ -14,7 +14,7 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   renames and makes folders in RetroIO (attributes not yet); untested here, and RetroIO has an
   open bug where its listing mixes up folders and small files.
 - **Free space from RetroIO:** RetroIO now reports free and total bytes for a disk whose format
-  can count them (Commodore D64, D71 and D81 so far). RetroCommander shows free space only for
+  can count them (Commodore D64, D71 and D81, and BSD V7, so far). RetroCommander shows free space only for
   NDFS, through its own NDFS code; it should show RetroIO's numbers for every format instead.
 - **COSMOS file server over XMSG:** comes as a RetroIO kind (RetroIO step 4) and then appears in
   the Open window by itself; tried on a real D100 before it counts as done. Not Azure (Ronny,
