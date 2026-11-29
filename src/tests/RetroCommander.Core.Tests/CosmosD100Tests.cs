@@ -1,0 +1,166 @@
+//
+// SPDX-License-Identifier: MIT
+// Copyright (c) 1985-2026 Ronny Hansen
+// RetroCore Labs - https://github.com/RetroCoreLabs/RetroCommander
+// RetroCommander - Dual-pane file manager for retro disk images
+//
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using RetroCommander.Core.Abstractions;
+using RetroCommander.Core.Providers;
+using RetroCommander.Core.Services;
+using RetroIO.Storage.Core.FileSources;
+
+namespace RetroCommander.Core.Tests;
+
+/// <summary>
+/// The COSMOS kind, used through RetroCommander's general parts only, against a real SINTRAN
+/// machine: D100 run by RetroCore, reached over its HDLC line.
+/// </summary>
+/// <remarks>
+/// <para><b>What it needs, and why it is explicit</b></para>
+/// It runs only when asked for by name: D100 must be running (its HDLC line 2 listens on TCP 10362
+/// on this computer) and must know our system number 19999. When asked for and D100 is not there,
+/// it fails; it never skips.
+/// <para><b>What it proves</b></para>
+/// Every step goes through what any kind would use: the shared settings kept in a store (in the
+/// test's own folder, never the user's), the Open path of <see cref="FileSourceConnections"/>, a
+/// panel, and <see cref="FolderLogin"/>. Only the kind's id, "cosmos", is named.
+/// </remarks>
+[TestFixture]
+[Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362")]
+[Category("RealNetwork")]
+public class CosmosD100Tests
+{
+    private string _dir = null!;
+
+    [SetUp]
+    public void MakeFolder()
+    {
+        _dir = Path.Combine(Path.GetTempPath(), "retrocommander-cosmos-" + Environment.ProcessId);
+        Directory.CreateDirectory(_dir);
+    }
+
+    [TearDown]
+    public void RemoveFolder()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Test]
+    public async Task D100_ListsWritesReadsDeletes_AndARefusedLoginIsAskedAgain()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind? kind = connections.Find("cosmos");
+        Assert.That(kind, Is.Not.Null, "RetroIO offers COSMOS");
+        Assert.That(kind, Is.InstanceOf<ISharedSettingsKind>(), "its link is a shared setting");
+
+        // The link keeps a small state file (a message count per machine); by default in the
+        // user's application data. The test keeps it in its own folder instead. Only the test
+        // names the COSMOS type; RetroCommander does not.
+        ((RetroIO.Protocols.Xmsg.Hosting.FileSources.CosmosFileSourceKind)kind!).StateFolder = Path.Combine(_dir, "cosmos-state");
+
+        // The link, kept as the settings window keeps it.
+        SharedSettingsStore store = new SharedSettingsStore(Path.Combine(_dir, "shared-settings.json"));
+        Assert.That(store.Apply(kind!), Is.Not.Null, "with nothing kept, the link is not good yet");
+        store.Set(kind!.Id, new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "hdlc",
+            ["hdlc_mode"] = ((ISharedSettingsKind)kind).SharedSettingsOptions[FindIndex((ISharedSettingsKind)kind, "hdlc_mode")].Default,
+            ["hdlc_host"] = "127.0.0.1",
+            ["hdlc_port"] = "10362",
+        });
+        Assert.That(store.Apply(kind), Is.Null);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        Assert.That(Names(panel), Does.Contain("D100"), "the machines are the top level");
+        Assert.That(FolderLogin.FolderFor(panel, "/"), Is.Null, "no login covers the top level");
+
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+        Assert.That(FolderLogin.FolderFor(panel, "/D100"), Is.EqualTo("/D100"));
+        Assert.That(FolderLogin.UserFor(panel, "/D100"), Is.EqualTo("SYSTEM"));
+
+        // A file written, listed, read back and deleted. SINTRAN keeps NAME:TYPE.
+        byte[] bytes = new byte[1500];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)('A' + (i % 26));
+        using (MemoryStream content = new MemoryStream(bytes))
+        {
+            await panel.CreateFileAsync("RCTEST:DATA", content);
+        }
+
+        await panel.RefreshAsync();
+        IFileSystemEntry written = Find(panel, "RCTEST:DATA");
+        using (Stream s = await written.OpenReadAsync())
+        using (MemoryStream back = new MemoryStream())
+        {
+            await s.CopyToAsync(back);
+            Assert.That(back.ToArray(), Is.EqualTo(bytes));
+        }
+
+        await panel.DeleteAsync(written);
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Not.Contain("RCTEST:DATA"));
+
+        // A wrong password: the next listing is refused as a login, and the panel stays where it was.
+        await panel.NavigateUpAsync();
+        Assert.That(await FolderLogin.LogInAsync(panel, "/D100", "SYSTEM", "NOT-THE-PASSWORD"), Is.True);
+        FileSourceException? refused = null;
+        try
+        {
+            await panel.NavigateIntoAsync(Find(panel, "D100"));
+        }
+        catch (FileSourceException ex)
+        {
+            refused = ex;
+        }
+
+        Assert.That(refused, Is.Not.Null, "a wrong password is refused");
+        Assert.That(refused!.Error, Is.EqualTo(FileSourceError.LoginRefused), refused.Message);
+        Assert.That(panel.CurrentPath, Is.EqualTo("/"), "a refused folder leaves the panel where it was");
+        Assert.That(Names(panel), Does.Contain("D100"));
+
+        // Logged in again as SYSTEM with no password, the machine opens.
+        Assert.That(await FolderLogin.LogInAsync(panel, "/D100", "SYSTEM", null), Is.True);
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+    }
+
+    private static int FindIndex(ISharedSettingsKind kind, string id)
+    {
+        for (int i = 0; i < kind.SharedSettingsOptions.Count; i++)
+        {
+            if (kind.SharedSettingsOptions[i].Id == id)
+                return i;
+        }
+
+        throw new AssertionException("no shared setting '" + id + "'");
+    }
+
+    private static List<string> Names(IFileSystemPanel panel)
+    {
+        List<string> names = new();
+        for (int i = 0; i < panel.Entries.Count; i++)
+            names.Add(panel.Entries[i].Name);
+        return names;
+    }
+
+    private static IFileSystemEntry Find(IFileSystemPanel panel, string name)
+    {
+        for (int i = 0; i < panel.Entries.Count; i++)
+        {
+            if (panel.Entries[i].Name == name)
+                return panel.Entries[i];
+        }
+
+        throw new AssertionException("'" + name + "' is not listed; listed: " + string.Join(", ", Names(panel)));
+    }
+}

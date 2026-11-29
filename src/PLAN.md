@@ -16,10 +16,13 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - **Free space from RetroIO:** RetroIO now reports free and total bytes for a disk whose format
   can count them (Commodore D64, D71 and D81, and BSD V7, so far). RetroCommander shows free space only for
   NDFS, through its own NDFS code; it should show RetroIO's numbers for every format instead.
-- **COSMOS file server over XMSG:** comes as a RetroIO kind (RetroIO step 4) and then appears in
-  the Open window by itself; tried on a real D100 before it counts as done. Not Azure (Ronny,
-  2026-11-29). RetroIO, 2026-11-29: reading and writing a file work; listing a folder waits on
-  decoding a 62-byte folder description, which needs D100.
+- **COSMOS, what is left:** works in the Open window, through the shared link settings and the
+  per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
+  (`CosmosD100Tests`, explicit; about 4 minutes). Open: D100's HDLC line 1 (TCP 10364, LU 1360)
+  takes the TCP connection but the link never comes up; not measured why. Not offered by RetroIO
+  yet: HDLC over a serial port, and Ethernet straight on a network adapter; its Ethernet over UDP
+  and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
+  been read on a machine. The CLI has no way yet to give the shared link settings.
 - **Servers in the sidebar and saved connections:** an opened server is not added to the sidebar's
   Mounts or remembered; the sidebar reopens by address through the old image path, which does not
   know servers.
