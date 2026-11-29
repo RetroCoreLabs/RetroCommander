@@ -7,243 +7,304 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Partitions;
-using RetroIO.Storage.Ndfs.Drivers;
-using RetroIO.Storage.Ndfs.FileSystems;
+using RetroIO.Storage.Core.FileSources;
 
 namespace RetroCommander.Desktop;
 
 /// <summary>
-/// Dialog where the user picks a filesystem type, an image path and, where it applies, a partition, and sees the URN that will be mounted.
+/// The window that opens a file server, a folder or a disk image into a panel.
 /// </summary>
 /// <remarks>
-/// It closes with the URN text as its result when the user clicks Mount, or with null on Cancel.
-/// When NDFS is selected and the file exists, it also shows the NDFS volume details and user list.
+/// <para><b>Built from RetroIO, never from a list of its own</b></para>
+/// The entries are the source kinds RetroIO offers a file manager (<see cref="FileSourceConnections"/>),
+/// each with RetroIO's name and description, and the settings shown for one are that kind's
+/// connection settings, each with the editor its kind calls for (<see cref="OptionEditor"/>). A
+/// kind RetroIO adds appears here with no change to this window.
+/// <para><b>Open connects at once</b></para>
+/// Settings are checked against RetroIO's descriptions first, then RetroIO connects. A wrong host
+/// or password is shown in the window, which stays open so it can be corrected.
+/// <para><b>Disk images</b></para>
+/// The last entry takes a disk image file. It is opened the way a double-click opens one, with the
+/// format found by the drivers and the main window's choice of layout.
 /// </remarks>
 public partial class MountDialog : Window
 {
-    private readonly DriverFactory _driverFactory;
+    private readonly FileSourceConnections _connections;
+    private readonly List<Setting> _settings = new();
+    private TextBox? _imagePathBox;
 
     /// <summary>
-    /// Creates the dialog with a <see cref="DriverFactory"/> that has every standard driver registered.
+    /// Creates the window with every kind RetroIO's file-source package offers.
     /// </summary>
-    public MountDialog() : this(DriverFactoryBuilder.CreateWithAllDrivers())
+    public MountDialog() : this(new FileSourceConnections())
     {
     }
 
     /// <summary>
-    /// Creates the dialog using the given driver factory to detect the filesystem when it shows NDFS details.
+    /// Creates the window with the given kinds.
     /// </summary>
-    /// <param name="driverFactory">
-    /// The factory used to detect the driver for an image file.
+    /// <param name="connections">
+    /// The kinds to offer and the way to open them.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// Thrown when <paramref name="driverFactory"/> is null.
+    /// Thrown when <paramref name="connections"/> is null.
     /// </exception>
-    public MountDialog(DriverFactory driverFactory)
+    public MountDialog(FileSourceConnections connections)
     {
-        _driverFactory = driverFactory ?? throw new ArgumentNullException(nameof(driverFactory));
-
+        _connections = connections ?? throw new ArgumentNullException(nameof(connections));
         InitializeComponent();
 
-        FileSystemTypeCombo.SelectionChanged += OnTypeChanged;
-        PathTextBox.TextChanged += OnPathChanged;
-        PartitionCombo.SelectionChanged += OnPartitionChanged;
-
-        UpdateUrnPreview();
-    }
-
-    private async void OnTypeChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        UpdatePartitionVisibility();
-        UpdateUrnPreview();
-        await LoadNdfsInformationIfNeeded();
-    }
-
-    private async void OnPathChanged(object? sender, TextChangedEventArgs e)
-    {
-        UpdateUrnPreview();
-        await LoadNdfsInformationIfNeeded();
-    }
-
-    private void OnPartitionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        UpdateUrnPreview();
-    }
-
-    private void UpdatePartitionVisibility()
-    {
-        // Show partition selector for filesystems that support partitions
-        int selectedIndex = FileSystemTypeCombo.SelectedIndex;
-
-        // Show for:
-        // - Index 9: BSD Disk Image (can have BSD disk label with 8 partitions)
-        // - Future: PC hard disk images with MBR/GPT can be added here
-        bool showPartitions = selectedIndex == 9;  // BSD filesystem
-
-        PartitionPanel.IsVisible = showPartitions;
-    }
-
-    private void UpdateUrnPreview()
-    {
-        // Map UI index to FileSystemScheme enum
-        var scheme = FileSystemTypeCombo.SelectedIndex switch
+        IReadOnlyList<IFileSourceKind> kinds = _connections.Offered;
+        for (int i = 0; i < kinds.Count; i++)
         {
-            0 => FileSystemScheme.File,
-            1 => FileSystemScheme.Ftp,
-            2 => FileSystemScheme.Ftps,
-            3 => FileSystemScheme.Sftp,
-            4 => FileSystemScheme.Tnfs,
-            5 => FileSystemScheme.Ndfs,
-            6 => FileSystemScheme.D64,
-            7 => FileSystemScheme.D71,
-            8 => FileSystemScheme.D81,
-            9 => FileSystemScheme.V7,
-            10 => FileSystemScheme.Zip,
-            _ => FileSystemScheme.File
-        };
-
-        var type = scheme.ToSchemeString() + "://";
-        // Only add extra / for file:// scheme (RFC standard), not for custom schemes
-        // Custom schemes like bsd://, d64://, etc. should use cleaner format
-        if (scheme == FileSystemScheme.File)
-        {
-            type += "/";  // file:/// format for local files (RFC standard)
+            KindCombo.Items.Add(new ComboBoxItem { Content = kinds[i].Name, Tag = kinds[i] });
         }
 
-        var path = PathTextBox.Text ?? "";
+        KindCombo.Items.Add(new ComboBoxItem { Content = DiskImageName });
+        KindCombo.SelectionChanged += (s, e) => ShowSettings();
+        KindCombo.SelectedIndex = 0;
+    }
 
-        // Check if this is a network filesystem
-        bool isNetwork = scheme.IsNetworkFilesystem();
+    /// <summary>
+    /// The name of the entry that opens a disk image file.
+    /// </summary>
+    internal const string DiskImageName = "Disk image file";
 
-        // Check if partition selector is visible
-        bool hasPartition = PartitionPanel.IsVisible;
-        string partition = "";
-        if (hasPartition && PartitionCombo.SelectedIndex >= 0)
+    /// <summary>
+    /// Gets what the window opened: an open server or folder, or a disk image file to open.
+    /// </summary>
+    /// <remarks>
+    /// Also the window's result. Null when it was cancelled.
+    /// </remarks>
+    public MountChoice? Choice { get; private set; }
+
+    /// <summary>
+    /// Picks an entry by the kind's id, for tests.
+    /// </summary>
+    /// <param name="id">
+    /// RetroIO's id for the kind, or null for the disk image entry.
+    /// </param>
+    internal void Select(string? id)
+    {
+        for (int i = 0; i < KindCombo.Items.Count; i++)
         {
-            // Get partition ID from selected item's Tag (if available), otherwise use index
-            var selectedItem = PartitionCombo.SelectedItem as ComboBoxItem;
-            if (selectedItem?.Tag is string partitionId && !string.IsNullOrEmpty(partitionId))
+            IFileSourceKind? kind = (KindCombo.Items[i] as ComboBoxItem)?.Tag as IFileSourceKind;
+            if ((id == null && kind == null) || (kind != null && string.Equals(kind.Id, id, StringComparison.OrdinalIgnoreCase)))
             {
-                // Skip fragment for "raw" filesystem (no partitions)
-                if (partitionId != "raw")
-                {
-                    partition = "#" + partitionId;
-                }
-            }
-            else if (PartitionCombo.SelectedIndex > 0 || selectedItem?.Tag != null)
-            {
-                // Fallback: use index-based partition letter for BSD
-                partition = "#" + ((char)('a' + PartitionCombo.SelectedIndex)).ToString();
+                KindCombo.SelectedIndex = i;
+                return;
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            if (isNetwork)
-            {
-                // Network URN format: scheme://user:pass@host:port/path#partition
-                UrnPreview.Text = type + path + partition;
-            }
-            else
-            {
-                // File URN format: scheme:///path#partition
-                var cleanPath = path.Replace("\\", "/");
-                UrnPreview.Text = type + cleanPath + partition;
-            }
-        }
-        else
-        {
-            if (isNetwork)
-            {
-                UrnPreview.Text = type + "user:pass@host:port/path" + partition;
-            }
-            else
-            {
-                UrnPreview.Text = type + "<path>" + partition;
-            }
-        }
+        throw new ArgumentException("No entry for '" + id + "'.", nameof(id));
     }
 
-    private async void OnBrowseClick(object? sender, RoutedEventArgs e)
+    /// <summary>
+    /// Gives the editor for one setting of the selected kind, for tests.
+    /// </summary>
+    /// <param name="id">
+    /// RetroIO's id for the setting.
+    /// </param>
+    /// <returns>
+    /// The editor, or null when the kind has no such setting.
+    /// </returns>
+    internal Control? EditorFor(string id)
     {
-        var storage = StorageProvider;
-        int selectedIndex = FileSystemTypeCombo.SelectedIndex;
-
-        // Browse button only works for local files/folders, not network protocols
-        if (selectedIndex >= 1 && selectedIndex <= 4)
+        for (int i = 0; i < _settings.Count; i++)
         {
-            // Network protocols (FTP, FTPS, SFTP, TNFS) - no file browser
+            if (_settings[i].Description.Id == id)
+            {
+                return _settings[i].Control;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gives the text box for the disk image path, for tests; null unless that entry is chosen.
+    /// </summary>
+    internal TextBox? ImagePathBox => _imagePathBox;
+
+    private IFileSourceKind? SelectedKind => (KindCombo.SelectedItem as ComboBoxItem)?.Tag as IFileSourceKind;
+
+    private void ShowSettings()
+    {
+        SettingsGrid.Children.Clear();
+        SettingsGrid.RowDefinitions.Clear();
+        _settings.Clear();
+        _imagePathBox = null;
+        StatusText.Text = string.Empty;
+
+        IFileSourceKind? kind = SelectedKind;
+        int row = 0;
+        if (kind == null)
+        {
+            KindDescriptionText.Text = "A disk image file on this computer. Its format is found from its contents.";
+            _imagePathBox = new TextBox { Watermark = "Path to the image file", MinWidth = 200 };
+            AddRow(ref row, "File:", _imagePathBox, null, true);
             return;
         }
 
-        if (selectedIndex == 0)
+        KindDescriptionText.Text = kind.Description;
+        IReadOnlyList<OptionDescription> options = kind.ConnectionOptions;
+        for (int i = 0; i < options.Count; i++)
         {
-            // Browse for folder (Windows Folder)
-            var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
-            {
-                Title = "Select Folder",
-                AllowMultiple = false
-            });
+            OptionDescription d = options[i];
+            Control editor = OptionEditor.Make(d, d.Default);
+            _settings.Add(new Setting(d, editor));
 
-            if (folders.Count > 0)
-            {
-                PathTextBox.Text = folders[0].Path.LocalPath;
-            }
-        }
-        else if (selectedIndex == 10)
-        {
-            // Browse for ZIP archive
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select ZIP Archive",
-                AllowMultiple = false,
-                FileTypeFilter = new List<FilePickerFileType>
-                {
-                    new FilePickerFileType("ZIP Archives") { Patterns = new[] { "*.zip", "*.jar", "*.apk" } },
-                    new FilePickerFileType("All Files") { Patterns = new[] { "*.*" } }
-                }
-            });
-
-            if (files.Count > 0)
-            {
-                PathTextBox.Text = files[0].Path.LocalPath;
-            }
-        }
-        else
-        {
-            // Browse for a disk image. The filter lists every extension the registered drivers
-            // know (KnownDiskImageTypes), so a new driver appears here without a UI change.
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select Disk Image",
-                AllowMultiple = false,
-                FileTypeFilter = new List<FilePickerFileType>
-                {
-                    new FilePickerFileType("Disk Images") { Patterns = RetroCommander.Core.Services.KnownDiskImageTypes.GetFilePickerPatterns() },
-                    new FilePickerFileType("All Files") { Patterns = new[] { "*.*" } }
-                }
-            });
-
-            if (files.Count > 0)
-            {
-                PathTextBox.Text = files[0].Path.LocalPath;
-            }
+            // A folder on this computer can be picked with the system's folder window. Chosen by
+            // RetroIO's shared folder setting and the kind's group, not by the kind's name.
+            bool browse = kind.Group == FileSourceGroup.Local && d.Id == ConnectionSettings.PathId;
+            AddRow(ref row, d.Label + ":", editor, d.Description, browse);
         }
     }
 
-    private void OnMountClick(object? sender, RoutedEventArgs e)
+    private void AddRow(ref int row, string label, Control editor, string? help, bool browse)
     {
-        Close(UrnPreview.Text);
+        SettingsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        TextBlock labelBlock = new TextBlock
+        {
+            Text = label,
+            Classes = { "fluent-text-secondary" },
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        if (!string.IsNullOrEmpty(help))
+        {
+            ToolTip.SetTip(labelBlock, help);
+            ToolTip.SetTip(editor, help);
+        }
+
+        Grid.SetRow(labelBlock, row);
+        Grid.SetColumn(labelBlock, 0);
+        SettingsGrid.Children.Add(labelBlock);
+        Grid.SetRow(editor, row);
+        Grid.SetColumn(editor, 1);
+        SettingsGrid.Children.Add(editor);
+
+        if (browse && editor is TextBox box)
+        {
+            Button button = new Button { Content = "Browse...", Classes = { "fluent-button" } };
+            button.Click += async (s, e) => await BrowseAsync(box);
+            Grid.SetRow(button, row);
+            Grid.SetColumn(button, 2);
+            SettingsGrid.Children.Add(button);
+        }
+
+        row++;
+    }
+
+    private async Task BrowseAsync(TextBox box)
+    {
+        if (SelectedKind == null)
+        {
+            // The filter lists every extension the registered drivers know, so a new driver
+            // appears here without a change.
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Choose a disk image",
+                AllowMultiple = false,
+                FileTypeFilter = new List<FilePickerFileType>
+                {
+                    new FilePickerFileType("Disk images") { Patterns = KnownDiskImageTypes.GetFilePickerPatterns() },
+                    new FilePickerFileType("All files") { Patterns = new[] { "*.*" } },
+                },
+            });
+            if (files.Count > 0)
+            {
+                box.Text = files[0].Path.LocalPath;
+            }
+
+            return;
+        }
+
+        IReadOnlyList<IStorageFolder> folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Choose a folder",
+            AllowMultiple = false,
+        });
+        if (folders.Count > 0)
+        {
+            box.Text = folders[0].Path.LocalPath;
+        }
+    }
+
+    private async void OnOpenClick(object? sender, RoutedEventArgs e)
+    {
+        await OpenAsync();
+        if (Choice != null)
+        {
+            Close(Choice);
+        }
+    }
+
+    /// <summary>
+    /// Checks the settings, opens the source, and sets <see cref="Choice"/> when it worked.
+    /// </summary>
+    /// <returns>
+    /// A task that ends when the source is open or the reason it is not is shown in the window.
+    /// </returns>
+    internal async Task OpenAsync()
+    {
+        IFileSourceKind? kind = SelectedKind;
+        if (kind == null)
+        {
+            string path = (_imagePathBox?.Text ?? string.Empty).Trim();
+            if (path.Length == 0 || !System.IO.File.Exists(path))
+            {
+                StatusText.Text = "Choose a disk image file that exists.";
+                return;
+            }
+
+            Choice = new MountChoice(null, path);
+            return;
+        }
+
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+        for (int i = 0; i < _settings.Count; i++)
+        {
+            string? v = OptionEditor.Read(_settings[i].Description, _settings[i].Control);
+            if (v != null)
+            {
+                values[_settings[i].Description.Id] = v;
+            }
+        }
+
+        string? problem = FileSourceConnections.Check(kind, values);
+        if (problem != null)
+        {
+            StatusText.Text = problem;
+            return;
+        }
+
+        OpenButton.IsEnabled = false;
+        StatusText.Text = "Connecting...";
+        try
+        {
+            FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values);
+            Choice = new MountChoice(panel, null);
+            StatusText.Text = string.Empty;
+        }
+        catch (FileSourceException ex)
+        {
+            StatusText.Text = "Could not open: " + ex.Message;
+        }
+        catch (Exception ex) when (ex is System.Net.Sockets.SocketException || ex is System.IO.IOException || ex is TimeoutException || ex is UnauthorizedAccessException)
+        {
+            StatusText.Text = "Could not open: " + ex.Message;
+        }
+        finally
+        {
+            OpenButton.IsEnabled = true;
+        }
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e)
@@ -251,232 +312,29 @@ public partial class MountDialog : Window
         Close(null);
     }
 
-    private async void OnDetectPartitionsClick(object? sender, RoutedEventArgs e)
+    // One connection setting with its editor.
+    private sealed class Setting
     {
-        var path = PathTextBox.Text;
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        public Setting(OptionDescription description, Control control)
         {
-            // Show error - need valid file path first
-            await ShowMessageBox("Error", "Please select a valid disk image file first.");
-            return;
+            Description = description;
+            Control = control;
         }
 
-        try
-        {
-            DetectPartitionsButton.IsEnabled = false;
-            DetectPartitionsButton.Content = "Detecting...";
+        public OptionDescription Description { get; }
 
-            var partitions = await Task.Run(() => DetectPartitionsFromImage(path));
-
-            // Clear existing items and add detected partitions
-            PartitionCombo.Items.Clear();
-
-            if (partitions.Count == 0)
-            {
-                // No partitions found - offer raw filesystem option
-                PartitionCombo.Items.Add(new ComboBoxItem
-                {
-                    Content = "Raw filesystem (no partition table)",
-                    Tag = "raw"
-                });
-                PartitionCombo.SelectedIndex = 0;
-            }
-            else
-            {
-                foreach (var partition in partitions)
-                {
-                    PartitionCombo.Items.Add(new ComboBoxItem { Content = partition.DisplayText, Tag = partition.Id });
-                }
-                PartitionCombo.SelectedIndex = 0;
-            }
-        }
-        catch (Exception ex)
-        {
-            await ShowMessageBox("Error", $"Failed to detect partitions: {ex.Message}");
-        }
-        finally
-        {
-            DetectPartitionsButton.IsEnabled = true;
-            DetectPartitionsButton.Content = "Detect Partitions";
-        }
+        public Control Control { get; }
     }
-
-    private async Task ShowMessageBox(string title, string message)
-    {
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = 150,
-            Content = new StackPanel
-            {
-                Margin = new Avalonia.Thickness(20),
-                Spacing = 10,
-                Children =
-                {
-                    new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    new Button
-                    {
-                        Content = "OK",
-                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                        Width = 80
-                    }
-                }
-            },
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-
-        var button = (dialog.Content as StackPanel)?.Children[1] as Button;
-        if (button != null)
-        {
-            button.Click += (s, e) => dialog.Close();
-        }
-
-        await dialog.ShowDialog(this);
-    }
-
-    private List<PartitionInfo> DetectPartitionsFromImage(string imagePath)
-    {
-        // Use library service for all partition detection
-        return PartitionDetectionService.DetectPartitions(imagePath);
-    }
-
-    private async Task LoadNdfsInformationIfNeeded()
-    {
-        // Only load NDFS info if NDFS filesystem type is selected (index 5)
-        if (FileSystemTypeCombo.SelectedIndex != 5)
-        {
-            NdfsInfoPanel.IsVisible = false;
-            return;
-        }
-
-        string path = PathTextBox.Text?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-        {
-            NdfsInfoPanel.IsVisible = false;
-            return;
-        }
-
-        try
-        {
-            await Task.Run(() => LoadNdfsInformation(path));
-        }
-        catch (Exception ex)
-        {
-            // Failed to load NDFS info - hide panel
-            NdfsInfoPanel.IsVisible = false;
-            Console.WriteLine($"Failed to load NDFS info: {ex.Message}");
-        }
-    }
-
-    private void LoadNdfsInformation(string imagePath)
-    {
-        // Use the centralized DriverFactory passed from MainWindow (has ALL drivers registered)
-        var driver = _driverFactory.Detect(imagePath);
-        if (driver == null || driver is not NdfsDriver ndfsDriver)
-        {
-            return;
-        }
-
-        using var stream = File.OpenRead(imagePath);
-        ndfsDriver.Mount(stream, readOnly: true);
-        var ndfs = ndfsDriver.GetFileSystem();
-        if (ndfs == null)
-        {
-            return;
-        }
-
-        // Update UI on UI thread
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            try
-            {
-                // Master block info
-                NdfsDirectoryName.Text = ndfs.GetDirectoryName();
-
-                uint freePages = ndfs.GetPagesAvailable();
-                var masterBlock = ndfs.GetMasterBlock();
-                uint totalPages = masterBlock.ImageSize;
-                uint usedPages = totalPages > freePages ? totalPages - freePages : 0;
-
-                NdfsTotalPages.Text = $"{totalPages} pages";
-                NdfsFreePages.Text = $"{freePages} free / {usedPages} used";
-
-                // Boot info
-                bool isBootable = ndfs.IsBootable();
-                var bootFormat = ndfs.DetectBootFormat();
-                NdfsBootable.Text = isBootable ? $"Yes ({bootFormat})" : "No";
-
-                // Checksum info
-                var extendedInfo = ndfs.GetExtendedMasterBlockInfo();
-                bool hasValidChecksum = ndfs.HasValidExtendedInfo();
-                if (extendedInfo != null && extendedInfo.ContainsKey("ChecksumValid"))
-                {
-                    bool checksumValid = (bool)extendedInfo["ChecksumValid"];
-                    NdfsChecksumStatus.Text = checksumValid ? "✓ Valid" : "⚠ Invalid";
-                }
-                else
-                {
-                    NdfsChecksumStatus.Text = hasValidChecksum ? "✓ Valid (Hard Disk)" : "N/A (Floppy)";
-                }
-
-                // Users list
-                var users = ndfs.GetUsers();
-                var userViewModels = new List<NdfsUserViewModel>();
-                foreach (var user in users)
-                {
-                    userViewModels.Add(new NdfsUserViewModel
-                    {
-                        Name = user.UserName,
-                        Quota = $"Reserved: {user.PagesReserved} pages",
-                        Used = $"Used: {user.PagesUsed} pages"
-                    });
-                }
-                NdfsUsersList.ItemsSource = userViewModels;
-
-                // Extended info text
-                if (extendedInfo != null && hasValidChecksum)
-                {
-                    var extText = string.Join(", ", extendedInfo.Select(kv => $"{kv.Key}: {kv.Value}"));
-                    NdfsExtendedInfoText.Text = extText;
-                    NdfsExtendedInfoPanel.IsVisible = true;
-                }
-                else
-                {
-                    NdfsExtendedInfoPanel.IsVisible = false;
-                }
-
-                // Show the panel
-                NdfsInfoPanel.IsVisible = true;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error updating NDFS UI: {ex.Message}");
-                NdfsInfoPanel.IsVisible = false;
-            }
-        });
-    }
-
 }
 
-// View model for NDFS user list
 /// <summary>
-/// One row in the NDFS user list of <see cref="MountDialog"/>.
+/// What the mount window opened: a server or folder already open in a panel, or a disk image file
+/// for the main window to open.
 /// </summary>
-public class NdfsUserViewModel
-{
-    /// <summary>
-    /// Gets or sets the NDFS user name.
-    /// </summary>
-    public string Name { get; set; } = "";
-
-    /// <summary>
-    /// Gets or sets the display text for the pages reserved for the user, such as "Reserved: 100 pages".
-    /// </summary>
-    public string Quota { get; set; } = "";
-
-    /// <summary>
-    /// Gets or sets the display text for the pages the user has used, such as "Used: 20 pages".
-    /// </summary>
-    public string Used { get; set; } = "";
-}
+/// <param name="Panel">
+/// The open server or folder, or null for a disk image.
+/// </param>
+/// <param name="ImagePath">
+/// The disk image file, or null for a server or folder.
+/// </param>
+public sealed record MountChoice(FileSourcePanel? Panel, string? ImagePath);

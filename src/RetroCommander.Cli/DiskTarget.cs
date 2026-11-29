@@ -26,6 +26,9 @@ namespace RetroCommander.Cli
     /// </remarks>
     internal sealed class DiskTarget : IDisposable
     {
+        // The kinds of server and folder RetroIO offers; made once, they hold no connection.
+        private static readonly FileSourceConnections Connections = new FileSourceConnections();
+
         // The image file this target opened itself (for --as), closed in Dispose.
         private FileStream? _stream;
 
@@ -117,6 +120,32 @@ namespace RetroCommander.Cli
                 return OpenAsLayout(options.Layout, readOnly);
             }
 
+            // A server or folder: the address names one of RetroIO's kinds (FileSourceConnections).
+            // RetroIO checks the settings and connects; its message is the CLI's message.
+            if (IsUrn && Connections.TryParseAddress(Disk, out RetroIO.Storage.Core.FileSources.IFileSourceKind? kind, out System.Collections.Generic.Dictionary<string, string> values))
+            {
+                if (readOnly && !values.ContainsKey(RetroIO.Storage.Core.FileSources.ConnectionSettings.ReadOnlyId)
+                    && HasSetting(kind!, RetroIO.Storage.Core.FileSources.ConnectionSettings.ReadOnlyId))
+                {
+                    values[RetroIO.Storage.Core.FileSources.ConnectionSettings.ReadOnlyId] = "true";
+                }
+
+                string? problem = FileSourceConnections.Check(kind!, values);
+                if (problem != null)
+                {
+                    throw new CliException(problem);
+                }
+
+                try
+                {
+                    return await FileSourceConnections.OpenAsync(kind!, values);
+                }
+                catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
+                {
+                    throw new CliException("cannot open " + Disk + ": " + ex.Message);
+                }
+            }
+
             string urn = IsUrn ? Disk : "file:///" + System.IO.Path.GetFullPath(Disk).Replace('\\', '/');
             if (options.Partition != null)
             {
@@ -132,6 +161,19 @@ namespace RetroCommander.Cli
             {
                 throw new CliException(ex.Message);
             }
+        }
+
+        private static bool HasSetting(RetroIO.Storage.Core.FileSources.IFileSourceKind kind, string id)
+        {
+            for (int i = 0; i < kind.ConnectionOptions.Count; i++)
+            {
+                if (kind.ConnectionOptions[i].Id == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // An empty disk whose bytes are the same on several machines cannot be told apart by

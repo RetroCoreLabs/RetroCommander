@@ -89,6 +89,32 @@ namespace RetroCommander.Cli.Tests
             Assert.That(code, Is.EqualTo(2), err);
         }
 
+        // An address names one of RetroIO's kinds; the CLI opens it through RetroIO, the same way
+        // the window does. A folder on this computer proves the way without a network; the TNFS
+        // server test in Core proves it against a real server.
+        [Test]
+        public async Task AnAddress_OpensThroughRetroIO_AndABadSettingIsNamed()
+        {
+            string folder = Path.Combine(_dir, "share");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "THERE.TXT"), "x");
+            string address = "local:///" + folder.Replace('\\', '/');
+
+            (int code, string listed, string err) = await Run("ls", address);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(listed, Does.Contain("THERE.TXT"));
+
+            string host = Path.Combine(_dir, "NEW.TXT");
+            File.WriteAllText(host, "new");
+            (code, _, err) = await Run("copy-in", host, address);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(File.ReadAllText(Path.Combine(folder, "NEW.TXT")), Is.EqualTo("new"));
+
+            (code, _, err) = await Run("ls", "tnfs://127.0.0.1:99999/");
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(err, Does.Contain("Port"));
+        }
+
         [Test]
         public async Task UnknownCommand_ExitCode2()
         {

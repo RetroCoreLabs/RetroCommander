@@ -349,7 +349,7 @@ namespace RetroCommander.Desktop.Tests
             string? dir = FindDesktopSource();
             if (dir == null)
             {
-                Assert.Ignore("the RetroCommander.Desktop source folder was not found from the test binary");
+                Assert.Fail("the RetroCommander.Desktop source folder was not found from the test binary");
                 return;
             }
 

@@ -1,7 +1,6 @@
 # Plan
 
-**Next:** wait for RetroIO's proposed shape for "something with files in it" (disk images and file
-servers alike), then rebuild the mount window on it.
+**Next:** the machine choice for a disk image (RetroIO step 3, choosing a layout), then COSMOS.
 
 ## Outstanding
 
@@ -9,14 +8,17 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **Mount window built from RetroIO.** Today it has a fixed list of 11 entries, an NDFS-only
-  information panel, partition handling for one kind of disk, and the address built by hand. Its
-  FTP, FTPS, SFTP and TNFS entries never connected: any `scheme://` address is opened as a disk image
-  file on this computer (`VolumeProviderFactory.CreatePanelAsync`). Rebuild it on RetroIO's one shape
-  for disk images and servers, with the format, server and option lists from RetroIO.
-- **File servers:** FTP, FTPS, SFTP (the server key and "trust the first time" as options),
-  TNFS, Econet, and the COSMOS file server over XMSG, each from RetroIO's list of server kinds.
-  Not Azure (Ronny, 2026-11-29). COSMOS is tried on a real machine before it counts as done.
+- **File servers still to prove:** FTP, FTPS and SFTP open through RetroIO's kinds in the Open
+  window and the CLI, but neither RetroIO nor RetroCommander has tried them against a real server
+  (none on this computer). TNFS is tested against RetroIO's own server. Econet is read-only in
+  RetroIO for now.
+- **COSMOS file server over XMSG:** comes as a RetroIO kind (RetroIO step 4) and then appears in
+  the Open window by itself; tried on a real D100 before it counts as done. Not Azure (Ronny,
+  2026-11-29).
+- **Servers in the sidebar and saved connections:** an opened server is not added to the sidebar's
+  Mounts or remembered; the sidebar reopens by address through the old image path, which does not
+  know servers.
+- B5 in `BUGS.md`: a replaced panel is never closed, so images stay locked and servers connected.
 - **Choosing the machine of a disk** when detection finds several layouts or none (CP/M first):
   RetroIO lists the layouts that fit and the options for typing one in; RetroCommander shows the
   list and remembers the choice per image.

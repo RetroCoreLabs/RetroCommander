@@ -504,30 +504,35 @@ public partial class MainWindow : Window
     // Event Handlers
     private async void OnMountClick(object? sender, RoutedEventArgs? e)
     {
-        var dialog = new MountDialog(_driverFactory);
-        var result = await dialog.ShowDialog<string?>(this);
-
-        if (result != null)
+        // The window lists RetroIO's kinds and connects itself (MountDialog); a disk image file
+        // goes the same way as a double-click on one, with detection and the layout choice.
+        var dialog = new MountDialog();
+        MountChoice? choice = await dialog.ShowDialog<MountChoice?>(this);
+        if (choice == null)
         {
-            try
+            return;
+        }
+
+        if (choice.ImagePath != null)
+        {
+            await MountImageFileAsync(choice.ImagePath, _leftPanelActive);
+            return;
+        }
+
+        if (choice.Panel != null)
+        {
+            if (_leftPanelActive)
             {
-                var panel = await _factory.CreatePanelAsync(result);
-                if (_leftPanelActive)
-                {
-                    _leftPanel = panel;
-                    await RefreshLeftPanelAsync();
-                }
-                else
-                {
-                    _rightPanel = panel;
-                    await RefreshRightPanelAsync();
-                }
-                SetStatus($"Mounted: {result}");
+                _leftPanel = choice.Panel;
+                await RefreshLeftPanelAsync();
             }
-            catch (Exception ex)
+            else
             {
-                SetStatus($"Mount failed: {ex.Message}");
+                _rightPanel = choice.Panel;
+                await RefreshRightPanelAsync();
             }
+
+            SetStatus($"✓ Opened {choice.Panel.VolumeUrn}");
         }
     }
 

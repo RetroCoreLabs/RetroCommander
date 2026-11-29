@@ -32,10 +32,29 @@ A disk is named by its image file, and a place on it by a colon and a path:
 | `game.d64:README.TXT` | a file on it |
 | `hd.img:/SUB/FILE.TXT` | a file in a folder |
 | `C:\disks\a.d64:HELLO` | a full Windows path works; the drive letter's colon is not taken as the split |
-| `tnfs://host/` | a URN, opened at its top, as in the window's Mount |
+| `tnfs://host/` | a file server or folder, opened at its top (see below) |
 
 The split is the first colon whose left part is an existing file. Names are matched without
 regard to upper and lower case, as in the window.
+
+### Servers and folders
+
+An address opens one of the kinds RetroIO offers (the same list as the window's Open): a folder
+on this computer, FTP, FTPS, SFTP, TNFS or Econet. The part before `://` is RetroIO's id for the
+kind; the rest fills its settings:
+
+| You write | Setting |
+|---|---|
+| `sftp://ronny@server/...` | user |
+| `ftp://ronny:secret@server/...` | user and password |
+| `tnfs://server:16384/...` | host and port |
+| `.../home/disks` | the folder shown as the top |
+| `...?host_key_check=accept-new` | any other setting the kind has, as `id=value`, several joined by `&` |
+| `local:///E:/Disks` | a folder on this computer |
+
+Every setting is checked against RetroIO's description before anything is sent, and the message
+names the setting. A command that only reads opens the source read-only. A password written in
+the address can be seen by other programs on this computer while the command runs.
 
 A disk driver may put a file somewhere you did not name or change its name. An ND (NDFS) disk
 puts files under the SYSTEM user and writes `README.TXT` as `README:TXT`. `copy-in` always says

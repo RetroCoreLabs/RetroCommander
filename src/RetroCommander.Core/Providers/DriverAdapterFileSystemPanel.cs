@@ -450,7 +450,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
 
     // One spelling of a folder path: "/" between parts, none doubled or at the end, "/" first.
     // "\SYSTEM\SUB\" and "//SYSTEM//SUB" both give "/SYSTEM/SUB"; "", "/" and "//" give "/".
-    private static string Tidy(string? path)
+    internal static string Tidy(string? path)
     {
         if (string.IsNullOrEmpty(path))
             return "/";

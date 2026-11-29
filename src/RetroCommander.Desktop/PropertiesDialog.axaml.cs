@@ -202,66 +202,17 @@ namespace RetroCommander.Desktop
             return false;
         }
 
-        // One editor per kind RetroIO describes; the kind, not the property, picks the control.
+        // One editor per kind RetroIO describes (OptionEditor); the kind, not the property, picks
+        // the control. A secret starts empty and stays unchanged while empty.
         private Control MakeEditor(FilePropertyRow r)
         {
-            OptionDescription d = r.Description!;
-            Control control;
-            switch (d.Kind)
-            {
-                case OptionKind.Flag:
-                    control = new CheckBox { IsChecked = string.Equals(r.Value, "true", StringComparison.OrdinalIgnoreCase) };
-                    break;
-                case OptionKind.Choice:
-                    ComboBox list = new ComboBox { MinWidth = 200 };
-                    for (int c = 0; c < d.Choices.Count; c++)
-                    {
-                        list.Items.Add(new ComboBoxItem { Content = d.ChoiceLabel(d.Choices[c]), Tag = d.Choices[c] });
-                        if (d.Choices[c] == r.Value)
-                        {
-                            list.SelectedIndex = c;
-                        }
-                    }
-
-                    control = list;
-                    break;
-                default:
-                    // A secret starts empty and stays unchanged while empty: the old value is never
-                    // put on the screen.
-                    TextBox box = new TextBox
-                    {
-                        Text = d.Secret ? string.Empty : r.Value,
-                        Watermark = d.Secret ? (r.Value.Length == 0 ? "(none)" : "(set) - type to change") : d.Hint,
-                        MinWidth = 200,
-                    };
-                    if (d.Secret)
-                    {
-                        box.PasswordChar = '•';
-                    }
-
-                    control = box;
-                    break;
-            }
-
+            Control control = OptionEditor.Make(
+                r.Description!, r.Value, r.Value.Length == 0 ? "(none)" : "(set) - type to change");
             _editors.Add(new Editor(r, control));
             return control;
         }
 
-        private static string? ValueOf(Editor e)
-        {
-            switch (e.Control)
-            {
-                case CheckBox check:
-                    return check.IsChecked == true ? "true" : "false";
-                case ComboBox list:
-                    return (list.SelectedItem as ComboBoxItem)?.Tag as string;
-                case TextBox box:
-                    string text = box.Text ?? string.Empty;
-                    return e.Row.Description!.Secret && text.Length == 0 ? null : text;
-                default:
-                    return null;
-            }
-        }
+        private static string? ValueOf(Editor e) => OptionEditor.Read(e.Row.Description!, e.Control);
 
         private async void OnApplyClick(object? sender, RoutedEventArgs e)
         {

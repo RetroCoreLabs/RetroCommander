@@ -18,6 +18,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Moq" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +26,10 @@
     <PackageReference Include="RetroIO.Storage.Core" />
     <PackageReference Include="RetroIO.Storage.Local" />
     <PackageReference Include="RetroIO.Storage.Ndfs" />
+    <PackageReference Include="RetroIO.Storage.Providers" />
+    <PackageReference Include="RetroIO.Protocols.Tnfs" />
+    <PackageReference Include="RetroIO.Server.Core" />
+    <PackageReference Include="RetroIO.Storage.Azure" />
   </ItemGroup>
 
 </Project>

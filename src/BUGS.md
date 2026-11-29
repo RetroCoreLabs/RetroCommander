@@ -30,3 +30,18 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
+
+## B5 - A panel that is replaced is never closed
+
+**Where:** `RetroCommander.Desktop/MainWindow.axaml.cs`. Every place that puts a new panel in the
+left or right pane (`_leftPanel = ...`, `_rightPanel = ...`, about fourteen of them) drops the old
+one without disposing it. Nothing in the window calls `Dispose` on a panel.
+
+**What it does:** a disk image stays open until the program ends, so another program cannot get
+the write lock on it, and a file server stays connected. Found 2026-11-29 while adding servers to
+the Open window (`FileSourcePanel` owns its connection and closes it in `Dispose`, but nothing
+calls that). Not new with the servers: image panels have the same gap.
+
+**Fix:** one place that swaps a pane's panel and disposes the old one when no other pane or
+mount still uses it (the mount list in `MountManager` keeps image panels too, so that must be
+checked first).
