@@ -44,7 +44,7 @@ namespace RetroCommander.Desktop.Tests
             string image = Blank("kaypro2");
             List<LayoutOffer> offers = LayoutChooser.Find(image);
             LayoutMemory memory = new LayoutMemory(Path.Combine(_dir, "layouts.json"));
-            LayoutChoiceDialog dialog = new LayoutChoiceDialog(image, offers, memory, readOnly: true);
+            LayoutChoiceDialog dialog = new LayoutChoiceDialog(image, offers, LayoutChooser.CustomForms(), memory, readOnly: true);
             ListBox list = dialog.FindControl<ListBox>("LayoutList")!;
 
             Assert.That(list.Items.Count, Is.EqualTo(offers.Count));
@@ -64,7 +64,7 @@ namespace RetroCommander.Desktop.Tests
         {
             string image = Blank("kaypro2");
             List<LayoutOffer> offers = LayoutChooser.Find(image);
-            LayoutChoiceDialog dialog = new LayoutChoiceDialog(image, offers, null, readOnly: true);
+            LayoutChoiceDialog dialog = new LayoutChoiceDialog(image, offers, LayoutChooser.CustomForms(), null, readOnly: true);
             Assert.That(offers[0].Provider.CustomLayoutOptions.Count, Is.GreaterThan(0), "RetroIO describes a typed-in layout");
 
             dialog.FindControl<CheckBox>("UseCustomCheck")!.IsChecked = true;
@@ -76,6 +76,44 @@ namespace RetroCommander.Desktop.Tests
 
             Assert.That(dialog.Panel, Is.Null);
             Assert.That(dialog.FindControl<TextBlock>("StatusText")!.Text, Does.StartWith("Cannot open it that way"));
+        }
+
+        // No candidate: only the drivers' forms are shown, and a typed-in layout that matches the
+        // disk opens it and is kept. The values are a Kaypro II's, as RetroIO's own test types them;
+        // the test names them, the window does not.
+        [AvaloniaTest]
+        public void WithNoCandidate_TheTypedInLayout_OpensTheDisk_AndIsKept()
+        {
+            string image = Blank("kaypro2");
+            List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
+            Assert.That(forms, Is.Not.Empty, "RetroIO offers a form for typing a layout in");
+            LayoutMemory memory = new LayoutMemory(Path.Combine(_dir, "layouts.json"));
+            LayoutChoiceDialog dialog = new LayoutChoiceDialog(image, new List<LayoutOffer>(), forms, memory, readOnly: true);
+
+            Assert.That(dialog.FindControl<ListBox>("LayoutList")!.IsVisible, Is.False);
+            Assert.That(dialog.FindControl<CheckBox>("UseCustomCheck")!.IsChecked, Is.True);
+
+            Dictionary<string, string> kaypro = new()
+            {
+                ["sectors_per_track"] = "10", ["tracks"] = "40", ["reserved_tracks"] = "1",
+                ["block_size"] = "1024", ["directory_entries"] = "64", ["skew"] = "1",
+            };
+            using (Dictionary<string, string>.Enumerator e = kaypro.GetEnumerator())
+            {
+                while (e.MoveNext())
+                {
+                    Set(dialog.CustomEditorFor(e.Current.Key), e.Current.Key, e.Current.Value);
+                }
+            }
+
+            dialog.OpenChoice();
+
+            Assert.That(dialog.Panel, Is.Not.Null, dialog.FindControl<TextBlock>("StatusText")!.Text);
+            dialog.Panel!.Dispose();
+            RememberedLayout kept = memory.Get(image)!;
+            Assert.That(kept.LayoutId, Is.Null);
+            Assert.That(kept.Custom!["directory_entries"], Is.EqualTo("64"));
+            Assert.That(LayoutChooser.FindForm(forms, kept.FileSystemType), Is.Not.Null);
         }
 
         [Test]
@@ -96,6 +134,32 @@ namespace RetroCommander.Desktop.Tests
             {
                 Assert.That(source, Does.Not.Contain(banned[i]), "the choice window names '" + banned[i] + "'");
             }
+        }
+
+        // Puts a value in an editor the way a user would: types it, or picks the list entry.
+        private static void Set(Control? editor, string id, string value)
+        {
+            if (editor is TextBox box)
+            {
+                box.Text = value;
+                return;
+            }
+
+            if (editor is ComboBox list)
+            {
+                for (int i = 0; i < list.Items.Count; i++)
+                {
+                    if ((list.Items[i] as ComboBoxItem)?.Tag as string == value)
+                    {
+                        list.SelectedIndex = i;
+                        return;
+                    }
+                }
+
+                Assert.Fail(id + " offers no " + value);
+            }
+
+            Assert.Fail(id + " has no editor");
         }
 
         private string Blank(string layoutId)

@@ -16,23 +16,27 @@ using RetroIO.Storage.Core;
 namespace RetroCommander.Desktop;
 
 /// <summary>
-/// Asks which machine a disk image comes from, when RetroIO's drivers say it could be more than one.
+/// Asks which machine a disk image comes from, when RetroIO's drivers say it could be more than
+/// one, or lets its layout be typed in when none of theirs fits.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Each row is one of RetroIO's candidates: the machine, the layout's name, how sure RetroIO is,
-/// and its reason. The advanced part shows the driver's own settings for typing a layout in, each
-/// with the editor its kind calls for (<see cref="OptionEditor"/>). Nothing here names a machine.
+/// and its reason. The advanced part offers each driver's own form for typing a layout in (named
+/// by the driver's description), each setting with the editor its kind calls for
+/// (<see cref="OptionEditor"/>). Nothing here names a machine.
 /// </para>
 /// <para>
-/// Open opens the image with the choice. A choice RetroIO refuses is shown in the window, which
-/// stays open. The choice is kept for the image unless "Remember" is cleared.
+/// With no candidates only the forms are shown. Whether a form fits the image is the driver's
+/// answer when it opens it; a refusal is shown in the window, which stays open. The choice is
+/// kept for the image unless "Remember" is cleared.
 /// </para>
 /// </remarks>
 public partial class LayoutChoiceDialog : Window
 {
     private readonly string _imagePath = string.Empty;
     private readonly IReadOnlyList<LayoutOffer> _offers = Array.Empty<LayoutOffer>();
+    private readonly IReadOnlyList<CustomLayoutForm> _forms = Array.Empty<CustomLayoutForm>();
     private readonly LayoutMemory? _memory;
     private readonly bool _readOnly;
     private readonly List<(OptionDescription Description, Control Control)> _custom = new();
@@ -52,7 +56,10 @@ public partial class LayoutChoiceDialog : Window
     /// The image file.
     /// </param>
     /// <param name="offers">
-    /// RetroIO's candidates, surest first (<see cref="LayoutChooser.Find"/>); at least one.
+    /// RetroIO's candidates, surest first (<see cref="LayoutChooser.Find"/>); may be empty.
+    /// </param>
+    /// <param name="forms">
+    /// The drivers' forms for typing a layout in (<see cref="LayoutChooser.CustomForms"/>).
     /// </param>
     /// <param name="memory">
     /// Where the choice is kept, or null to keep nothing.
@@ -60,10 +67,13 @@ public partial class LayoutChoiceDialog : Window
     /// <param name="readOnly">
     /// True to open the image without writing.
     /// </param>
-    public LayoutChoiceDialog(string imagePath, IReadOnlyList<LayoutOffer> offers, LayoutMemory? memory, bool readOnly) : this()
+    public LayoutChoiceDialog(
+        string imagePath, IReadOnlyList<LayoutOffer> offers, IReadOnlyList<CustomLayoutForm> forms, LayoutMemory? memory, bool readOnly)
+        : this()
     {
         _imagePath = imagePath;
         _offers = offers;
+        _forms = forms;
         _memory = memory;
         _readOnly = readOnly;
         HeaderText.Text = System.IO.Path.GetFileName(imagePath);
@@ -79,26 +89,35 @@ public partial class LayoutChoiceDialog : Window
             });
         }
 
-        LayoutList.SelectedIndex = 0;
+        LayoutList.SelectedIndex = offers.Count > 0 ? 0 : -1;
+        LayoutList.IsVisible = offers.Count > 0;
 
-        // The typed-in layout belongs to the driver of the first candidate; every candidate of one
-        // image comes from the same kind of disk in practice, and the first is the surest.
-        IReadOnlyList<OptionDescription> options = offers[0].Provider.CustomLayoutOptions;
-        CustomExpander.IsVisible = options.Count > 0;
-        for (int i = 0; i < options.Count; i++)
+        // The form of the first candidate's driver is chosen first; the others can be picked.
+        int first = 0;
+        for (int i = 0; i < forms.Count; i++)
         {
-            OptionDescription d = options[i];
-            Control editor = OptionEditor.Make(d, d.Default);
-            _custom.Add((d, editor));
-            CustomGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            TextBlock label = new TextBlock { Text = d.Label + ":", Classes = { "fluent-text-secondary" }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-            ToolTip.SetTip(label, d.Description);
-            ToolTip.SetTip(editor, d.Description);
-            Grid.SetRow(label, i);
-            Grid.SetRow(editor, i);
-            Grid.SetColumn(editor, 1);
-            CustomGrid.Children.Add(label);
-            CustomGrid.Children.Add(editor);
+            FormCombo.Items.Add(new ComboBoxItem { Content = forms[i].Description, Tag = forms[i] });
+            if (offers.Count > 0 && ReferenceEquals(forms[i].Provider, offers[0].Provider))
+            {
+                first = i;
+            }
+        }
+
+        FormCombo.IsVisible = forms.Count > 1;
+        FormCombo.SelectionChanged += (s, e) => ShowForm();
+        CustomExpander.IsVisible = forms.Count > 0;
+        if (forms.Count > 0)
+        {
+            FormCombo.SelectedIndex = first;
+        }
+
+        if (offers.Count == 0)
+        {
+            // Nothing in the list: typing the layout in is the only way.
+            UseCustomCheck.IsChecked = true;
+            UseCustomCheck.IsVisible = false;
+            CustomExpander.IsExpanded = true;
+            StatusText.Text = "No known layout fits this disk. Type its layout in; the disk is checked when it is opened.";
         }
     }
 
@@ -108,7 +127,7 @@ public partial class LayoutChoiceDialog : Window
     public DriverAdapterFileSystemPanel? Panel { get; private set; }
 
     /// <summary>
-    /// Gives the editor for one advanced setting, for tests.
+    /// Gives the editor for one setting of the chosen form, for tests.
     /// </summary>
     /// <param name="id">
     /// RetroIO's id for the setting.
@@ -129,20 +148,55 @@ public partial class LayoutChoiceDialog : Window
         return null;
     }
 
+    private CustomLayoutForm? SelectedForm => (FormCombo.SelectedItem as ComboBoxItem)?.Tag as CustomLayoutForm;
+
+    private void ShowForm()
+    {
+        CustomGrid.Children.Clear();
+        CustomGrid.RowDefinitions.Clear();
+        _custom.Clear();
+        CustomLayoutForm? form = SelectedForm;
+        if (form == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<OptionDescription> options = form.Provider.CustomLayoutOptions;
+        for (int i = 0; i < options.Count; i++)
+        {
+            OptionDescription d = options[i];
+            Control editor = OptionEditor.Make(d, d.Default);
+            _custom.Add((d, editor));
+            CustomGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            TextBlock label = new TextBlock { Text = d.Label + ":", Classes = { "fluent-text-secondary" }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            ToolTip.SetTip(label, d.Description);
+            ToolTip.SetTip(editor, d.Description);
+            Grid.SetRow(label, i);
+            Grid.SetRow(editor, i);
+            Grid.SetColumn(editor, 1);
+            CustomGrid.Children.Add(label);
+            CustomGrid.Children.Add(editor);
+        }
+    }
+
     /// <summary>
     /// Opens the image with what is chosen, keeps the choice, and sets <see cref="Panel"/>.
     /// </summary>
     internal void OpenChoice()
     {
         StatusText.Text = string.Empty;
-        LayoutOffer offer = UseCustomCheck.IsChecked == true || LayoutList.SelectedItem == null
-            ? _offers[0]
-            : (LayoutOffer)((ListBoxItem)LayoutList.SelectedItem).Tag!;
-        RememberedLayout remembered = new RememberedLayout { FileSystemType = offer.FileSystemType };
+        RememberedLayout remembered = new RememberedLayout();
         try
         {
             if (UseCustomCheck.IsChecked == true)
             {
+                CustomLayoutForm? form = SelectedForm;
+                if (form == null)
+                {
+                    StatusText.Text = "There is no form for typing a layout in.";
+                    return;
+                }
+
                 Dictionary<string, string> values = new(StringComparer.Ordinal);
                 for (int i = 0; i < _custom.Count; i++)
                 {
@@ -153,12 +207,20 @@ public partial class LayoutChoiceDialog : Window
                     }
                 }
 
-                Panel = LayoutChooser.Open(_imagePath, offer.Provider, null, values, _readOnly);
+                Panel = LayoutChooser.Open(_imagePath, form.Provider, null, values, _readOnly);
+                remembered.FileSystemType = form.FileSystemType;
                 remembered.Custom = values;
             }
             else
             {
+                if (LayoutList.SelectedItem is not ListBoxItem item || item.Tag is not LayoutOffer offer)
+                {
+                    StatusText.Text = "Pick a machine in the list.";
+                    return;
+                }
+
                 Panel = LayoutChooser.Open(_imagePath, offer.Provider, offer.Candidate.Id, null, _readOnly);
+                remembered.FileSystemType = offer.FileSystemType;
                 remembered.LayoutId = offer.Candidate.Id;
             }
         }

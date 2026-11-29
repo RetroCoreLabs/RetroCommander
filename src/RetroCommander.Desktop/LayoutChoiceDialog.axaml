@@ -22,6 +22,7 @@
                 <Expander Name="CustomExpander" Header="Other: type the disk's layout yourself" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8">
                         <CheckBox Name="UseCustomCheck" Content="Use these settings instead of the list"/>
+                        <ComboBox Name="FormCombo" HorizontalAlignment="Stretch"/>
                         <Grid Name="CustomGrid" ColumnDefinitions="Auto,*" RowSpacing="8" ColumnSpacing="12"/>
                     </StackPanel>
                 </Expander>

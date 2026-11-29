@@ -2457,9 +2457,16 @@ File Viewer (F3):
     private async Task<bool> TryOpenByLayoutAsync(string fullPath, bool toLeft)
     {
         List<LayoutOffer> offers = LayoutChooser.Find(fullPath);
+        List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
         if (offers.Count == 0)
         {
-            return false;
+            // No candidate. When the older detection knows the disk, it opens it as before. When
+            // nothing knows it, the drivers' typed-in forms are the remaining way (RetroIO: the
+            // driver's refusal on opening is the answer to "does this fit").
+            if (forms.Count == 0 || AnyDetected(DetectFilesystemTypes(fullPath)))
+            {
+                return false;
+            }
         }
 
         const bool readOnly = false;
@@ -2474,9 +2481,9 @@ File Viewer (F3):
                 {
                     panel = LayoutChooser.Open(fullPath, keptOffer.Provider, kept.LayoutId, null, readOnly);
                 }
-                else if (kept.Custom != null && offers[0].FileSystemType == kept.FileSystemType)
+                else if (kept.Custom != null && LayoutChooser.FindForm(forms, kept.FileSystemType) is CustomLayoutForm keptForm)
                 {
-                    panel = LayoutChooser.Open(fullPath, offers[0].Provider, null, kept.Custom, readOnly);
+                    panel = LayoutChooser.Open(fullPath, keptForm.Provider, null, kept.Custom, readOnly);
                 }
             }
             catch (ArgumentException ex)
@@ -2486,14 +2493,14 @@ File Viewer (F3):
             }
         }
 
-        if (panel == null && !LayoutChooser.NeedsChoice(offers))
+        if (panel == null && offers.Count > 0 && !LayoutChooser.NeedsChoice(offers))
         {
             panel = LayoutChooser.Open(fullPath, offers[0].Provider, offers[0].Candidate.Id, null, readOnly);
         }
 
         if (panel == null)
         {
-            var dialog = new LayoutChoiceDialog(fullPath, offers, memory, readOnly);
+            var dialog = new LayoutChoiceDialog(fullPath, offers, forms, memory, readOnly);
             panel = await dialog.ShowDialog<DriverAdapterFileSystemPanel?>(this);
             if (panel == null)
             {
@@ -2518,6 +2525,21 @@ File Viewer (F3):
         SetStatus($"✓ Mounted {fileName} on {(toLeft ? "left" : "right")} panel");
         AddMountToUi(fileName, panel.VolumeUrn, panel.FileSystemType);
         return true;
+    }
+
+    // True when any driver's detection gave the image a score above zero.
+    private static bool AnyDetected(Dictionary<string, float> confidences)
+    {
+        Dictionary<string, float>.Enumerator e = confidences.GetEnumerator();
+        while (e.MoveNext())
+        {
+            if (e.Current.Value > 0f)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Picks the URN to mount an image with: the generic mount dialog when detection is unsure

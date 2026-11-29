@@ -34,6 +34,27 @@ public sealed class LayoutOffer
 }
 
 /// <summary>
+/// One driver's form for typing a layout in: the driver, its format name and its own description.
+/// </summary>
+public sealed class CustomLayoutForm
+{
+    /// <summary>
+    /// Gets the driver that describes the settings and opens the image with them.
+    /// </summary>
+    public required ILayoutChoice Provider { get; init; }
+
+    /// <summary>
+    /// Gets the driver's format name, for example <c>CPM</c>.
+    /// </summary>
+    public required string FileSystemType { get; init; }
+
+    /// <summary>
+    /// Gets the driver's own description of its format.
+    /// </summary>
+    public required string Description { get; init; }
+}
+
+/// <summary>
 /// Asks every driver that can choose a layout which layouts fit a disk image, and opens the
 /// image with the one chosen.
 /// </summary>
@@ -98,6 +119,58 @@ public static class LayoutChooser
         }
 
         return sorted;
+    }
+
+    /// <summary>
+    /// Lists every driver that lets a layout be typed in, for a disk no candidate fits.
+    /// </summary>
+    /// <remarks>
+    /// No test is made of whether a form applies to an image: the driver checks the image itself
+    /// when it is opened with the typed-in settings, and its refusal says why (RetroIO, 2026-11-29).
+    /// </remarks>
+    /// <returns>
+    /// One form per such driver, with the driver's own name and description.
+    /// </returns>
+    public static List<CustomLayoutForm> CustomForms()
+    {
+        List<CustomLayoutForm> forms = new();
+        DriverFactory factory = DriverFactoryBuilder.CreateWithAllDrivers();
+        string[] types = factory.GetRegisteredTypes();
+        for (int t = 0; t < types.Length; t++)
+        {
+            IFileSystemDriverProvider? provider = factory.GetProvider(types[t]);
+            if (provider is ILayoutChoice chooser && chooser.CustomLayoutOptions.Count > 0)
+            {
+                forms.Add(new CustomLayoutForm { Provider = chooser, FileSystemType = types[t], Description = provider.Description });
+            }
+        }
+
+        return forms;
+    }
+
+    /// <summary>
+    /// Finds the form of a format, ignoring case.
+    /// </summary>
+    /// <param name="forms">
+    /// The forms to look in.
+    /// </param>
+    /// <param name="fileSystemType">
+    /// The format name.
+    /// </param>
+    /// <returns>
+    /// The form, or null.
+    /// </returns>
+    public static CustomLayoutForm? FindForm(IReadOnlyList<CustomLayoutForm> forms, string fileSystemType)
+    {
+        for (int i = 0; i < forms.Count; i++)
+        {
+            if (string.Equals(forms[i].FileSystemType, fileSystemType, StringComparison.OrdinalIgnoreCase))
+            {
+                return forms[i];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
