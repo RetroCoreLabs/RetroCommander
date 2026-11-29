@@ -164,7 +164,7 @@ namespace RetroCommander.Cli.Tests
             {
                 for (int k = 0; k < all[i].Layout.Options.Count; k++)
                 {
-                    RetroIO.Storage.Core.BlankImageOption opt = all[i].Layout.Options[k];
+                    RetroIO.Storage.Core.OptionDescription opt = all[i].Layout.Options[k];
                     string bad = new string('X', 300);
                     string? message = opt.Check(bad);
                     if (message == null)

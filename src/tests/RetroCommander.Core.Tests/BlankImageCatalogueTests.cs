@@ -86,10 +86,10 @@ namespace RetroCommander.Core.Tests
             BlankImageChoice[] all = BlankImageCatalogue.List();
             for (int i = 0; i < all.Length; i++)
             {
-                IReadOnlyList<BlankImageOption> options = all[i].Layout.Options;
+                IReadOnlyList<OptionDescription> options = all[i].Layout.Options;
                 for (int k = 0; k < options.Count; k++)
                 {
-                    if (options[k].Kind != BlankImageOptionKind.Text || options[k].MaxLength <= 0)
+                    if (options[k].Kind != OptionKind.Text || options[k].MaxLength <= 0)
                     {
                         continue;
                     }

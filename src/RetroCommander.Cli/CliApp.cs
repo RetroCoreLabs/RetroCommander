@@ -252,7 +252,7 @@ namespace RetroCommander.Cli
         }
 
         // The --set NAME=VALUE pairs, checked by each option's own rule; an unknown name is an error.
-        private static Dictionary<string, string> OptionValues(IReadOnlyList<BlankImageOption> options, string owner, GlobalOptions o)
+        private static Dictionary<string, string> OptionValues(IReadOnlyList<OptionDescription> options, string owner, GlobalOptions o)
         {
             Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.Ordinal);
             if (o.Values.TryGetValue("--set", out List<string>? sets))
@@ -270,7 +270,7 @@ namespace RetroCommander.Cli
 
             foreach (KeyValuePair<string, string> pair in values)
             {
-                BlankImageOption? option = null;
+                OptionDescription? option = null;
                 for (int i = 0; i < options.Count; i++)
                 {
                     if (options[i].Id == pair.Key)
@@ -543,12 +543,12 @@ namespace RetroCommander.Cli
             }
         }
 
-        private void WriteOptions(IReadOnlyList<BlankImageOption> options)
+        private void WriteOptions(IReadOnlyList<OptionDescription> options)
         {
             for (int k = 0; k < options.Count; k++)
             {
-                BlankImageOption opt = options[k];
-                string kind = opt.Kind == BlankImageOptionKind.Choice
+                OptionDescription opt = options[k];
+                string kind = opt.Kind == OptionKind.Choice
                     ? "one of: " + string.Join(" | ", opt.Choices)
                     : opt.Kind.ToString().ToLowerInvariant();
                 _out.WriteLine("      --set " + opt.Id + "=...  " + opt.Label + " [" + kind

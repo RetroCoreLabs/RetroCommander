@@ -25,7 +25,7 @@ namespace RetroCommander.Desktop;
 /// read through <see cref="BlankImageCatalogue"/>). Its steps:
 ///  - pick a machine (every <see cref="BlankImageLayout.Machine"/> the drivers name).
 ///  - pick a disk (that machine's layouts, by name and size).
-///  - fill in the layout's own options; each option checks its own value (<see cref="BlankImageOption.Check"/>).
+///  - fill in the layout's own options; each option checks its own value (<see cref="OptionDescription.Check"/>).
 ///  - choose the output file; the extension comes from the layout.
 /// There is no format name, size, rule or extension in this file. A format RetroIO learns to
 /// create appears here with no change, and a test fails if a format name is ever written into it.
@@ -260,7 +260,7 @@ public partial class NewImageDialog : Window
             return;
         }
 
-        IReadOnlyList<BlankImageOption> options = choice.Layout.Options;
+        IReadOnlyList<OptionDescription> options = choice.Layout.Options;
         for (int i = 0; i < options.Count; i++)
         {
             OptionsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -391,7 +391,7 @@ public partial class NewImageDialog : Window
     // One option's control: a text box, a list or a tick box, by the option's kind.
     private sealed class OptionInput
     {
-        private OptionInput(BlankImageOption option, Control control)
+        private OptionInput(OptionDescription option, Control control)
         {
             Option = option;
             Control = control;
@@ -399,15 +399,15 @@ public partial class NewImageDialog : Window
 
         public delegate void Changed();
 
-        public BlankImageOption Option { get; }
+        public OptionDescription Option { get; }
 
         public Control Control { get; }
 
-        public static OptionInput For(BlankImageOption option, Changed changed)
+        public static OptionInput For(OptionDescription option, Changed changed)
         {
             switch (option.Kind)
             {
-                case BlankImageOptionKind.Choice:
+                case OptionKind.Choice:
                     {
                         ComboBox combo = new ComboBox { ItemsSource = option.Choices, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
                         int at = -1;
@@ -423,7 +423,7 @@ public partial class NewImageDialog : Window
                         return new OptionInput(option, combo);
                     }
 
-                case BlankImageOptionKind.Flag:
+                case OptionKind.Flag:
                     {
                         CheckBox box = new CheckBox { IsChecked = option.Default == "true" };
                         box.IsCheckedChanged += (_, _) => changed();

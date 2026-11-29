@@ -1,4 +1,4 @@
-﻿//
+//
 // SPDX-License-Identifier: MIT
 // Copyright (c) 1985-2026 Ronny Hansen
 // RetroCore Labs - https://github.com/RetroCoreLabs/RetroCommander
@@ -138,7 +138,7 @@ namespace RetroCommander.Desktop.Tests
             dialog.SetOption("diskId", "X");
             Pump();
 
-            BlankImageOption id = FindOption(Choice("cbm-d64").Layout, "diskId");
+            OptionDescription id = FindOption(Choice("cbm-d64").Layout, "diskId");
             Assert.That(dialog.CreateButton.IsEnabled, Is.False);
             Assert.That(dialog.ValidationText.IsVisible, Is.True);
             Assert.That(dialog.ValidationText.Text, Is.EqualTo(id.Check("X")));
@@ -248,7 +248,7 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
-        private static BlankImageOption FindOption(BlankImageLayout layout, string id)
+        private static OptionDescription FindOption(BlankImageLayout layout, string id)
         {
             for (int i = 0; i < layout.Options.Count; i++)
             {
