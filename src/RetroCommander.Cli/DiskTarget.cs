@@ -180,10 +180,25 @@ namespace RetroCommander.Cli
         // detection; --as names the layout to open it as, through the driver that describes it.
         private IFileSystemPanel OpenAsLayout(string layout, bool readOnly)
         {
+            // First the layouts RetroIO's drivers say fit this disk (see: layouts DISK); they
+            // include layouts no blank disk is made for. Then the blank-disk layouts.
+            LayoutOffer? offer = LayoutChooser.FindOffer(LayoutChooser.Find(Disk), layout);
+            if (offer != null)
+            {
+                try
+                {
+                    return LayoutChooser.Open(Disk, offer.Provider, offer.Candidate.Id, null, readOnly);
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new CliException("cannot open " + Disk + " as " + layout + ": " + ex.Message);
+                }
+            }
+
             BlankImageChoice? choice = Catalogue.FindLayout(layout);
             if (choice == null)
             {
-                throw new CliException("no disk layout '" + layout + "'; see: new --list");
+                throw new CliException("no disk layout '" + layout + "' fits this disk; see: layouts " + Disk);
             }
 
             FileStream stream = new FileStream(

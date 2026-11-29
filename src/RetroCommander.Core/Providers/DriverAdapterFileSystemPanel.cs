@@ -21,6 +21,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     private string _currentPath;
     private int _selectedIndex = 0;
     private readonly string _volumeUrn;
+    private readonly IDisposable? _imageFile;
 
     /// <summary>
     /// Creates a panel over a mounted driver, starting at the root path <c>/</c>.
@@ -38,7 +39,28 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// The URN the volume was mounted from.
     /// </param>
     public DriverAdapterFileSystemPanel(string id, IFileSystemDriver driver, string volumeUrn)
+        : this(id, driver, volumeUrn, null)
     {
+    }
+
+    /// <summary>
+    /// Creates a panel over a mounted driver that also closes the image file it was mounted from.
+    /// </summary>
+    /// <param name="id">
+    /// The panel ID.
+    /// </param>
+    /// <param name="driver">
+    /// The mounted driver. It is disposed with the panel.
+    /// </param>
+    /// <param name="volumeUrn">
+    /// The URN the volume was mounted from.
+    /// </param>
+    /// <param name="imageFile">
+    /// The stream the caller opened and gave the driver, closed after the driver; null for none.
+    /// </param>
+    public DriverAdapterFileSystemPanel(string id, IFileSystemDriver driver, string volumeUrn, IDisposable? imageFile)
+    {
+        _imageFile = imageFile;
         Id = id;
         _driver = driver;
         _volumeUrn = volumeUrn;
@@ -477,6 +499,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     public void Dispose()
     {
         _driver?.Dispose();
+        _imageFile?.Dispose();
     }
 
     /// <summary>

@@ -51,7 +51,7 @@ namespace RetroCommander.Cli.Tests
             string[] commands =
             {
                 "formats", "new", "ls", "info", "copy-out", "copy-in", "conversions", "copy", "move",
-                "mkdir", "rm", "rename", "props", "setprop", "view", "convert", "assoc", "script"
+                "mkdir", "rm", "rename", "layouts", "props", "setprop", "view", "convert", "assoc", "script"
             };
             for (int i = 0; i < commands.Length; i++)
             {
@@ -113,6 +113,33 @@ namespace RetroCommander.Cli.Tests
             (code, _, err) = await Run("ls", "tnfs://127.0.0.1:99999/");
             Assert.That(code, Is.Not.EqualTo(0));
             Assert.That(err, Does.Contain("Port"));
+        }
+
+        // layouts lists RetroIO's candidates for a disk several machines share; --as opens it as one
+        // of them; an id that does not fit is refused by name.
+        [Test]
+        public async Task Layouts_ListsTheMachines_AndAsOpensWithOne()
+        {
+            string disk = Path.Combine(_dir, "shared.img");
+            Assert.That((await Run("new", disk, "--disk", "kaypro2")).Code, Is.EqualTo(0));
+
+            (int code, string listed, string err) = await Run("layouts", disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            System.Collections.Generic.List<LayoutOffer> offers = LayoutChooser.Find(disk);
+            for (int i = 0; i < offers.Count; i++)
+            {
+                Assert.That(listed, Does.Contain(offers[i].Candidate.Id), offers[i].Candidate.Id);
+            }
+
+            Assert.That(listed, Does.Contain("--as"));
+
+            string other = offers[offers.Count - 1].Candidate.Id;
+            (code, _, err) = await Run("ls", disk, "--as", other);
+            Assert.That(code, Is.EqualTo(0), err);
+
+            (code, _, err) = await Run("ls", disk, "--as", "no-such-layout");
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(err, Does.Contain("no-such-layout"));
         }
 
         [Test]

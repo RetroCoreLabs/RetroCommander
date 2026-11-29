@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RetroCommander.Desktop.LayoutChoiceDialog"
+        Title="Which machine is this disk from?"
+        Width="560" Height="520"
+        MinWidth="420" MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+
+    <!-- The list and the advanced settings come from RetroIO's drivers (see the code). -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+
+        <StackPanel Grid.Row="0" Spacing="6" Margin="0,0,0,12">
+            <TextBlock Name="HeaderText" Classes="fluent-text-header" TextWrapping="Wrap"/>
+            <TextBlock Classes="fluent-text-secondary" TextWrapping="Wrap"
+                       Text="The same disk can be read by more than one machine. Pick the one it comes from."/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="12">
+                <ListBox Name="LayoutList" MinHeight="120"/>
+                <Expander Name="CustomExpander" Header="Other: type the disk's layout yourself" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="8">
+                        <CheckBox Name="UseCustomCheck" Content="Use these settings instead of the list"/>
+                        <Grid Name="CustomGrid" ColumnDefinitions="Auto,*" RowSpacing="8" ColumnSpacing="12"/>
+                    </StackPanel>
+                </Expander>
+                <CheckBox Name="RememberCheck" Content="Remember this for this image" IsChecked="True"/>
+                <TextBlock Name="StatusText" Classes="fluent-text-secondary" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+            <Button Name="OpenButton" Content="Open" Classes="dialog-primary" Click="OnOpenClick" IsDefault="True"/>
+            <Button Content="Cancel" Classes="dialog-secondary" Click="OnCancelClick" IsCancel="True"/>
+        </StackPanel>
+
+    </Grid>
+</Window>

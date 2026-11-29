@@ -2390,6 +2390,13 @@ File Viewer (F3):
         {
             SetStatus($"Mounting {fileName}...");
 
+            // A disk that RetroIO's drivers say could belong to more than one machine is opened
+            // through their layout choice (remembered per image); the rest goes on as before.
+            if (await TryOpenByLayoutAsync(fullPath, toLeft))
+            {
+                return;
+            }
+
             // Detect filesystem types
             Dictionary<string, float> detectionConfidences = DetectFilesystemTypes(fullPath);
 
@@ -2441,6 +2448,76 @@ File Viewer (F3):
         {
             _isMounting = false;
         }
+    }
+
+    // Opens an image through RetroIO's layout choice (LayoutChooser) when a driver that chooses
+    // layouts recognises it: the choice kept for the image if it still fits, the one layout RetroIO
+    // is sure of, or the user's pick from LayoutChoiceDialog. Returns false when no such driver
+    // recognises the image, so the older detection runs. A cancelled choice counts as handled.
+    private async Task<bool> TryOpenByLayoutAsync(string fullPath, bool toLeft)
+    {
+        List<LayoutOffer> offers = LayoutChooser.Find(fullPath);
+        if (offers.Count == 0)
+        {
+            return false;
+        }
+
+        const bool readOnly = false;
+        LayoutMemory memory = new LayoutMemory();
+        DriverAdapterFileSystemPanel? panel = null;
+        RememberedLayout? kept = memory.Get(fullPath);
+        if (kept != null)
+        {
+            try
+            {
+                if (kept.LayoutId != null && LayoutChooser.FindOffer(offers, kept.LayoutId) is LayoutOffer keptOffer)
+                {
+                    panel = LayoutChooser.Open(fullPath, keptOffer.Provider, kept.LayoutId, null, readOnly);
+                }
+                else if (kept.Custom != null && offers[0].FileSystemType == kept.FileSystemType)
+                {
+                    panel = LayoutChooser.Open(fullPath, offers[0].Provider, null, kept.Custom, readOnly);
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                // The kept choice no longer fits this image; say so and ask again.
+                _logger?.LogWarning($"Kept layout for {fullPath} no longer opens it: {ex.Message}");
+            }
+        }
+
+        if (panel == null && !LayoutChooser.NeedsChoice(offers))
+        {
+            panel = LayoutChooser.Open(fullPath, offers[0].Provider, offers[0].Candidate.Id, null, readOnly);
+        }
+
+        if (panel == null)
+        {
+            var dialog = new LayoutChoiceDialog(fullPath, offers, memory, readOnly);
+            panel = await dialog.ShowDialog<DriverAdapterFileSystemPanel?>(this);
+            if (panel == null)
+            {
+                SetStatus("Mount cancelled");
+                return true;
+            }
+        }
+
+        await panel.RefreshAsync();
+        if (toLeft)
+        {
+            _leftPanel = panel;
+            await RefreshLeftPanelAsync();
+        }
+        else
+        {
+            _rightPanel = panel;
+            await RefreshRightPanelAsync();
+        }
+
+        string fileName = Path.GetFileName(fullPath);
+        SetStatus($"✓ Mounted {fileName} on {(toLeft ? "left" : "right")} panel");
+        AddMountToUi(fileName, panel.VolumeUrn, panel.FileSystemType);
+        return true;
     }
 
     // Picks the URN to mount an image with: the generic mount dialog when detection is unsure

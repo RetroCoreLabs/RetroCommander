@@ -47,6 +47,7 @@ namespace RetroCommander.Cli
             "  mkdir DISK:PATH                  make a folder\n" +
             "  rm DISK:FILE...                  delete files or folders\n" +
             "  rename DISK:FILE NEWNAME         rename a file or folder\n" +
+            "  layouts DISK                     the machines the disk may be from; open with --as ID\n" +
             "  props DISK:FILE                  every property the disk keeps for a file, * = can be changed\n" +
             "  setprop DISK:FILE KEY=VALUE...   change properties in place (KEY as props shows it)\n" +
             "  view DISK:FILE [--text|--hex]    show a file: as text, or as hex when it is not text\n" +
@@ -158,6 +159,9 @@ namespace RetroCommander.Cli
                         return 0;
                     case "rename":
                         await RenameAsync(o);
+                        return 0;
+                    case "layouts":
+                        LayoutsCommand(o);
                         return 0;
                     case "props":
                         await PropsAsync(o);
@@ -560,6 +564,35 @@ namespace RetroCommander.Cli
             }
         }
         // ---------------------------------------------------------------- helpers
+
+        // layouts DISK: the machines RetroIO's drivers say the disk may be from, surest first, with
+        // the id to give --as. Nothing here names a machine; the rows are RetroIO's.
+        private void LayoutsCommand(GlobalOptions o)
+        {
+            DiskTarget target = OneDisk(o, "layouts DISK");
+            if (target.IsUrn || !System.IO.File.Exists(target.Disk))
+            {
+                throw new CliException("no such disk image: " + target.Disk);
+            }
+
+            System.Collections.Generic.List<LayoutOffer> offers = LayoutChooser.Find(target.Disk);
+            if (offers.Count == 0)
+            {
+                _out.WriteLine("No driver that chooses layouts knows this disk; it opens by its format alone.");
+                return;
+            }
+
+            for (int i = 0; i < offers.Count; i++)
+            {
+                RetroIO.Storage.Core.LayoutCandidate c = offers[i].Candidate;
+                _out.WriteLine(c.Id.PadRight(22) + c.Certainty.ToString().ToLowerInvariant().PadRight(10) + c.Machine + ": " + c.Name
+                    + (c.Reason.Length > 0 ? " - " + c.Reason : string.Empty));
+            }
+
+            _out.WriteLine(LayoutChooser.NeedsChoice(offers)
+                ? "More than one fits, or none is sure: give --as ID to choose."
+                : "Opens as " + offers[0].Candidate.Id + " without --as.");
+        }
 
         private static DiskTarget OneDisk(GlobalOptions o, string usage)
         {

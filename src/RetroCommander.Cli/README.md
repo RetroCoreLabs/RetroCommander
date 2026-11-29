@@ -65,7 +65,7 @@ where the file landed.
 | Option | What it does |
 |---|---|
 | `--ro` | Opens the disk read-only. A command that changes the disk then fails. |
-| `--as LAYOUT` | Opens the disk as a given blank-disk type (an id from `new --list`) instead of detecting it. Needed for an empty disk whose bytes are the same on several machines: an empty Kaypro 4 disk and an empty TIKI-100 400 KB disk are byte for byte the same. |
+| `--as LAYOUT` | Opens the disk as a given machine's layout instead of detecting it: an id that `layouts DISK` lists for this disk, or one from `new --list`. Needed for a disk whose bytes are the same on several machines: an empty Kaypro 4 disk and an empty TIKI-100 400 KB disk are byte for byte the same. |
 | `--partition N` | One partition of a partitioned hard disk, counting from 0. |
 | `--charset FILE` | A character ROM to draw names with, on disks whose driver can draw them (see dirart). |
 | `--help`, `-h` | The command list. |
@@ -191,6 +191,22 @@ rename DISK:FILE NEWNAME
 
 `rm` takes several files, all on one disk. A disk whose format has no folders refuses `mkdir` with
 the driver's message. Names must follow the disk's own rules; the driver refuses one that does not.
+
+### layouts
+
+The machines a disk may be from, as RetroIO's drivers see it, surest first: the id to give
+`--as`, how sure (sure, likely, possible), the machine and layout name, and the reason. The last
+line says whether the disk opens by itself or needs `--as`. A disk whose format has no such
+choice says so.
+
+```text
+retrocommander-cli layouts shared.img
+kaypro2               possible  Kaypro: Kaypro II ...
+osborne1              possible  Osborne: Osborne 1 ...
+More than one fits, or none is sure: give --as ID to choose.
+```
+
+The window asks the same question when such a disk is opened, and remembers the answer per image.
 
 ### props and setprop
 

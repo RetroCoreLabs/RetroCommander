@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** the machine choice for a disk image (RetroIO step 3, choosing a layout), then COSMOS.
+**Next:** COSMOS, when RetroIO step 4 (the COSMOS file server as a source) is pushed.
 
 ## Outstanding
 
@@ -19,9 +19,10 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   Mounts or remembered; the sidebar reopens by address through the old image path, which does not
   know servers.
 - B5 in `BUGS.md`: a replaced panel is never closed, so images stay locked and servers connected.
-- **Choosing the machine of a disk** when detection finds several layouts or none (CP/M first):
-  RetroIO lists the layouts that fit and the options for typing one in; RetroCommander shows the
-  list and remembers the choice per image.
+- **Machine choice, what is left:** the window asks and remembers; the CLI lists (`layouts`) and
+  opens by id (`--as`), but has no way yet to give the typed-in layout settings. A disk that only
+  the typed-in settings can open (no candidate at all) is not offered the choice window: it goes
+  to the older detection, which fails on it. Reopening from the sidebar does not use the kept choice.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
