@@ -42,7 +42,7 @@ public class DriverAdapterFileSystemEntry : IFileSystemEntry
 
     /// <summary>
     /// Gets the driver of the disk this entry is on; the copy code asks it which file properties
-    /// it declares (see <see cref="Operations.XatSidecarRules"/>).
+    /// it declares (see RetroIO's FileCopy).
     /// </summary>
     public IFileSystemDriver Driver => _driver;
 

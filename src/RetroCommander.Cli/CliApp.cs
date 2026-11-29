@@ -475,7 +475,7 @@ namespace RetroCommander.Cli
 
         // One file through the copy code the window uses (SmartFileOperations): it maps the file's
         // properties, and between a disk and a host folder writes or reads NAME.EXT.xat when the disk's
-        // driver declares properties (XatSidecarRules).
+        // driver declares properties (RetroIO FileCopy, through SmartFileOperations).
         private async Task CopyAsync(IFileSystemEntry entry, IFileSystemPanel into, string from, string where, ContentConversion? convert)
         {
             CopyResult result = await new SmartFileOperations().CopyAsync(entry, into, new CopyOptions { Convert = convert });

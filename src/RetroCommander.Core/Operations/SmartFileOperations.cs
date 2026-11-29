@@ -13,6 +13,8 @@ using RetroCommander.Core.Providers;
 using RetroCommander.Core.Transfer;
 using RetroIO.Storage.Ndfs.PropertyBags;
 using RetroIO.Storage.Core;
+using RetroIO.Storage.Core.FileSources;
+using RetroIO.Storage.Providers.FileSources;
 
 namespace RetroCommander.Core.Operations;
 
@@ -83,11 +85,12 @@ public class SmartFileOperations : IFileOperationsManager
             // a separate NDFS object. Its content is consumed directly from disk by
             // TryReadNdfsMetadataSidecar for the paired data file's own copy below, so this is safe
             // regardless of which order the two entries appear in a batch.
-            // Whether the target's driver keeps file properties is its own declaration (XatSidecarRules).
-            FileSystemCapabilities? targetDeclared = XatSidecarRules.Declared(targetPanel);
-            FileSystemCapabilities? sourceDeclared = XatSidecarRules.Declared(source);
-            if (options.UseXatMetadataOnImport && targetDeclared != null && source is NativeFileSystemEntry &&
-                NdfsXatSerializer.IsXatFile(source.Name))
+            // Whether each side keeps file properties is its own declaration, read through RetroIO
+            // (Describe().Properties). Between a place that keeps them and one that does not, they
+            // travel in the side file NAME.EXT.xat; RetroIO's FileCopy decides and does it.
+            bool targetHolds = Holds(TargetSourceOf(targetPanel));
+            bool sourceHolds = Holds(SourceOf(source).Source);
+            if (options.UseXatMetadataOnImport && targetHolds && !sourceHolds && SideFile.IsSideFile(source.Name))
             {
                 return CopyResult.SkippedResult(
                     $"'{source.Name}' holds the properties of the file beside it, used for that file instead of copied separately");
@@ -126,23 +129,6 @@ public class SmartFileOperations : IFileOperationsManager
             if (options.PreserveProperties)
             {
                 mapper.MapProperties(sourceProps, targetProps);
-            }
-
-            // 3b. Importing into NDFS: if a ".xat" sidecar sits next to the source, its NDFS
-            // metadata supplements/overrides whatever the mapper produced (the mapper alone only
-            // carries StandardProperties.* across for a non-NDFS source — see
-            // PropertyMapperRegistry.CreateDefault). This is the counterpart to the export step below.
-            // Only the properties the target's driver declares are taken from the .xat.
-            if (options.UseXatMetadataOnImport && targetDeclared != null && source is NativeFileSystemEntry)
-            {
-                var imported = TryReadXatSidecar(source, targetDeclared);
-                if (imported != null)
-                {
-                    foreach (var kvp in imported)
-                    {
-                        targetProps.SetProperty(kvp.Key, kvp.Value);
-                    }
-                }
             }
 
             // 4. Track which properties are preserved
@@ -199,16 +185,21 @@ public class SmartFileOperations : IFileOperationsManager
                     $"CopyAsync diag: CreateFileAsync returned targetEntry.Name='{targetEntry.Name}' " +
                     $"targetEntry.FullPath='{targetEntry.FullPath}' targetEntry.Size={targetEntry.Size}");
 
-                // 7. Export NDFS-specific metadata (owner, access bits, page layout, ...) as a
-                // ".xat" sidecar file when copying out of NDFS into a filesystem that can't hold it
-                // natively. Same-type copies (NDFS->NDFS) don't need this — DirectPropertyMapper
-                // already carried the raw "ndfs." properties into targetProps above.
-                // Copied out to a host folder: the properties the source's driver declares go in
-                // NAME.EXT.xat beside the file. A copy between two disks carries them in targetProps.
-                if (options.PreserveProperties && options.PreserveNdfsMetadataOnExport && sourceDeclared != null &&
-                    targetPanel is NativeFileSystemPanel)
+                // 7. Between a place that keeps file properties and one that does not, RetroIO's
+                // FileCopy carries them: off a disk they go into NAME.EXT.xat beside the copy, onto
+                // a disk they are read from that side file and set with the disk's own checks. It is
+                // given the path the file really landed under (a driver may rename or move it). A
+                // copy between two disks carries them in targetProps above, as before.
+                bool export = !targetHolds && sourceHolds && options.PreserveProperties && options.PreserveNdfsMetadataOnExport;
+                bool import = targetHolds && !sourceHolds && options.UseXatMetadataOnImport;
+                if (export || import)
                 {
-                    await TryWriteXatSidecarAsync(sourceProps, sourceDeclared, targetPanel, targetEntry, cancellationToken);
+                    await CarryPropertiesAsync(source, targetPanel, targetEntry, cancellationToken);
+                    if (targetPanel is NativeFileSystemPanel)
+                    {
+                        // The side file is new in the folder; list it.
+                        await targetPanel.RefreshAsync(cancellationToken);
+                    }
                 }
             }
 
@@ -520,48 +511,93 @@ public class SmartFileOperations : IFileOperationsManager
         }
     }
     /// <summary>
-    /// Writes NAME.EXT.xat beside a file just copied into a host folder, holding the properties the
-    /// source disk's driver declares (see <see cref="XatSidecarRules"/>). Nothing is written when
-    /// the file has none of them.
-    /// </summary>
-    private static async Task TryWriteXatSidecarAsync(
-        IPropertyBag sourceProps,
-        FileSystemCapabilities declared,
-        IFileSystemPanel targetPanel,
-        IFileSystemEntry targetEntry,
-        CancellationToken cancellationToken)
-    {
-        var kept = XatSidecarRules.Pick(sourceProps.GetAllProperties(), declared);
-        if (kept.Count == 0)
-            return;
-
-        var xatName = NdfsXatSerializer.GetXatFileName(targetEntry.Name);
-        var json = NdfsXatSerializer.SerializeToJson(kept);
-        using var xatStream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        await targetPanel.CreateFileAsync(xatName, xatStream, null, cancellationToken);
-    }
-
-    /// <summary>
-    /// Reads NAME.EXT.xat (or the older NAME.xat) beside a host file being copied onto a disk and returns the properties in it
-    /// that the target disk's driver declares, or null when there is no .xat.
+    /// Carries a copied file's properties through RetroIO's one rule (<see cref="FileCopy.CarryPropertiesAsync"/>):
+    /// from the file or its side file, onto the copy or into a side file beside it.
     /// </summary>
     /// <remarks>
-    /// A .xat that is there but cannot be read is an error and fails the copy: copying the file
-    /// without the properties it says it has would lose them without a word.
+    /// A side file that is there but cannot be read fails the copy (RetroIO's FileSourceException):
+    /// copying the file without the properties it says it has would lose them without a word.
     /// </remarks>
-    private static Dictionary<string, object>? TryReadXatSidecar(IFileSystemEntry source, FileSystemCapabilities declared)
+    private static async Task CarryPropertiesAsync(
+        IFileSystemEntry source, IFileSystemPanel targetPanel, IFileSystemEntry landed, CancellationToken cancellationToken)
     {
-        var directory = Path.GetDirectoryName(source.FullPath);
-        if (string.IsNullOrEmpty(directory))
-            return null;
+        (IFileSource? from, string fromPath, bool ownFrom) = SourceOf(source);
+        (IFileSource? to, string toPath, bool ownTo) = TargetOf(targetPanel, landed);
+        try
+        {
+            if (from != null && to != null)
+            {
+                await FileCopy.CarryPropertiesAsync(from, fromPath, to, toPath, cancellationToken);
+            }
+        }
+        finally
+        {
+            if (ownFrom)
+                from?.Dispose();
+            if (ownTo)
+                to?.Dispose();
+        }
+    }
 
-        // NAME.EXT.xat, or the older NAME.xat when only that one is there (RetroIO FindXatFile).
-        var xatPath = NdfsXatSerializer.FindXatFile(directory, source.Name);
-        if (xatPath == null)
-            return null;
+    // True when a source keeps properties on its files, by its own declaration.
+    private static bool Holds(IFileSource? source)
+    {
+        if (source == null)
+            return false;
 
-        var parsed = NdfsXatSerializer.DeserializeFromJson(File.ReadAllText(xatPath));
-        return XatSidecarRules.Pick(parsed, declared);
+        FileSystemCapabilities caps = source.Describe().Properties;
+        return caps.SupportsExtendedAttributes && caps.SupportedPropertyKeys.Length > 0;
+    }
+
+    // The file source a copied file is read from, and its path there. A host file gets a source
+    // over its own folder (made here, so disposed by the caller); a disk file a view on its driver
+    // (not disposed: disposing it would close the driver, which its panel owns).
+    private static (IFileSource? Source, string Path, bool Own) SourceOf(IFileSystemEntry entry)
+    {
+        switch (entry)
+        {
+            case FileSourceEntry s:
+                return (s.Source, s.FullPath, false);
+            case DriverAdapterFileSystemEntry d:
+                return (new DriverFileSource(d.Driver, string.Empty, string.Empty, readOnly: true), d.FullPath, false);
+            case NativeFileSystemEntry n:
+                string? folder = Path.GetDirectoryName(n.FullPath);
+                return folder == null ? (null, string.Empty, false) : (new LocalFolderFileSource(folder, readOnly: false), "/" + n.Name, true);
+            default:
+                return (null, string.Empty, false);
+        }
+    }
+
+    // The file source a panel writes into, with nothing written yet (for its declaration).
+    private static IFileSource? TargetSourceOf(IFileSystemPanel panel)
+    {
+        switch (panel)
+        {
+            case DriverAdapterFileSystemPanel d:
+                return d.FileSource;
+            case FileSourcePanel s:
+                return s.Source;
+            default:
+                // A host folder keeps no properties on its files.
+                return null;
+        }
+    }
+
+    // The file source a copy landed on, and the path it was really stored under.
+    private static (IFileSource? Source, string Path, bool Own) TargetOf(IFileSystemPanel panel, IFileSystemEntry landed)
+    {
+        switch (panel)
+        {
+            case DriverAdapterFileSystemPanel d:
+                return (d.FileSource, landed.FullPath, false);
+            case FileSourcePanel s:
+                return (s.Source, landed.FullPath, false);
+            case NativeFileSystemPanel:
+                string? folder = Path.GetDirectoryName(landed.FullPath);
+                return folder == null ? (null, string.Empty, false) : (new LocalFolderFileSource(folder, readOnly: false), "/" + Path.GetFileName(landed.FullPath), true);
+            default:
+                return (null, string.Empty, false);
+        }
     }
 
     // The folder part of a path inside a volume, with forward slashes: "/SUB/A" -> "/SUB", "/A" -> "/".

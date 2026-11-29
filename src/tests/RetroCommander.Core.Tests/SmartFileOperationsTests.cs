@@ -298,7 +298,7 @@ namespace RetroCommander.Core.Tests
 
         #region .xat sidecar tests - driven by what the driver declares
 
-        // The rule under test (XatSidecarRules): a .xat goes with a file copied between a disk and
+        // The rule under test (RetroIO's FileCopy, called by SmartFileOperations): a .xat goes with a file copied between a disk and
         // a host folder only when the disk's driver declares, through IExtendedAttributeSupport,
         // that its files carry properties, and it holds only the properties the driver names. The
         // stand-in driver declares a made-up property, so nothing here depends on a real format.
@@ -309,11 +309,19 @@ namespace RetroCommander.Core.Tests
         {
             var driver = new Mock<IFileSystemDriver> { DefaultValue = DefaultValue.Empty };
             driver.Setup(d => d.FileSystemType).Returns("StandIn");
+            // A disk the test writes to; read-only would refuse the properties RetroIO sets.
+            driver.Setup(d => d.CanWrite).Returns(true);
             driver.Setup(d => d.GetMetadata(It.IsAny<string>()))
                 .Returns<string>(p => new FileMetadata { Name = p.TrimStart('/'), Path = p, Size = 7 });
             var xa = driver.As<IExtendedAttributeSupport>();
             xa.Setup(x => x.GetCapabilities()).Returns(declares
-                ? new FileSystemCapabilities { SupportsExtendedAttributes = true, SupportedPropertyKeys = new[] { Declared } }
+                ? new FileSystemCapabilities
+                {
+                    SupportsExtendedAttributes = true,
+                    SupportedPropertyKeys = new[] { Declared },
+                    // RetroIO sets on a copy only what a description says may be changed.
+                    PropertyDescriptions = new[] { new OptionDescription { Id = Declared, Label = "Colour", Kind = OptionKind.Text, CanChange = true } },
+                }
                 : FileSystemCapabilities.Basic);
             xa.Setup(x => x.GetFileProperties(It.IsAny<string>())).Returns(new Dictionary<string, object>
             {
@@ -395,8 +403,8 @@ namespace RetroCommander.Core.Tests
                 new DriverAdapterFileSystemPanel("disk", target.Object, "test://disk"), new CopyOptions());
 
             Assert.That(result.Success, Is.True, result.ErrorMessage);
-            target.As<IExtendedAttributeSupport>().Verify(x => x.WriteFileWithProperties("/OLD.TXT", It.IsAny<byte[]>(),
-                It.Is<IDictionary<string, object>>(p => (string)p[Declared] == "blue")), Times.Once);
+            target.As<IExtendedAttributeSupport>().Verify(x => x.SetFileProperties("/OLD.TXT",
+                It.Is<IReadOnlyDictionary<string, object>>(p => (string)p[Declared] == "blue")), Times.Once);
         }
 
         // With both names beside the file, the new one is the file's own and wins.
@@ -415,8 +423,8 @@ namespace RetroCommander.Core.Tests
                 new DriverAdapterFileSystemPanel("disk", target.Object, "test://disk"), new CopyOptions());
 
             Assert.That(result.Success, Is.True, result.ErrorMessage);
-            target.As<IExtendedAttributeSupport>().Verify(x => x.WriteFileWithProperties("/BOTH.TXT", It.IsAny<byte[]>(),
-                It.Is<IDictionary<string, object>>(p => (string)p[Declared] == "green")), Times.Once);
+            target.As<IExtendedAttributeSupport>().Verify(x => x.SetFileProperties("/BOTH.TXT",
+                It.Is<IReadOnlyDictionary<string, object>>(p => (string)p[Declared] == "green")), Times.Once);
         }
 
         [Test]
@@ -461,8 +469,8 @@ namespace RetroCommander.Core.Tests
                 new DriverAdapterFileSystemPanel("disk", target.Object, "test://disk"), new CopyOptions());
 
             Assert.That(result.Success, Is.True, result.ErrorMessage);
-            target.As<IExtendedAttributeSupport>().Verify(x => x.WriteFileWithProperties("/IN.TXT", It.IsAny<byte[]>(),
-                It.Is<IDictionary<string, object>>(p => (string)p[Declared] == "blue" && !p.ContainsKey(NotDeclared))), Times.Once);
+            target.As<IExtendedAttributeSupport>().Verify(x => x.SetFileProperties("/IN.TXT",
+                It.Is<IReadOnlyDictionary<string, object>>(p => (string)p[Declared] == "blue" && !p.ContainsKey(NotDeclared))), Times.Once);
         }
 
         [Test]
