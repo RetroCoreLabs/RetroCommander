@@ -37,13 +37,14 @@ namespace RetroCommander.Desktop;
 public partial class MountDialog : Window
 {
     private readonly FileSourceConnections _connections;
-    private readonly List<Setting> _settings = new();
+    private readonly OptionForm _form;
+    private readonly SharedSettingsStore _shared;
     private TextBox? _imagePathBox;
 
     /// <summary>
     /// Creates the window with every kind RetroIO's file-source package offers.
     /// </summary>
-    public MountDialog() : this(new FileSourceConnections())
+    public MountDialog() : this(new FileSourceConnections(), new SharedSettingsStore())
     {
     }
 
@@ -56,10 +57,15 @@ public partial class MountDialog : Window
     /// <exception cref="ArgumentNullException">
     /// Thrown when <paramref name="connections"/> is null.
     /// </exception>
-    public MountDialog(FileSourceConnections connections)
+    /// <param name="shared">
+    /// Where the settings a kind shares between its connections are kept.
+    /// </param>
+    public MountDialog(FileSourceConnections connections, SharedSettingsStore shared)
     {
         _connections = connections ?? throw new ArgumentNullException(nameof(connections));
+        _shared = shared ?? throw new ArgumentNullException(nameof(shared));
         InitializeComponent();
+        _form = new OptionForm(SettingsGrid);
 
         IReadOnlyList<IFileSourceKind> kinds = _connections.Offered;
         for (int i = 0; i < kinds.Count; i++)
@@ -115,18 +121,7 @@ public partial class MountDialog : Window
     /// <returns>
     /// The editor, or null when the kind has no such setting.
     /// </returns>
-    internal Control? EditorFor(string id)
-    {
-        for (int i = 0; i < _settings.Count; i++)
-        {
-            if (_settings[i].Description.Id == id)
-            {
-                return _settings[i].Control;
-            }
-        }
-
-        return null;
-    }
+    internal Control? EditorFor(string id) => _form.EditorFor(id);
 
     /// <summary>
     /// Gives the text box for the disk image path, for tests; null unless that entry is chosen.
@@ -137,89 +132,53 @@ public partial class MountDialog : Window
 
     private void ShowSettings()
     {
-        SettingsGrid.Children.Clear();
-        SettingsGrid.RowDefinitions.Clear();
-        _settings.Clear();
+        _form.Clear();
         _imagePathBox = null;
         StatusText.Text = string.Empty;
 
         IFileSourceKind? kind = SelectedKind;
-        int row = 0;
         if (kind == null)
         {
+            SharedButton.IsVisible = false;
             KindDescriptionText.Text = "A disk image file on this computer. Its format is found from its contents.";
             _imagePathBox = new TextBox { Watermark = "Path to the image file", MinWidth = 200 };
-            AddRow(ref row, "File:", _imagePathBox, null, true);
+            _form.AddPlain("File:", _imagePathBox, BrowseButton(_imagePathBox));
             return;
         }
 
         KindDescriptionText.Text = kind.Description;
+
+        // A kind whose settings are shared by all its connections (RetroIO's ISharedSettingsKind)
+        // gets a button for them, named as RetroIO names them.
+        if (kind is ISharedSettingsKind shared)
+        {
+            SharedButton.Content = shared.SharedSettingsName + "...";
+            ToolTip.SetTip(SharedButton, shared.SharedSettingsDescription);
+            SharedButton.IsVisible = true;
+        }
+        else
+        {
+            SharedButton.IsVisible = false;
+        }
+
         IReadOnlyList<OptionDescription> options = kind.ConnectionOptions;
         for (int i = 0; i < options.Count; i++)
         {
             OptionDescription d = options[i];
-            Control editor = OptionEditor.Make(d, d.Default);
-            Setting setting = new Setting(d, editor);
-            _settings.Add(setting);
 
             // A folder on this computer can be picked with the system's folder window. Chosen by
             // RetroIO's shared folder setting and the kind's group, not by the kind's name.
-            bool browse = kind.Group == FileSourceGroup.Local && d.Id == ConnectionSettings.PathId;
-            setting.Row = AddRow(ref row, d.Label + ":", editor, d.Description, browse);
-
-            // A choice may open settings of its own (RetroIO's ShownWhenId); show or hide them
-            // each time a choice or a tick box changes.
-            if (editor is ComboBox list)
+            bool browse = kind.Group == FileSourceGroup.Local && d.Id == ConnectionSettings.PathId && d.Kind != OptionKind.Flag && d.Kind != OptionKind.Choice;
+            if (browse)
             {
-                list.SelectionChanged += (s, e) => UpdateShown();
+                TextBox? box = null;
+                Button button = new Button { Content = "Browse...", Classes = { "fluent-button" } };
+                box = (TextBox)_form.Add(d, d.Default, button);
+                button.Click += async (s, e) => await BrowseAsync(box);
             }
-            else if (editor is CheckBox check)
+            else
             {
-                check.IsCheckedChanged += (s, e) => UpdateShown();
-            }
-        }
-
-        UpdateShown();
-    }
-
-    // The values on the screen now, of the settings that are shown.
-    private Dictionary<string, string> CurrentValues(bool shownOnly)
-    {
-        Dictionary<string, string> values = new(StringComparer.Ordinal);
-        for (int i = 0; i < _settings.Count; i++)
-        {
-            if (shownOnly && !_settings[i].Shown)
-            {
-                continue;
-            }
-
-            string? v = OptionEditor.Read(_settings[i].Description, _settings[i].Control);
-            if (v != null)
-            {
-                values[_settings[i].Description.Id] = v;
-            }
-        }
-
-        return values;
-    }
-
-    // Shows each setting only while the choice it belongs to is picked, as RetroIO describes it.
-    private void UpdateShown()
-    {
-        IFileSourceKind? kind = SelectedKind;
-        if (kind == null)
-        {
-            return;
-        }
-
-        Dictionary<string, string> values = CurrentValues(shownOnly: false);
-        for (int i = 0; i < _settings.Count; i++)
-        {
-            bool shown = _settings[i].Description.IsShown(kind.ConnectionOptions, values);
-            _settings[i].Shown = shown;
-            for (int c = 0; c < _settings[i].Row.Count; c++)
-            {
-                _settings[i].Row[c].IsVisible = shown;
+                _form.Add(d, d.Default);
             }
         }
     }
@@ -233,56 +192,22 @@ public partial class MountDialog : Window
     /// <returns>
     /// True when it is shown.
     /// </returns>
-    internal bool IsShown(string id)
-    {
-        for (int i = 0; i < _settings.Count; i++)
-        {
-            if (_settings[i].Description.Id == id)
-            {
-                return _settings[i].Shown;
-            }
-        }
+    internal bool IsShown(string id) => _form.IsShown(id);
 
-        return false;
+    private Button BrowseButton(TextBox box)
+    {
+        Button button = new Button { Content = "Browse...", Classes = { "fluent-button" } };
+        button.Click += async (s, e) => await BrowseAsync(box);
+        return button;
     }
 
-    private List<Control> AddRow(ref int row, string label, Control editor, string? help, bool browse)
+    private async void OnSharedClick(object? sender, RoutedEventArgs e)
     {
-        List<Control> made = new List<Control>();
-        SettingsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        TextBlock labelBlock = new TextBlock
+        if (SelectedKind is ISharedSettingsKind shared)
         {
-            Text = label,
-            Classes = { "fluent-text-secondary" },
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-        };
-        if (!string.IsNullOrEmpty(help))
-        {
-            ToolTip.SetTip(labelBlock, help);
-            ToolTip.SetTip(editor, help);
+            SharedSettingsDialog dialog = new SharedSettingsDialog(shared, _shared);
+            await dialog.ShowDialog(this);
         }
-
-        Grid.SetRow(labelBlock, row);
-        Grid.SetColumn(labelBlock, 0);
-        SettingsGrid.Children.Add(labelBlock);
-        made.Add(labelBlock);
-        Grid.SetRow(editor, row);
-        Grid.SetColumn(editor, 1);
-        SettingsGrid.Children.Add(editor);
-        made.Add(editor);
-
-        if (browse && editor is TextBox box)
-        {
-            Button button = new Button { Content = "Browse...", Classes = { "fluent-button" } };
-            button.Click += async (s, e) => await BrowseAsync(box);
-            Grid.SetRow(button, row);
-            Grid.SetColumn(button, 2);
-            SettingsGrid.Children.Add(button);
-            made.Add(button);
-        }
-
-        row++;
-        return made;
     }
 
     private async Task BrowseAsync(TextBox box)
@@ -352,9 +277,11 @@ public partial class MountDialog : Window
         }
 
         // A hidden setting belongs to a choice not picked; RetroIO neither checks nor uses it.
-        Dictionary<string, string> values = CurrentValues(shownOnly: true);
+        Dictionary<string, string> values = _form.Values();
 
-        string? problem = FileSourceConnections.Check(kind, values);
+        // Settings this kind shares between all its connections come first; when they are not
+        // good yet, RetroIO's reason is shown and the button for them is where to fix it.
+        string? problem = _shared.Apply(kind) ?? FileSourceConnections.Check(kind, values);
         if (problem != null)
         {
             StatusText.Text = problem;
@@ -392,25 +319,6 @@ public partial class MountDialog : Window
     private void OnCancelClick(object? sender, RoutedEventArgs e)
     {
         Close(null);
-    }
-
-    // One connection setting with its editor.
-    private sealed class Setting
-    {
-        public Setting(OptionDescription description, Control control)
-        {
-            Description = description;
-            Control = control;
-        }
-
-        public OptionDescription Description { get; }
-
-        public Control Control { get; }
-
-        // The label, editor and any button on its row, hidden together.
-        public List<Control> Row { get; set; } = new List<Control>();
-
-        public bool Shown { get; set; } = true;
     }
 }
 

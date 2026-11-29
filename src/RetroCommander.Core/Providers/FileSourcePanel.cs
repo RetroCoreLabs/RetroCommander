@@ -178,11 +178,24 @@ public sealed class FileSourcePanel : IFileSystemPanel, IDisposable
     /// <returns>
     /// A task that completes when the folder is listed.
     /// </returns>
-    public Task NavigateAsync(string path, CancellationToken cancellationToken = default)
+    public async Task NavigateAsync(string path, CancellationToken cancellationToken = default)
     {
+        // A folder that cannot be listed (a refused login, a lost connection) leaves the panel
+        // where it was, with its own entries, instead of naming the new folder over the old list.
+        string before = _currentPath;
+        int selected = _selectedIndex;
         _currentPath = DriverAdapterFileSystemPanel.Tidy(path);
         _selectedIndex = 0;
-        return RefreshAsync(cancellationToken);
+        try
+        {
+            await RefreshAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _currentPath = before;
+            _selectedIndex = selected;
+            throw;
+        }
     }
 
     /// <summary>

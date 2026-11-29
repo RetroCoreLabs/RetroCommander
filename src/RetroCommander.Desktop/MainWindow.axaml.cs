@@ -1323,10 +1323,102 @@ public partial class MainWindow : Window
         => _ = ShowConvertDialogAsync(_rightPanel, SelectedLocalFile(_rightPanel));
 
     private void OnLeftContextMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
-        => ShowConvertItems(_leftPanel, LeftConvertToVhdMenuItem, LeftConvertToImgMenuItem);
+    {
+        ShowConvertItems(_leftPanel, LeftConvertToVhdMenuItem, LeftConvertToImgMenuItem);
+        LeftLoginMenuItem.IsVisible = FolderLogin.FolderFor(_leftPanel, LoginPath(_leftPanel, LeftPanel)) != null;
+    }
 
     private void OnRightContextMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
-        => ShowConvertItems(_rightPanel, RightConvertToVhdMenuItem, RightConvertToImgMenuItem);
+    {
+        ShowConvertItems(_rightPanel, RightConvertToVhdMenuItem, RightConvertToImgMenuItem);
+        RightLoginMenuItem.IsVisible = FolderLogin.FolderFor(_rightPanel, LoginPath(_rightPanel, RightPanel)) != null;
+    }
+
+    private async void OnLeftLoginClick(object? sender, RoutedEventArgs e)
+        => await LogInAsAsync(_leftPanel, LeftPanel, true);
+
+    private async void OnRightLoginClick(object? sender, RoutedEventArgs e)
+        => await LogInAsAsync(_rightPanel, RightPanel, false);
+
+    // The path a login is asked about: the folder chosen in the list, or else the folder shown.
+    private static string LoginPath(IFileSystemPanel? panel, DataGrid grid)
+    {
+        if (grid.SelectedItem is FileEntryViewModel vm && !vm.IsParentDirectory && vm.Entry != null && vm.Entry.IsDirectory)
+        {
+            return vm.Entry.FullPath;
+        }
+
+        return panel?.CurrentPath ?? "/";
+    }
+
+    // "Log in as...": asks for a user for the folder a login covers (RetroIO IUserLogin) and
+    // lists the panel again with it.
+    private async Task LogInAsAsync(IFileSystemPanel? panel, DataGrid grid, bool left)
+    {
+        string path = LoginPath(panel, grid);
+        string? folder = FolderLogin.FolderFor(panel, path);
+        if (panel == null || folder == null)
+        {
+            return;
+        }
+
+        LoginDialog dialog = new LoginDialog(folder, FolderLogin.UserFor(panel, path) ?? string.Empty, null);
+        LoginChoice? choice = await dialog.ShowDialog<LoginChoice?>(this);
+        if (choice == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await FolderLogin.LogInAsync(panel, path, choice.User, choice.Password);
+            await panel.RefreshAsync();
+            SetStatus("Logged in as " + choice.User + " for " + folder);
+        }
+        catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
+        {
+            SetStatus("✗ " + ex.Message);
+        }
+
+        if (left)
+            await RefreshLeftPanelAsync();
+        else
+            await RefreshRightPanelAsync();
+    }
+
+    // Opens a folder. When its source refuses the login there (RetroIO LoginRefused), asks for a
+    // user and password for the folder the login covers and tries again; cancel leaves the panel
+    // where it was. Any other failure is shown in the status line.
+    private async Task EnterFolderAsync(IFileSystemPanel panel, IFileSystemEntry entry)
+    {
+        while (true)
+        {
+            try
+            {
+                await panel.NavigateIntoAsync(entry);
+                return;
+            }
+            catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
+                when (ex.Error == RetroIO.Storage.Core.FileSources.FileSourceError.LoginRefused && FolderLogin.FolderFor(panel, entry.FullPath) != null)
+            {
+                string folder = FolderLogin.FolderFor(panel, entry.FullPath)!;
+                LoginDialog dialog = new LoginDialog(folder, FolderLogin.UserFor(panel, entry.FullPath) ?? string.Empty, ex.Message);
+                LoginChoice? choice = await dialog.ShowDialog<LoginChoice?>(this);
+                if (choice == null)
+                {
+                    SetStatus("✗ Not logged in for " + folder);
+                    return;
+                }
+
+                await FolderLogin.LogInAsync(panel, entry.FullPath, choice.User, choice.Password);
+            }
+            catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
+            {
+                SetStatus("✗ " + ex.Message);
+                return;
+            }
+        }
+    }
 
     /// <summary>
     /// Shows "Convert to .img..." for a fixed VHD and "Convert to .vhd..." for a raw .img or .hdd on
@@ -1790,7 +1882,7 @@ public partial class MainWindow : Window
         }
         else if (vm.Entry != null && vm.Entry.IsDirectory)
         {
-            await _leftPanel.NavigateIntoAsync(vm.Entry);
+            await EnterFolderAsync(_leftPanel, vm.Entry);
             await RefreshLeftPanelAsync();
         }
         else if (vm.Entry != null && !vm.Entry.IsDirectory)
@@ -1816,7 +1908,7 @@ public partial class MainWindow : Window
         }
         else if (vm.Entry != null && vm.Entry.IsDirectory)
         {
-            await _rightPanel.NavigateIntoAsync(vm.Entry);
+            await EnterFolderAsync(_rightPanel, vm.Entry);
             await RefreshRightPanelAsync();
         }
         else if (vm.Entry != null && !vm.Entry.IsDirectory)
@@ -3417,7 +3509,7 @@ File Viewer (F3):
             }
             else if (vm.Entry != null && vm.Entry.IsDirectory)
             {
-                await _leftPanel.NavigateIntoAsync(vm.Entry);
+                await EnterFolderAsync(_leftPanel, vm.Entry);
                 await RefreshLeftPanelAsync();
             }
             else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
@@ -3438,7 +3530,7 @@ File Viewer (F3):
             }
             else if (vm.Entry != null && vm.Entry.IsDirectory)
             {
-                await _rightPanel.NavigateIntoAsync(vm.Entry);
+                await EnterFolderAsync(_rightPanel, vm.Entry);
                 await RefreshRightPanelAsync();
             }
             else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))

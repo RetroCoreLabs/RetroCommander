@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RetroCommander.Desktop.LoginDialog"
+        Title="Log in"
+        Width="440" Height="300"
+        MinWidth="360" MinHeight="240"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+
+    <!-- The user and password fields are RetroIO's shared connection settings (see the code). -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,16">
+            <TextBlock Name="HeaderText" Classes="fluent-text-header" TextWrapping="Wrap"/>
+            <TextBlock Name="ReasonText" Classes="fluent-text-secondary" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Name="SettingsGrid" ColumnDefinitions="Auto,*,Auto" RowSpacing="8" ColumnSpacing="12"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+            <Button Content="Log in" Classes="dialog-primary" Click="OnLogInClick" IsDefault="True"/>
+            <Button Content="Cancel" Classes="dialog-secondary" Click="OnCancelClick" IsCancel="True"/>
+        </StackPanel>
+
+    </Grid>
+</Window>

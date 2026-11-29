@@ -148,6 +148,9 @@
                                               Click="OnLeftNdfsDiskInfoClick" IsVisible="False"/>
                                     <MenuItem Header="Directory listing..." Name="LeftListingMenuItem"
                                               Click="OnLeftListingClick" IsVisible="False"/>
+                                    <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
+                                    <MenuItem Header="Log in as..." Name="LeftLoginMenuItem"
+                                              Click="OnLeftLoginClick" IsVisible="False"/>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                         </DataGrid>
@@ -251,6 +254,9 @@
                                               Click="OnRightNdfsDiskInfoClick" IsVisible="False"/>
                                     <MenuItem Header="Directory listing..." Name="RightListingMenuItem"
                                               Click="OnRightListingClick" IsVisible="False"/>
+                                    <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
+                                    <MenuItem Header="Log in as..." Name="RightLoginMenuItem"
+                                              Click="OnRightLoginClick" IsVisible="False"/>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                         </DataGrid>

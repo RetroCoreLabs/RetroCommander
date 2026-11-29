@@ -41,11 +41,14 @@ namespace RetroCommander.Desktop.Tests
                 Directory.Delete(_dir, true);
         }
 
+        // Kept shared settings go in the test's own folder, never the user's settings.
+        private SharedSettingsStore Store() => new SharedSettingsStore(Path.Combine(_dir, "shared-settings.json"));
+
         [AvaloniaTest]
         public void TheEntries_AreRetroIOsKinds_ThenTheDiskImage()
         {
             FileSourceConnections connections = new FileSourceConnections();
-            MountDialog dialog = new MountDialog(connections);
+            MountDialog dialog = new MountDialog(connections, Store());
             ComboBox combo = dialog.FindControl<ComboBox>("KindCombo")!;
 
             Assert.That(combo.Items.Count, Is.EqualTo(connections.Offered.Count + 1));
@@ -60,7 +63,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public void EachSetting_GetsTheEditorItsKindCallsFor()
         {
-            MountDialog dialog = new MountDialog();
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
             IFileSourceKind sftp = new FileSourceConnections().Find("sftp")!;
             dialog.Select("sftp");
 
@@ -95,7 +98,7 @@ namespace RetroCommander.Desktop.Tests
             StandInKind kind = new StandInKind();
             FileSourceKindRegistry registry = new FileSourceKindRegistry();
             registry.Add(kind);
-            MountDialog dialog = new MountDialog(new FileSourceConnections(registry));
+            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), Store());
             dialog.Select(kind.Id);
 
             ComboBox mode = (ComboBox)dialog.EditorFor("mode")!;
@@ -113,6 +116,97 @@ namespace RetroCommander.Desktop.Tests
             mode.SelectedIndex = 0;
             await dialog.OpenAsync();
             Assert.That(kind.Given!.ContainsKey("port"), Is.False, "a hidden setting is not given");
+        }
+
+        // A kind whose settings are shared by all its connections: the Open window shows a button
+        // named as the kind names them; until they are good, opening says why; the settings window
+        // is built from the kind, refuses what the kind refuses, keeps the rest, and the kept
+        // values reach the kind before it opens.
+        [AvaloniaTest]
+        public async Task SharedSettings_AreAskedFor_Kept_AndGivenBeforeOpening()
+        {
+            StandInSharedKind kind = new StandInSharedKind();
+            FileSourceKindRegistry registry = new FileSourceKindRegistry();
+            registry.Add(kind);
+            SharedSettingsStore store = Store();
+            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), store);
+            dialog.Select(kind.Id);
+
+            Button button = dialog.FindControl<Button>("SharedButton")!;
+            Assert.That(button.IsVisible, Is.True);
+            Assert.That(button.Content, Is.EqualTo("Stand-in link..."));
+
+            await dialog.OpenAsync();
+            Assert.That(dialog.FindControl<TextBlock>("StatusText")!.Text, Does.StartWith("Stand-in link: give a port"));
+            Assert.That(kind.Applied, Is.Null, "nothing opened with settings that are not good");
+
+            SharedSettingsDialog settings = new SharedSettingsDialog(kind, store);
+            ComboBox link = (ComboBox)settings.EditorFor("link")!;
+            link.SelectedIndex = 0; // "none"
+            Assert.That(settings.IsShown("link_port"), Is.False);
+            link.SelectedIndex = 1; // "tcp"
+            Assert.That(settings.IsShown("link_port"), Is.True);
+            ((TextBox)settings.EditorFor("link_port")!).Text = string.Empty;
+            Assert.That(settings.Save(), Is.False, "the kind's refusal keeps nothing");
+            ((TextBox)settings.EditorFor("link_port")!).Text = "10364";
+            Assert.That(settings.Save(), Is.True);
+
+            await dialog.OpenAsync();
+            Assert.That(kind.Applied!["link_port"], Is.EqualTo("10364"));
+            Assert.That(new SharedSettingsDialog(kind, store).IsShown("link_port"), Is.True, "the kept choice comes back");
+        }
+
+        private sealed class StandInSharedKind : ISharedSettingsKind
+        {
+            private static readonly RetroIO.Storage.Core.OptionDescription[] s_shared =
+            {
+                new RetroIO.Storage.Core.OptionDescription
+                {
+                    Id = "link", Label = "Link", Kind = RetroIO.Storage.Core.OptionKind.Choice,
+                    Choices = new[] { "none", "tcp" }, Default = "tcp",
+                },
+                new RetroIO.Storage.Core.OptionDescription
+                {
+                    Id = "link_port", Label = "Port", Kind = RetroIO.Storage.Core.OptionKind.Text,
+                    ShownWhenId = "link", ShownWhenValues = new[] { "tcp" },
+                },
+            };
+
+            public IReadOnlyDictionary<string, string>? Applied { get; private set; }
+
+            public string Id => "standin-shared";
+
+            public string Name => "Stand-in shared";
+
+            public string Description => "A kind for this test.";
+
+            public FileSourceGroup Group => FileSourceGroup.Server;
+
+            public bool OfferInFileManager => true;
+
+            public IReadOnlyList<RetroIO.Storage.Core.OptionDescription> ConnectionOptions => Array.Empty<RetroIO.Storage.Core.OptionDescription>();
+
+            public string SharedSettingsName => "Stand-in link";
+
+            public string SharedSettingsDescription => "How the stand-in is reached.";
+
+            public IReadOnlyList<RetroIO.Storage.Core.OptionDescription> SharedSettingsOptions => s_shared;
+
+            public string? CheckSharedSettings(IReadOnlyDictionary<string, string> values)
+            {
+                bool tcp = !values.TryGetValue("link", out string? l) || l == "tcp";
+                return tcp && (!values.TryGetValue("link_port", out string? p) || p.Length == 0) ? "give a port" : null;
+            }
+
+            public void ApplySharedSettings(IReadOnlyDictionary<string, string> values)
+            {
+                Applied = new Dictionary<string, string>(values);
+            }
+
+            public Task<IFileSource> OpenAsync(IReadOnlyDictionary<string, string> options, System.Threading.CancellationToken cancellationToken = default)
+            {
+                throw new FileSourceException(FileSourceError.LoginRefused, "/", "No such user.");
+            }
         }
 
         private sealed class StandInKind : IFileSourceKind
@@ -155,7 +249,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task ABadSetting_IsRefusedBeforeConnecting_AndNamed()
         {
-            MountDialog dialog = new MountDialog();
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
             dialog.Select("tnfs");
             ((TextBox)dialog.EditorFor("host")!).Text = "127.0.0.1";
             ((TextBox)dialog.EditorFor("port")!).Text = "99999";
@@ -169,7 +263,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task AFolder_OpensIntoAPanel_ThroughRetroIO()
         {
-            MountDialog dialog = new MountDialog();
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
             dialog.Select("local");
             ((TextBox)dialog.EditorFor("path")!).Text = _dir;
 
@@ -185,7 +279,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task ADiskImage_IsHandedBack_OnlyWhenTheFileExists()
         {
-            MountDialog dialog = new MountDialog();
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
             dialog.Select(null);
 
             dialog.ImagePathBox!.Text = Path.Combine(_dir, "missing.img");

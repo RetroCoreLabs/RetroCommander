@@ -15,6 +15,9 @@
             <TextBlock Text="Open a server, folder or disk image" Classes="fluent-text-header"/>
             <ComboBox Name="KindCombo" Classes="fluent-combobox" HorizontalAlignment="Stretch"/>
             <TextBlock Name="KindDescriptionText" Classes="fluent-text-secondary" TextWrapping="Wrap"/>
+            <!-- Shown for a kind whose settings are shared by all its connections; the text is
+                 RetroIO's name for them. -->
+            <Button Name="SharedButton" Classes="fluent-button" IsVisible="False" Click="OnSharedClick"/>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1">

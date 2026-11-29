@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RetroCommander.Desktop.SharedSettingsDialog"
+        Title="Settings"
+        Width="520" Height="480"
+        MinWidth="400" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+
+    <!-- The title, the text and every setting come from RetroIO (see the code). -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+
+        <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,16">
+            <TextBlock Name="HeaderText" Classes="fluent-text-header"/>
+            <TextBlock Name="DescriptionText" Classes="fluent-text-secondary" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="12">
+                <Grid Name="SettingsGrid" ColumnDefinitions="Auto,*,Auto" RowSpacing="8" ColumnSpacing="12"/>
+                <TextBlock Name="StatusText" Classes="fluent-text-secondary" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+            <Button Name="SaveButton" Content="Save" Classes="dialog-primary" Click="OnSaveClick" IsDefault="True"/>
+            <Button Content="Cancel" Classes="dialog-secondary" Click="OnCancelClick" IsCancel="True"/>
+        </StackPanel>
+
+    </Grid>
+</Window>
