@@ -19,9 +19,7 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   Mounts or remembered; the sidebar reopens by address through the old image path, which does not
   know servers.
 - B5 in `BUGS.md`: a replaced panel is never closed, so images stay locked and servers connected.
-- **Machine choice, what is left:** the window asks and remembers; the CLI lists (`layouts`) and
-  opens by id (`--as`), but has no way yet to give the typed-in layout settings. Reopening from
-  the sidebar does not use the kept choice.
+- **Machine choice, what is left:** reopening from the sidebar does not use the kept choice.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry

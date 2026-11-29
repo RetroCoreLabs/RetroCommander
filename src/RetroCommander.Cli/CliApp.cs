@@ -578,8 +578,7 @@ namespace RetroCommander.Cli
             System.Collections.Generic.List<LayoutOffer> offers = LayoutChooser.Find(target.Disk);
             if (offers.Count == 0)
             {
-                _out.WriteLine("No driver that chooses layouts knows this disk; it opens by its format alone.");
-                return;
+                _out.WriteLine("No known layout fits this disk.");
             }
 
             for (int i = 0; i < offers.Count; i++)
@@ -589,9 +588,28 @@ namespace RetroCommander.Cli
                     + (c.Reason.Length > 0 ? " - " + c.Reason : string.Empty));
             }
 
-            _out.WriteLine(LayoutChooser.NeedsChoice(offers)
-                ? "More than one fits, or none is sure: give --as ID to choose."
-                : "Opens as " + offers[0].Candidate.Id + " without --as.");
+            if (offers.Count > 0)
+            {
+                _out.WriteLine(LayoutChooser.NeedsChoice(offers)
+                    ? "More than one fits, or none is sure: give --as ID to choose."
+                    : "Opens as " + offers[0].Candidate.Id + " without --as.");
+            }
+
+            // Every form for typing a layout in, with RetroIO's settings; the driver checks the disk
+            // with the values when it is opened.
+            System.Collections.Generic.List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
+            for (int f = 0; f < forms.Count; f++)
+            {
+                _out.WriteLine();
+                _out.WriteLine("Typed in (" + forms[f].FileSystemType + ", " + forms[f].Description + "): --layout KEY=VALUE ...");
+                System.Collections.Generic.IReadOnlyList<RetroIO.Storage.Core.OptionDescription> options = forms[f].Provider.CustomLayoutOptions;
+                for (int i = 0; i < options.Count; i++)
+                {
+                    RetroIO.Storage.Core.OptionDescription d = options[i];
+                    string allowed = d.Choices.Count > 0 ? " (" + string.Join("/", d.Choices) + ")" : string.Empty;
+                    _out.WriteLine("  " + d.Id.PadRight(20) + d.Label + allowed + ", default " + d.Default + " - " + d.Description);
+                }
+            }
         }
 
         private static DiskTarget OneDisk(GlobalOptions o, string usage)

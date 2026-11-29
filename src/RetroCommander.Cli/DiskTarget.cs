@@ -115,6 +115,11 @@ namespace RetroCommander.Cli
                 throw new CliException("no such disk image: " + Disk);
             }
 
+            if (options.Values.TryGetValue("--layout", out System.Collections.Generic.List<string>? typed))
+            {
+                return OpenTypedLayout(typed, options.Layout, readOnly);
+            }
+
             if (options.Layout != null)
             {
                 return OpenAsLayout(options.Layout, readOnly);
@@ -174,6 +179,48 @@ namespace RetroCommander.Cli
             }
 
             return false;
+        }
+
+        // --layout KEY=VALUE...: the disk opened with a layout typed in, through the form of the
+        // driver that offers one (--as FORMAT picks it when several do). The driver checks the
+        // image with the values and its refusal is the message.
+        private IFileSystemPanel OpenTypedLayout(System.Collections.Generic.List<string> typed, string? format, bool readOnly)
+        {
+            System.Collections.Generic.List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
+            CustomLayoutForm? form = format != null ? LayoutChooser.FindForm(forms, format) : (forms.Count == 1 ? forms[0] : null);
+            if (form == null)
+            {
+                string names = string.Empty;
+                for (int i = 0; i < forms.Count; i++)
+                {
+                    names += (i > 0 ? ", " : string.Empty) + forms[i].FileSystemType;
+                }
+
+                throw new CliException(forms.Count == 0
+                    ? "no format takes a typed-in layout"
+                    : "give --as FORMAT with --layout; formats that take one: " + names);
+            }
+
+            System.Collections.Generic.Dictionary<string, string> values = new(StringComparer.Ordinal);
+            for (int i = 0; i < typed.Count; i++)
+            {
+                int eq = typed[i].IndexOf('=');
+                if (eq <= 0)
+                {
+                    throw new CliException("--layout takes KEY=VALUE, not '" + typed[i] + "'", usage: true);
+                }
+
+                values[typed[i].Substring(0, eq)] = typed[i].Substring(eq + 1);
+            }
+
+            try
+            {
+                return LayoutChooser.Open(Disk, form.Provider, null, values, readOnly);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new CliException("cannot open " + Disk + " with that layout: " + ex.Message);
+            }
         }
 
         // An empty disk whose bytes are the same on several machines cannot be told apart by

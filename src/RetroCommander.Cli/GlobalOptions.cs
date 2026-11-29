@@ -18,9 +18,11 @@ namespace RetroCommander.Cli
     ///  - <c>--ro</c>: open the disk read-only.
     ///  - <c>--as LAYOUT</c>: open the disk as a given blank-disk layout (see <c>new --list</c>),
     ///    for an empty disk whose bytes are the same on several machines.
+    ///  - <c>--layout KEY=VALUE</c>: a layout typed in, one setting each time (see <c>layouts DISK</c>);
+    ///    with several formats that take one, <c>--as</c> names the format.
     ///  - <c>--partition N</c>: the partition of a partitioned hard disk, from 0.
     /// Options of one command (<c>--set name=value</c>, <c>-l</c>, ...) are kept in
-    /// <see cref="Values"/> and <see cref="Flags"/> for that command to read. <c>--set</c> may be
+    /// <see cref="Values"/> and <see cref="Flags"/> for that command to read. <c>--set</c> and <c>--layout</c> may be
     /// given more than once; every other option once.
     /// </remarks>
     internal sealed class GlobalOptions
@@ -28,7 +30,7 @@ namespace RetroCommander.Cli
         // Options that take a value; anything else starting with '-' is a flag.
         private static readonly string[] s_valueOptions =
         {
-            "--as", "--partition", "--machine", "--disk", "--set", "--convert", "--exe", "--chs", "--charset"
+            "--as", "--layout", "--partition", "--machine", "--disk", "--set", "--convert", "--exe", "--chs", "--charset"
         };
 
         /// <summary>

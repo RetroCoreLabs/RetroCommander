@@ -206,6 +206,15 @@ osborne1              possible  Osborne: Osborne 1 ...
 More than one fits, or none is sure: give --as ID to choose.
 ```
 
+After the list come the formats whose layout can be typed in, each setting with its id, its
+allowed values and its default. Give them with `--layout KEY=VALUE`, once per setting; a setting
+left out takes its default. When several formats take a typed-in layout, `--as FORMAT` names
+one. The driver checks the disk with the values, and a refusal is its message:
+
+```text
+retrocommander-cli ls odd.img --layout sectors_per_track=10 --layout tracks=40 --layout directory_entries=64
+```
+
 The window asks the same question when such a disk is opened, and remembers the answer per image.
 
 ### props and setprop

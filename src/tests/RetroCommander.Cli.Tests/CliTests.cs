@@ -140,6 +140,44 @@ namespace RetroCommander.Cli.Tests
             (code, _, err) = await Run("ls", disk, "--as", "no-such-layout");
             Assert.That(code, Is.Not.EqualTo(0));
             Assert.That(err, Does.Contain("no-such-layout"));
+
+            // The typed-in form is listed with RetroIO's setting ids, and a Kaypro II layout typed
+            // in opens the disk; a value RetroIO refuses is its message.
+            System.Collections.Generic.List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
+            for (int f = 0; f < forms.Count; f++)
+            {
+                for (int i = 0; i < forms[f].Provider.CustomLayoutOptions.Count; i++)
+                {
+                    Assert.That(listed, Does.Contain(forms[f].Provider.CustomLayoutOptions[i].Id));
+                }
+            }
+
+            string[] kaypro =
+            {
+                "sector_size=512", "sectors_per_track=10", "tracks=40", "reserved_tracks=1",
+                "block_size=1024", "directory_entries=64", "skew=1",
+            };
+            System.Collections.Generic.List<string> args = new() { "ls", disk };
+            for (int i = 0; i < kaypro.Length; i++)
+            {
+                args.Add("--layout");
+                args.Add(kaypro[i]);
+            }
+
+            if (forms.Count > 1)
+            {
+                args.Add("--as");
+                args.Add(forms[0].FileSystemType);
+            }
+
+            (code, _, err) = await Run(args.ToArray());
+            Assert.That(code, Is.EqualTo(0), err);
+
+            args.Add("--layout");
+            args.Add("directory_entries=3");
+            (code, _, err) = await Run(args.ToArray());
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(err, Does.Contain("with that layout"));
         }
 
         [Test]
