@@ -62,9 +62,10 @@ public class CosmosD100Tests
         Assert.That(kind, Is.InstanceOf<ISharedSettingsKind>(), "its link is a shared setting");
 
         // The link keeps a small state file (a message count per machine); by default in the
-        // user's application data. The test keeps it in its own folder instead. Only the test
-        // names the COSMOS type; RetroCommander does not.
-        ((RetroIO.Protocols.Xmsg.Hosting.FileSources.CosmosFileSourceKind)kind!).StateFolder = Path.Combine(_dir, "cosmos-state");
+        // user's application data. The test keeps it in its own folder, through RetroIO's general
+        // IStatefulKind, so no COSMOS type is named.
+        Assert.That(kind, Is.InstanceOf<IStatefulKind>(), "the kind keeps state, and says so");
+        ((IStatefulKind)kind!).StateFolder = Path.Combine(_dir, "cosmos-state");
 
         // The link, kept as the settings window keeps it.
         SharedSettingsStore store = new SharedSettingsStore(Path.Combine(_dir, "shared-settings.json"));
