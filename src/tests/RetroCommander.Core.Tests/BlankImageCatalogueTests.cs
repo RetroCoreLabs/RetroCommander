@@ -53,6 +53,59 @@ namespace RetroCommander.Core.Tests
         }
 
         [Test]
+        public void TheBiggestBlankDisk_IsWrittenWithoutHoldingItInMemory()
+        {
+            // The disk is written straight to the file (RetroIO's stream form of CreateBlank). Before,
+            // the whole disk was made as one array of its full size, up to 601 MB, and a full test run
+            // ran out of memory there (BUGS.md B4). Measured: the memory this thread allocates while the
+            // biggest disk the drivers offer is written must be well under the size of that disk.
+            BlankImageChoice[] all = BlankImageCatalogue.List();
+            BlankImageChoice biggest = all[0];
+            for (int i = 1; i < all.Length; i++)
+            {
+                if (all[i].Layout.SizeBytes > biggest.Layout.SizeBytes)
+                {
+                    biggest = all[i];
+                }
+            }
+
+            string path = Path.Combine(_dir, "big" + biggest.Layout.Extension);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            BlankImageCatalogue.Create(biggest, new Dictionary<string, string>(), path);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            long written = new FileInfo(path).Length;
+            Assert.That(written, Is.GreaterThan(100L * 1024 * 1024), biggest.Layout.Id + " is not a big disk; nothing is measured");
+            Assert.That(allocated, Is.LessThan(written / 4), biggest.Layout.Id + ": " + allocated + " bytes allocated to write " + written);
+        }
+
+        [Test]
+        public void AFailedWrite_LeavesNoFile()
+        {
+            // An option value the layout refuses stops the write; the file this code made is removed.
+            BlankImageChoice[] all = BlankImageCatalogue.List();
+            for (int i = 0; i < all.Length; i++)
+            {
+                IReadOnlyList<BlankImageOption> options = all[i].Layout.Options;
+                for (int k = 0; k < options.Count; k++)
+                {
+                    if (options[k].Kind != BlankImageOptionKind.Text || options[k].MaxLength <= 0)
+                    {
+                        continue;
+                    }
+
+                    string path = Path.Combine(_dir, "bad" + all[i].Layout.Extension);
+                    Dictionary<string, string> tooLong = new Dictionary<string, string> { [options[k].Id] = new string('A', options[k].MaxLength + 1) };
+                    Assert.Throws<ArgumentException>(() => BlankImageCatalogue.Create(all[i], tooLong, path));
+                    Assert.That(File.Exists(path), Is.False, "the half-made file was left behind");
+                    return;
+                }
+            }
+
+            Assert.Inconclusive("no blank disk has a text option with a length limit");
+        }
+
+        [Test]
         public void Machines_AreEachListedOnce()
         {
             string[] machines = BlankImageCatalogue.Machines(BlankImageCatalogue.List());

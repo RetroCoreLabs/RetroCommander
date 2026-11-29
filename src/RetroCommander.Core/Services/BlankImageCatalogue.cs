@@ -130,16 +130,31 @@ namespace RetroCommander.Core.Services
         /// </exception>
         public static void Create(BlankImageChoice choice, IReadOnlyDictionary<string, string> options, string path, bool unformatted = false)
         {
-            // The size is taken from a real formatted disk, not from the layout's SizeBytes, because
-            // an option can change it (a custom NDFS disk's page count).
-            byte[] image = choice.Provider.CreateBlank(choice.Layout.Id, options);
-            if (unformatted)
-            {
-                Array.Clear(image);
-            }
-
+            // Written straight to the file through the provider's stream form, so a big disk is never
+            // held in memory as one block (RetroIO 3332d6c: NDFS writes a 630 MB SCSI disk with under
+            // 64 MB allocated; the array form ran a test run out of memory, RetroIO BUGS.md B4).
+            //
+            // The size of an unformatted disk is taken from the formatted disk just written, not from
+            // the layout's SizeBytes, because an option can change it (a custom NDFS disk's page
+            // count). Emptying the file and setting that length again fills it with zero bytes.
             using FileStream fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-            fs.Write(image, 0, image.Length);
+            try
+            {
+                choice.Provider.CreateBlank(choice.Layout.Id, options, fs);
+                if (unformatted)
+                {
+                    long length = fs.Length;
+                    fs.SetLength(0);
+                    fs.SetLength(length);
+                }
+            }
+            catch
+            {
+                // This method made the file, so a half-written one is removed before the error goes on.
+                fs.Dispose();
+                File.Delete(path);
+                throw;
+            }
         }
     }
 }
