@@ -159,17 +159,96 @@ public partial class MountDialog : Window
         {
             OptionDescription d = options[i];
             Control editor = OptionEditor.Make(d, d.Default);
-            _settings.Add(new Setting(d, editor));
+            Setting setting = new Setting(d, editor);
+            _settings.Add(setting);
 
             // A folder on this computer can be picked with the system's folder window. Chosen by
             // RetroIO's shared folder setting and the kind's group, not by the kind's name.
             bool browse = kind.Group == FileSourceGroup.Local && d.Id == ConnectionSettings.PathId;
-            AddRow(ref row, d.Label + ":", editor, d.Description, browse);
+            setting.Row = AddRow(ref row, d.Label + ":", editor, d.Description, browse);
+
+            // A choice may open settings of its own (RetroIO's ShownWhenId); show or hide them
+            // each time a choice or a tick box changes.
+            if (editor is ComboBox list)
+            {
+                list.SelectionChanged += (s, e) => UpdateShown();
+            }
+            else if (editor is CheckBox check)
+            {
+                check.IsCheckedChanged += (s, e) => UpdateShown();
+            }
+        }
+
+        UpdateShown();
+    }
+
+    // The values on the screen now, of the settings that are shown.
+    private Dictionary<string, string> CurrentValues(bool shownOnly)
+    {
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+        for (int i = 0; i < _settings.Count; i++)
+        {
+            if (shownOnly && !_settings[i].Shown)
+            {
+                continue;
+            }
+
+            string? v = OptionEditor.Read(_settings[i].Description, _settings[i].Control);
+            if (v != null)
+            {
+                values[_settings[i].Description.Id] = v;
+            }
+        }
+
+        return values;
+    }
+
+    // Shows each setting only while the choice it belongs to is picked, as RetroIO describes it.
+    private void UpdateShown()
+    {
+        IFileSourceKind? kind = SelectedKind;
+        if (kind == null)
+        {
+            return;
+        }
+
+        Dictionary<string, string> values = CurrentValues(shownOnly: false);
+        for (int i = 0; i < _settings.Count; i++)
+        {
+            bool shown = _settings[i].Description.IsShown(kind.ConnectionOptions, values);
+            _settings[i].Shown = shown;
+            for (int c = 0; c < _settings[i].Row.Count; c++)
+            {
+                _settings[i].Row[c].IsVisible = shown;
+            }
         }
     }
 
-    private void AddRow(ref int row, string label, Control editor, string? help, bool browse)
+    /// <summary>
+    /// Tells whether one setting of the selected kind is on the screen now, for tests.
+    /// </summary>
+    /// <param name="id">
+    /// RetroIO's id for the setting.
+    /// </param>
+    /// <returns>
+    /// True when it is shown.
+    /// </returns>
+    internal bool IsShown(string id)
     {
+        for (int i = 0; i < _settings.Count; i++)
+        {
+            if (_settings[i].Description.Id == id)
+            {
+                return _settings[i].Shown;
+            }
+        }
+
+        return false;
+    }
+
+    private List<Control> AddRow(ref int row, string label, Control editor, string? help, bool browse)
+    {
+        List<Control> made = new List<Control>();
         SettingsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         TextBlock labelBlock = new TextBlock
         {
@@ -186,9 +265,11 @@ public partial class MountDialog : Window
         Grid.SetRow(labelBlock, row);
         Grid.SetColumn(labelBlock, 0);
         SettingsGrid.Children.Add(labelBlock);
+        made.Add(labelBlock);
         Grid.SetRow(editor, row);
         Grid.SetColumn(editor, 1);
         SettingsGrid.Children.Add(editor);
+        made.Add(editor);
 
         if (browse && editor is TextBox box)
         {
@@ -197,9 +278,11 @@ public partial class MountDialog : Window
             Grid.SetRow(button, row);
             Grid.SetColumn(button, 2);
             SettingsGrid.Children.Add(button);
+            made.Add(button);
         }
 
         row++;
+        return made;
     }
 
     private async Task BrowseAsync(TextBox box)
@@ -268,15 +351,8 @@ public partial class MountDialog : Window
             return;
         }
 
-        Dictionary<string, string> values = new(StringComparer.Ordinal);
-        for (int i = 0; i < _settings.Count; i++)
-        {
-            string? v = OptionEditor.Read(_settings[i].Description, _settings[i].Control);
-            if (v != null)
-            {
-                values[_settings[i].Description.Id] = v;
-            }
-        }
+        // A hidden setting belongs to a choice not picked; RetroIO neither checks nor uses it.
+        Dictionary<string, string> values = CurrentValues(shownOnly: true);
 
         string? problem = FileSourceConnections.Check(kind, values);
         if (problem != null)
@@ -292,6 +368,12 @@ public partial class MountDialog : Window
             FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values);
             Choice = new MountChoice(panel, null);
             StatusText.Text = string.Empty;
+        }
+        catch (FileSourceException ex) when (ex.Error == FileSourceError.LoginRefused)
+        {
+            // The server refused the user or the password: the window stays open with them, to be
+            // corrected and tried again.
+            StatusText.Text = "The login was refused: " + ex.Message + " Give another user or password and open again.";
         }
         catch (FileSourceException ex)
         {
@@ -324,6 +406,11 @@ public partial class MountDialog : Window
         public OptionDescription Description { get; }
 
         public Control Control { get; }
+
+        // The label, editor and any button on its row, hidden together.
+        public List<Control> Row { get; set; } = new List<Control>();
+
+        public bool Shown { get; set; } = true;
     }
 }
 

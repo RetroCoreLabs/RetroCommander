@@ -86,6 +86,72 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
+        // A choice that opens a setting of its own (RetroIO's ShownWhenId): the setting is on the
+        // screen only while that choice is picked, and a hidden one never reaches the kind. A
+        // refused login says so and keeps the window open.
+        [AvaloniaTest]
+        public async Task ASettingUnderAChoice_ShowsOnlyForIt_AndARefusedLoginIsSaid()
+        {
+            StandInKind kind = new StandInKind();
+            FileSourceKindRegistry registry = new FileSourceKindRegistry();
+            registry.Add(kind);
+            MountDialog dialog = new MountDialog(new FileSourceConnections(registry));
+            dialog.Select(kind.Id);
+
+            ComboBox mode = (ComboBox)dialog.EditorFor("mode")!;
+            mode.SelectedIndex = 0; // "plain"
+            Assert.That(dialog.IsShown("port"), Is.False);
+            mode.SelectedIndex = 1; // "network"
+            Assert.That(dialog.IsShown("port"), Is.True);
+            ((TextBox)dialog.EditorFor("port")!).Text = "4242";
+
+            await dialog.OpenAsync();
+            Assert.That(kind.Given!["port"], Is.EqualTo("4242"));
+            Assert.That(dialog.Choice, Is.Null);
+            Assert.That(dialog.FindControl<TextBlock>("StatusText")!.Text, Does.StartWith("The login was refused"));
+
+            mode.SelectedIndex = 0;
+            await dialog.OpenAsync();
+            Assert.That(kind.Given!.ContainsKey("port"), Is.False, "a hidden setting is not given");
+        }
+
+        private sealed class StandInKind : IFileSourceKind
+        {
+            private static readonly RetroIO.Storage.Core.OptionDescription[] s_options =
+            {
+                new RetroIO.Storage.Core.OptionDescription
+                {
+                    Id = "mode", Label = "Mode", Kind = RetroIO.Storage.Core.OptionKind.Choice,
+                    Choices = new[] { "plain", "network" }, Default = "plain",
+                },
+                new RetroIO.Storage.Core.OptionDescription
+                {
+                    Id = "port", Label = "Port", Kind = RetroIO.Storage.Core.OptionKind.Number,
+                    Default = "1", ShownWhenId = "mode", ShownWhenValues = new[] { "network" },
+                },
+            };
+
+            public Dictionary<string, string>? Given { get; private set; }
+
+            public string Id => "standin";
+
+            public string Name => "Stand-in";
+
+            public string Description => "A kind for this test.";
+
+            public FileSourceGroup Group => FileSourceGroup.Server;
+
+            public bool OfferInFileManager => true;
+
+            public IReadOnlyList<RetroIO.Storage.Core.OptionDescription> ConnectionOptions => s_options;
+
+            public Task<IFileSource> OpenAsync(IReadOnlyDictionary<string, string> options, System.Threading.CancellationToken cancellationToken = default)
+            {
+                Given = new Dictionary<string, string>(options);
+                throw new FileSourceException(FileSourceError.LoginRefused, "/", "No such user.");
+            }
+        }
+
         [AvaloniaTest]
         public async Task ABadSetting_IsRefusedBeforeConnecting_AndNamed()
         {
