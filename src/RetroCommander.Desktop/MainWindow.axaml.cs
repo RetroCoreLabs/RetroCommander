@@ -1177,22 +1177,22 @@ public partial class MainWindow : Window
             return;
         }
 
-        // On a mounted NDFS volume the dialog also shows and sets the file's access, through the
-        // live NDFS driver behind the panel adapter (same pattern as the user-info window).
-        INdfsFileSystem? ndfs = null;
-        if (string.Equals(panel.FileSystemType, "NDFS", StringComparison.OrdinalIgnoreCase)
-            && panel is DriverAdapterFileSystemPanel adapter
-            && adapter.Driver is NdfsDriver ndfsDriver)
+        // A disk image: the dialog is built from RetroIO's property descriptions on the same live
+        // mount, and can change what RetroIO says can change. Any other panel: shown as it gives it.
+        PropertiesDialog dialog;
+        if (panel is DriverAdapterFileSystemPanel adapter)
         {
-            ndfs = ndfsDriver.GetFileSystem();
+            dialog = new PropertiesDialog(panel.SelectedEntry, adapter.FileSource);
+            await dialog.LoadAsync();
+        }
+        else
+        {
+            dialog = new PropertiesDialog(panel.SelectedEntry);
         }
 
-        PropertiesDialog dialog = ndfs != null
-            ? new PropertiesDialog(panel.SelectedEntry, ndfs, panel.IsReadOnly)
-            : new PropertiesDialog(panel.SelectedEntry);
         await dialog.ShowDialog(this);
 
-        if (dialog.AccessChanged)
+        if (dialog.Changed)
             await panel.RefreshAsync();
     }
 

@@ -23,6 +23,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using NUnit.Framework;
 using RetroCommander.Core.Providers;
+using RetroIO.Storage.Core.FileSources;
 using RetroIO.Storage.Ndfs.Creation;
 using RetroIO.Storage.Ndfs.Drivers;
 using RetroIO.Storage.Ndfs.Elements;
@@ -262,6 +263,20 @@ namespace RetroCommander.Desktop.Tests
             return null!;
         }
 
+        // The Properties window has no ND code of its own any more: the access is one of the rows
+        // built from RetroIO's descriptions, typed in SINTRAN's PUBLIC,FRIEND,OWN form. These tests
+        // keep what the old ND-only access box proved, through the general editor.
+
+        // The source is not disposed: disposing it disposes the driver, which the using owns.
+        private static PropertiesDialog OpenDialog(NdfsDriver driver, bool readOnly)
+        {
+            DriverFileSource source = new DriverFileSource(driver, "test", "test", readOnly);
+            PropertiesDialog dialog = new PropertiesDialog(FindDataFile(driver), source);
+            dialog.LoadAsync().GetAwaiter().GetResult();
+            Pump();
+            return dialog;
+        }
+
         [AvaloniaTest]
         public void FileAccess_SetFromPropertiesDialogPersists()
         {
@@ -269,16 +284,15 @@ namespace RetroCommander.Desktop.Tests
 
             using (NdfsDriver driver = Open(image, false, out INdfsFileSystem fs))
             {
-                var dialog = new PropertiesDialog(FindDataFile(driver), fs, isReadOnly: false);
-                Pump();
-                Assert.That(dialog.NdfsAccessBorder.IsVisible, Is.True);
-                string before = dialog.FileAccessSintranText.Text ?? string.Empty;
-                Assert.That(before, Is.Not.EqualTo("(unknown)"), dialog.FileAccessStatusText.Text);
+                PropertiesDialog dialog = OpenDialog(driver, readOnly: false);
+                TextBox? access = dialog.EditorFor("ndfs.access_string") as TextBox;
+                Assert.That(access, Is.Not.Null, "no editor for the access; " + dialog.StatusText.Text);
 
-                dialog.FileAccessBox.Text = "N,R,RWACD";
-                Click(dialog.SetFileAccessButton);
-                Assert.That(dialog.FileAccessSintranText.Text, Is.EqualTo("N,R,RWACD"), dialog.FileAccessStatusText.Text);
-                Assert.That(dialog.AccessChanged, Is.True);
+                access!.Text = "N,R,RWACD";
+                dialog.ApplyAsync().GetAwaiter().GetResult();
+                Pump();
+                Assert.That(dialog.Changed, Is.True, dialog.StatusText.Text);
+                Assert.That((dialog.EditorFor("ndfs.access_string") as TextBox)!.Text, Is.EqualTo("N,R,RWACD"), "read back after the change");
             }
 
             using (Open(image, true, out INdfsFileSystem fs))
@@ -295,23 +309,72 @@ namespace RetroCommander.Desktop.Tests
             using (NdfsDriver driver = Open(image, false, out INdfsFileSystem fs))
             {
                 ushort before = fs.GetFileAccess(DataFile);
-                var dialog = new PropertiesDialog(FindDataFile(driver), fs, isReadOnly: false);
+                PropertiesDialog dialog = OpenDialog(driver, readOnly: false);
+                ((TextBox)dialog.EditorFor("ndfs.access_string")!).Text = "R,R,R,R";
+                dialog.ApplyAsync().GetAwaiter().GetResult();
                 Pump();
-                dialog.FileAccessBox.Text = "R,R,R,R";
-                Click(dialog.SetFileAccessButton);
-                Assert.That(dialog.FileAccessStatusText.Text, Does.StartWith("Not changed"));
-                Assert.That(dialog.AccessChanged, Is.False);
+                Assert.That(dialog.StatusText.Text, Does.StartWith("Not changed"));
+                Assert.That(dialog.Changed, Is.False);
                 Assert.That(fs.GetFileAccess(DataFile), Is.EqualTo(before));
             }
 
             using (NdfsDriver driver = Open(image, true, out INdfsFileSystem fs))
             {
-                var dialog = new PropertiesDialog(FindDataFile(driver), fs, isReadOnly: true);
-                Pump();
-                Assert.That(dialog.NdfsAccessBorder.IsVisible, Is.True, "the access is still shown");
-                Assert.That(dialog.SetFileAccessButton.IsEnabled, Is.False);
-                Assert.That(dialog.FileAccessBox.IsEnabled, Is.False);
+                PropertiesDialog dialog = OpenDialog(driver, readOnly: true);
+                Assert.That(dialog.EditorFor("ndfs.access_string"), Is.Null, "a read-only disk gets no editor");
+                Assert.That(dialog.ShownFor("Access"), Is.Not.Null.And.Not.Empty, "the access is still shown");
+                Assert.That(dialog.ApplyButton.IsVisible, Is.False);
+                Assert.That(dialog.ReadOnlyText.IsVisible, Is.True);
             }
+        }
+
+        [AvaloniaTest]
+        public void Dates_AreShownAsDates_NotAsPackedNumbers()
+        {
+            string image = MakeImage("dates");
+            using (NdfsDriver driver = Open(image, true, out INdfsFileSystem fs))
+            {
+                PropertiesDialog dialog = OpenDialog(driver, readOnly: true);
+                string? created = dialog.ShownFor("Created");
+                Assert.That(created, Is.Not.Null, "no Created row");
+                Assert.That(created, Does.Match(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$|^\(not set\)$"));
+            }
+        }
+
+        [Test]
+        public void PropertiesWindowCode_NamesNoFormatOrKey()
+        {
+            // The window is built from RetroIO's descriptions only. A format's key prefix or name in
+            // its source means someone added a special case again.
+            string? dir = FindDesktopSource();
+            if (dir == null)
+            {
+                Assert.Ignore("the RetroCommander.Desktop source folder was not found from the test binary");
+                return;
+            }
+
+            string source = File.ReadAllText(Path.Combine(dir, "PropertiesDialog.axaml.cs"))
+                + File.ReadAllText(Path.Combine(dir, "PropertiesDialog.axaml"));
+            string[] banned = { "ndfs", "Ndfs", "NDFS", "cbm.", "cpm.", "fat.", "os9.", "dragon", "SINTRAN" };
+            for (int i = 0; i < banned.Length; i++)
+            {
+                Assert.That(source, Does.Not.Contain(banned[i]), "the Properties window names '" + banned[i] + "'");
+            }
+        }
+
+        private static string? FindDesktopSource()
+        {
+            DirectoryInfo? d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+            while (d != null)
+            {
+                string candidate = Path.Combine(d.FullName, "RetroCommander.Desktop");
+                if (File.Exists(Path.Combine(candidate, "PropertiesDialog.axaml.cs")))
+                {
+                    return candidate;
+                }
+                d = d.Parent;
+            }
+            return null;
         }
     }
 }

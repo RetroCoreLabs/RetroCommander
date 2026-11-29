@@ -6,30 +6,42 @@
 //
 
 using System;
-using System.IO;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using RetroCommander.Core.Abstractions;
-using RetroIO.Storage.Ndfs.Elements;
-using RetroIO.Storage.Ndfs.FileSystems;
-using RetroIO.Storage.Ndfs.Security;
+using RetroCommander.Core.Services;
+using RetroIO.Storage.Core;
+using RetroIO.Storage.Core.FileSources;
 
 namespace RetroCommander.Desktop
 {
     /// <summary>
-    /// Shows metadata for a selected file or directory: standard fields (path, size, dates) plus
-    /// every raw property in the entry's IPropertyBag — filesystem-agnostic, so it works for any
-    /// panel type (NDFS, Windows, ...), not just a one-off NDFS screen. Opened via right-click
-    /// "Properties" on either file panel (see MainWindow.axaml.cs OnPropertiesClick).
-    ///
-    /// Deliberately separate from the sidebar's ad-hoc mount-properties window
-    /// (MainWindow.OnSidebarPropertiesRequested) — that shows mount/URN metadata, a different data
-    /// shape (no IFileSystemEntry involved), not a file/directory's properties.
+    /// Shows a file or folder: what every file has (name, size, dates), then the disk's own
+    /// properties, with an editor for each one that can be changed.
     /// </summary>
+    /// <remarks>
+    /// <para><b>Built from RetroIO, never from a format</b></para>
+    /// For a file on a disk image the rows, their labels, the kind of editor, the allowed values and
+    /// whether a property can be changed all come from RetroIO's descriptions, through
+    /// <see cref="FileProperties"/>. A yes/no property gets a tick box, a choice gets a list, any other
+    /// kind a text box (masked for a password, with RetroIO's example greyed in an empty box). Apply
+    /// sends every change at once through RetroIO's one change call; if any is refused, nothing
+    /// changes and the message names the property. This window names no format; a property RetroIO
+    /// describes badly is fixed in RetroIO.
+    /// <para><b>A folder on this computer</b></para>
+    /// It is not a RetroIO file source yet (RetroIO FILE-SOURCES.md moves it there), so its properties
+    /// are listed as the panel gives them, without editors.
+    /// <para>Opened by right-click Properties on either panel (MainWindow OnPropertiesClick). The
+    /// sidebar's mount-properties window is a different thing: it shows the mount, not a file.</para>
+    /// </remarks>
     public partial class PropertiesDialog : Window
     {
-        // Designer/XAML-loader parameterless constructor only; real use goes through the
-        // IFileSystemEntry overload below.
+        private readonly IFileSource? _source;
+        private readonly string _path = string.Empty;
+        private readonly List<Editor> _editors = new List<Editor>();
+
         /// <summary>
         /// Creates an empty dialog with no entry shown. Meant for the XAML designer and loader only.
         /// </summary>
@@ -39,195 +51,305 @@ namespace RetroCommander.Desktop
         }
 
         /// <summary>
-        /// Creates the dialog for one file or directory and fills in its standard fields and every non-null property in its property bag.
+        /// Creates the dialog for a file or folder that is not on a RetroIO file source, and lists the
+        /// properties the panel gives for it.
         /// </summary>
         /// <param name="entry">
-        /// The file or directory to show.
+        /// The file or folder to show.
         /// </param>
         /// <exception cref="ArgumentNullException">
         /// Thrown when <paramref name="entry"/> is null.
         /// </exception>
         public PropertiesDialog(IFileSystemEntry entry) : this()
         {
-            if (entry == null)
-                throw new ArgumentNullException(nameof(entry));
-
-            Title = $"Properties - {entry.Name}";
+            ArgumentNullException.ThrowIfNull(entry);
+            Title = "Properties - " + entry.Name;
             NameText.Text = entry.Name;
-
             PopulateStandardFields(entry);
-            PopulateFilesystemDetails(entry);
+            PopulatePanelProperties(entry);
         }
 
         /// <summary>
-        /// Creates the dialog for a file on a mounted NDFS volume, with the File Access section that
-        /// shows and sets its access (SINTRAN <c>@SET-FILE-ACCESS</c>).
+        /// Creates the dialog for a file on a disk image or server; call <see cref="LoadAsync"/>
+        /// before showing it.
         /// </summary>
         /// <param name="entry">
-        /// The file or directory to show. The access section appears for a file only.
+        /// The file or folder to show.
         /// </param>
-        /// <param name="ndfs">
-        /// The live NDFS file system the entry belongs to.
-        /// </param>
-        /// <param name="isReadOnly">
-        /// True if the volume is mounted read-only; the access is then shown but cannot be set.
+        /// <param name="source">
+        /// The open disk or server it is on.
         /// </param>
         /// <exception cref="ArgumentNullException">
-        /// Thrown when <paramref name="entry"/> or <paramref name="ndfs"/> is null.
+        /// Thrown when <paramref name="entry"/> or <paramref name="source"/> is null.
         /// </exception>
-        public PropertiesDialog(IFileSystemEntry entry, INdfsFileSystem ndfs, bool isReadOnly) : this(entry)
+        public PropertiesDialog(IFileSystemEntry entry, IFileSource source) : this()
         {
-            _ndfs = ndfs ?? throw new ArgumentNullException(nameof(ndfs));
-            _ndfsPath = entry.FullPath;
-            _isReadOnly = isReadOnly;
-
-            if (entry.IsDirectory)
-                return;
-
-            NdfsAccessBorder.IsVisible = true;
-            FileAccessBox.IsEnabled = !isReadOnly;
-            SetFileAccessButton.IsEnabled = !isReadOnly;
-            if (isReadOnly)
-                FileAccessStatusText.Text = "This volume is mounted read-only. Re-mount read-write to change the access.";
-            ShowFileAccess();
+            ArgumentNullException.ThrowIfNull(entry);
+            _source = source ?? throw new ArgumentNullException(nameof(source));
+            _path = entry.FullPath;
+            Title = "Properties - " + entry.Name;
+            NameText.Text = entry.Name;
+            PopulateStandardFields(entry);
         }
 
         /// <summary>
-        /// Gets whether the file's access was changed while the dialog was open, so the caller
-        /// knows to refresh its listing.
+        /// Gets a value indicating whether a property was changed while the dialog was open, so the
+        /// caller knows to refresh its listing.
         /// </summary>
-        public bool AccessChanged { get; private set; }
-
-        private readonly INdfsFileSystem? _ndfs;
-        private readonly string _ndfsPath = string.Empty;
-        private readonly bool _isReadOnly;
+        public bool Changed { get; private set; }
 
         /// <summary>
-        /// Reads the file's access from the live file system and shows it.
+        /// Reads the file's properties from the source and builds a row for each.
         /// </summary>
-        private void ShowFileAccess()
+        /// <returns>
+        /// A task that ends when the rows are built; a read that fails is shown in the window.
+        /// </returns>
+        public async Task LoadAsync()
         {
+            if (_source == null)
+            {
+                return;
+            }
+
+            bool readOnly = _source.Describe().IsReadOnly;
+            FilePropertyRow[] rows;
             try
             {
-                ushort bits = _ndfs!.GetFileAccess(_ndfsPath);
-                FileAccessSintranText.Text = SintranAccessForm.FormatAccessTriple(bits);
-                FileAccessBitsText.Text = $"0x{bits:X4} ({Convert.ToString(bits, 8).PadLeft(6, '0')}B)";
+                rows = await FileProperties.ReadAsync(_source, _path);
             }
-            catch (Exception ex) when (ex is FileNotFoundException || ex is InvalidOperationException)
+            catch (FileSourceException ex)
             {
-                FileAccessSintranText.Text = "(unknown)";
-                FileAccessBitsText.Text = string.Empty;
-                FileAccessStatusText.Text = $"Cannot read the access: {ex.Message}";
-                FileAccessBox.IsEnabled = false;
-                SetFileAccessButton.IsEnabled = false;
+                StatusText.Text = "Cannot read the properties: " + ex.Message;
+                return;
             }
+
+            BuildRows(rows, readOnly);
         }
 
         /// <summary>
-        /// Applies the PUBLIC,FRIEND,OWN box to the file's access and writes it.
+        /// Gives the editor built for one property, for tests.
         /// </summary>
-        private void OnSetFileAccessClick(object? sender, RoutedEventArgs e)
+        /// <param name="key">
+        /// The property key.
+        /// </param>
+        /// <returns>
+        /// The tick box, list or text box, or null when the property is shown without an editor.
+        /// </returns>
+        internal Control? EditorFor(string key)
         {
-            if (_ndfs == null || _isReadOnly)
-                return;
-
-            try
+            for (int i = 0; i < _editors.Count; i++)
             {
-                ushort before = _ndfs.GetFileAccess(_ndfsPath);
-                ushort after = SintranAccessForm.ApplyAccessTriple(before, FileAccessBox.Text ?? string.Empty);
-                if (after == before)
+                if (_editors[i].Row.Key == key)
                 {
-                    FileAccessStatusText.Text = "No change: the access is already " + SintranAccessForm.FormatAccessTriple(before) + ".";
-                    return;
+                    return _editors[i].Control;
                 }
+            }
 
-                _ndfs.SetFileAccess(_ndfsPath, after);
-                AccessChanged = true;
-                FileAccessBox.Text = string.Empty;
-                ShowFileAccess();
-                FileAccessStatusText.Text = $"✓ Access {SintranAccessForm.FormatAccessTriple(before)} -> {SintranAccessForm.FormatAccessTriple(after)}.";
-            }
-            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is IOException)
+            return null;
+        }
+
+        /// <summary>
+        /// Gives the text shown for one property, for tests.
+        /// </summary>
+        /// <param name="label">
+        /// The label of the row.
+        /// </param>
+        /// <returns>
+        /// The shown value, or null when there is no such row or the row has an editor.
+        /// </returns>
+        internal string? ShownFor(string label)
+        {
+            for (int i = 0; i + 1 < DetailsGrid.Children.Count; i++)
             {
-                FileAccessStatusText.Text = $"Not changed: {ex.Message}";
+                if (DetailsGrid.Children[i] is TextBlock l && l.Text == label + ":" && DetailsGrid.Children[i + 1] is TextBlock v)
+                {
+                    return v.Text;
+                }
             }
+
+            return null;
+        }
+
+        private void BuildRows(FilePropertyRow[] rows, bool readOnly)
+        {
+            DetailsGrid.Children.Clear();
+            DetailsGrid.RowDefinitions.Clear();
+            _editors.Clear();
+
+            int row = 0;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                FilePropertyRow r = rows[i];
+                Control value = r.CanChange && !readOnly ? MakeEditor(r) : MakeText(r.Shown);
+                AddRow(DetailsGrid, ref row, r.Label + ":", value, r.Description?.Description);
+            }
+
+            DetailsBorder.IsVisible = row > 0;
+            ApplyButton.IsVisible = _editors.Count > 0;
+            ReadOnlyText.IsVisible = readOnly && HasChangeable(rows);
+        }
+
+        private static bool HasChangeable(FilePropertyRow[] rows)
+        {
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (rows[i].CanChange)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // One editor per kind RetroIO describes; the kind, not the property, picks the control.
+        private Control MakeEditor(FilePropertyRow r)
+        {
+            OptionDescription d = r.Description!;
+            Control control;
+            switch (d.Kind)
+            {
+                case OptionKind.Flag:
+                    control = new CheckBox { IsChecked = string.Equals(r.Value, "true", StringComparison.OrdinalIgnoreCase) };
+                    break;
+                case OptionKind.Choice:
+                    ComboBox list = new ComboBox { MinWidth = 200 };
+                    for (int c = 0; c < d.Choices.Count; c++)
+                    {
+                        list.Items.Add(new ComboBoxItem { Content = d.ChoiceLabel(d.Choices[c]), Tag = d.Choices[c] });
+                        if (d.Choices[c] == r.Value)
+                        {
+                            list.SelectedIndex = c;
+                        }
+                    }
+
+                    control = list;
+                    break;
+                default:
+                    // A secret starts empty and stays unchanged while empty: the old value is never
+                    // put on the screen.
+                    TextBox box = new TextBox
+                    {
+                        Text = d.Secret ? string.Empty : r.Value,
+                        Watermark = d.Secret ? (r.Value.Length == 0 ? "(none)" : "(set) - type to change") : d.Hint,
+                        MinWidth = 200,
+                    };
+                    if (d.Secret)
+                    {
+                        box.PasswordChar = '•';
+                    }
+
+                    control = box;
+                    break;
+            }
+
+            _editors.Add(new Editor(r, control));
+            return control;
+        }
+
+        private static string? ValueOf(Editor e)
+        {
+            switch (e.Control)
+            {
+                case CheckBox check:
+                    return check.IsChecked == true ? "true" : "false";
+                case ComboBox list:
+                    return (list.SelectedItem as ComboBoxItem)?.Tag as string;
+                case TextBox box:
+                    string text = box.Text ?? string.Empty;
+                    return e.Row.Description!.Secret && text.Length == 0 ? null : text;
+                default:
+                    return null;
+            }
+        }
+
+        private async void OnApplyClick(object? sender, RoutedEventArgs e)
+        {
+            await ApplyAsync();
+        }
+
+        /// <summary>
+        /// Sends every changed value to the source, then reads the properties back.
+        /// </summary>
+        /// <returns>
+        /// A task that ends when the change is made or refused; the outcome is shown in the window.
+        /// </returns>
+        internal async Task ApplyAsync()
+        {
+            if (_source == null)
+            {
+                return;
+            }
+
+            Dictionary<string, string> changes = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < _editors.Count; i++)
+            {
+                string? v = ValueOf(_editors[i]);
+                if (v != null && (v != _editors[i].Row.Value || _editors[i].Row.Description!.Secret))
+                {
+                    changes[_editors[i].Row.Key] = v;
+                }
+            }
+
+            if (changes.Count == 0)
+            {
+                StatusText.Text = "Nothing to change.";
+                return;
+            }
+
+            try
+            {
+                await FileProperties.ChangeAsync(_source, _path, changes);
+            }
+            catch (ArgumentException ex)
+            {
+                StatusText.Text = "Not changed: " + ex.Message;
+                return;
+            }
+            catch (FileSourceException ex)
+            {
+                StatusText.Text = "Not changed: " + ex.Message;
+                return;
+            }
+
+            Changed = true;
+            await LoadAsync();
+            StatusText.Text = "✓ Changed " + changes.Count + (changes.Count == 1 ? " property." : " properties.");
         }
 
         private void PopulateStandardFields(IFileSystemEntry entry)
         {
             int row = 0;
-            AddRow(StandardGrid, ref row, "Name:", entry.Name);
-            AddRow(StandardGrid, ref row, "Location:", entry.FullPath);
-            AddRow(StandardGrid, ref row, "Type:", entry.IsDirectory ? "Directory" : "File");
+            AddRow(StandardGrid, ref row, "Name:", MakeText(entry.Name), null);
+            AddRow(StandardGrid, ref row, "Location:", MakeText(entry.FullPath), null);
+            AddRow(StandardGrid, ref row, "Type:", MakeText(entry.IsDirectory ? "Directory" : "File"), null);
             if (!entry.IsDirectory)
-                AddRow(StandardGrid, ref row, "Size:", $"{entry.Size:N0} bytes");
-            AddRow(StandardGrid, ref row, "Created:", FormatDate(entry.CreatedDate));
-            AddRow(StandardGrid, ref row, "Modified:", FormatDate(entry.ModifiedDate));
-            AddRow(StandardGrid, ref row, "Accessed:", FormatDate(entry.AccessedDate));
+            {
+                AddRow(StandardGrid, ref row, "Size:", MakeText(entry.Size.ToString("N0") + " bytes"), null);
+            }
+
+            AddRow(StandardGrid, ref row, "Created:", MakeText(FormatDate(entry.CreatedDate)), null);
+            AddRow(StandardGrid, ref row, "Modified:", MakeText(FormatDate(entry.ModifiedDate)), null);
+            AddRow(StandardGrid, ref row, "Accessed:", MakeText(FormatDate(entry.AccessedDate)), null);
         }
 
-        private void PopulateFilesystemDetails(IFileSystemEntry entry)
+        private void PopulatePanelProperties(IFileSystemEntry entry)
         {
-            var all = entry.Properties.GetAllProperties();
-
+            IReadOnlyDictionary<string, object?> all = entry.Properties.GetAllProperties();
             int row = 0;
-            foreach (var kvp in all)
+            using (IEnumerator<KeyValuePair<string, object?>> e = all.GetEnumerator())
             {
-                if (kvp.Value == null)
-                    continue;
-
-                AddRow(DetailsGrid, ref row, FormatPropertyKey(kvp.Key) + ":", FormatPropertyValue(kvp.Key, kvp.Value));
+                while (e.MoveNext())
+                {
+                    if (e.Current.Value != null)
+                    {
+                        AddRow(DetailsGrid, ref row, e.Current.Key + ":", MakeText(OptionDescription.ToText(e.Current.Value)), null);
+                    }
+                }
             }
 
-            // Nothing to show — hide the whole section instead of an empty "Filesystem Details"
-            // header with no rows under it.
-            if (row == 0)
-            {
-                DetailsBorder.IsVisible = false;
-            }
-        }
-
-        /// <summary>
-        /// NDFS ("ndfs."-prefixed) date fields are raw packed SINTRAN/ND-100 timestamps (see
-        /// NdDateTime) — decode them for display here rather than showing the opaque uint32. Every
-        /// other property is shown as its plain ToString(); this is a display-only decode, the
-        /// underlying IPropertyBag/.xat sidecar keeps the raw value so it round-trips losslessly.
-        /// </summary>
-        private static string FormatPropertyValue(string key, object value)
-        {
-            if (IsNdfsDateKey(key) && value is uint rawDate)
-            {
-                var decoded = NdDateTime.FromNdDate(rawDate);
-                return decoded.HasValue ? decoded.Value.ToString("yyyy-MM-dd HH:mm:ss") : "(not set)";
-            }
-
-            return value.ToString() ?? string.Empty;
-        }
-
-        private static bool IsNdfsDateKey(string key)
-        {
-            return key == "ndfs.date_created" ||
-                   key == "ndfs.last_read_date" ||
-                   key == "ndfs.last_write_date" ||
-                   key == "ndfs.user_date_created" ||
-                   key == "ndfs.last_entered";
-        }
-
-        /// <summary>
-        /// Turns "ndfs.object_name" into "Object Name" for a readable label.
-        /// </summary>
-        private static string FormatPropertyKey(string key)
-        {
-            int dot = key.LastIndexOf('.');
-            string tail = dot >= 0 ? key.Substring(dot + 1) : key;
-
-            var parts = tail.Split('_');
-            for (int i = 0; i < parts.Length; i++)
-            {
-                if (parts[i].Length > 0)
-                    parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
-            }
-            return string.Join(" ", parts);
+            // Nothing to show: hide the section rather than an empty header.
+            DetailsBorder.IsVisible = row > 0;
         }
 
         private static string FormatDate(DateTime? date)
@@ -235,36 +357,55 @@ namespace RetroCommander.Desktop
             return date.HasValue ? date.Value.ToString("yyyy-MM-dd HH:mm:ss") : "(not set)";
         }
 
-        private static void AddRow(Grid grid, ref int row, string label, string value)
+        private static TextBlock MakeText(string text)
+        {
+            return new TextBlock { Text = text, Classes = { "fluent-text" }, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        }
+
+        private static void AddRow(Grid grid, ref int row, string label, Control value, string? help)
         {
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-            var labelBlock = new TextBlock
+            TextBlock labelBlock = new TextBlock
             {
                 Text = label,
                 Classes = { "fluent-text-secondary" },
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             };
+            if (!string.IsNullOrEmpty(help))
+            {
+                // RetroIO's own sentence about the property, on the label and on the editor.
+                ToolTip.SetTip(labelBlock, help);
+                ToolTip.SetTip(value, help);
+            }
+
             Grid.SetRow(labelBlock, row);
             Grid.SetColumn(labelBlock, 0);
             grid.Children.Add(labelBlock);
 
-            var valueBlock = new TextBlock
-            {
-                Text = value,
-                Classes = { "fluent-text" },
-                TextWrapping = Avalonia.Media.TextWrapping.Wrap
-            };
-            Grid.SetRow(valueBlock, row);
-            Grid.SetColumn(valueBlock, 1);
-            grid.Children.Add(valueBlock);
-
+            Grid.SetRow(value, row);
+            Grid.SetColumn(value, 1);
+            grid.Children.Add(value);
             row++;
         }
 
         private void OnCloseClick(object? sender, RoutedEventArgs e)
         {
             Close();
+        }
+
+        // One property with its editor.
+        private sealed class Editor
+        {
+            public Editor(FilePropertyRow row, Control control)
+            {
+                Row = row;
+                Control = control;
+            }
+
+            public FilePropertyRow Row { get; }
+
+            public Control Control { get; }
         }
     }
 }
