@@ -32,6 +32,12 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(host.Window.RightPanelPath.Text?.TrimEnd('\\', '/'), Is.EqualTo(host.Folder).IgnoreCase);
             Assert.That(host.Window.LeftPanelPath.Text?.TrimEnd('\\', '/'), Is.Not.EqualTo(host.Folder).IgnoreCase,
                 "the left panel must show the mounted image, not the folder");
+
+            // A blank D64 has 664 free blocks of 256 bytes for files (683 less the 19 of the
+            // directory track) = 169,984 bytes = 166 KB, all of them free. RetroIO counts it.
+            bool counted = MainWindowTestHost.PollUntil(() => (host.Window.LeftPanelStatus.Text ?? string.Empty).Contains("free"));
+            Assert.That(counted, Is.True, "left status: " + host.Window.LeftPanelStatus.Text);
+            Assert.That(host.Window.LeftPanelStatus.Text, Is.EqualTo("Left: 0 - 166 KB free of 166 KB"));
         }
 
         [AvaloniaTest]

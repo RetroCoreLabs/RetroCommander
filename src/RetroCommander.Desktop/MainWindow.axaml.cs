@@ -323,6 +323,23 @@ public partial class MainWindow : Window
     /// </returns>
     internal Task PressConnectionButtonAsync(bool left) => ToggleConnectionAsync(left);
 
+    // The count line under a pane, with the free space when RetroIO can count it for that disk or
+    // server (PanelSpace), such as "Left: 12 - 120 KB free of 170 KB".
+    private string PaneStatus(string side, int count, IFileSystemPanel? panel)
+    {
+        string text = side + ": " + count;
+        try
+        {
+            string? space = PanelSpace.Describe(panel);
+            return space == null ? text : text + " - " + space;
+        }
+        catch (IOException ex)
+        {
+            _logger?.LogError("Could not read the free space of " + panel?.VolumeUrn, ex);
+            return text;
+        }
+    }
+
     private MountDialog NewMountDialog()
         => new MountDialog(new FileSourceConnections(), SharedSettings, SavedConnections) { Log = _logger };
 
@@ -663,7 +680,7 @@ public partial class MainWindow : Window
 
             LeftPanelPath.Text = _leftPanel.CurrentPath;
             LeftPanelFsType.Text = _leftPanel.FileSystemType;
-            LeftPanelStatus.Text = $"Left: {_leftEntries.Count}";
+            LeftPanelStatus.Text = PaneStatus("Left", _leftEntries.Count, _leftPanel);
             SetStatus($"Left panel: {_leftEntries.Count} items displayed");
 
             // Reflect the active panel's path in the toolbar address bar
@@ -712,7 +729,7 @@ public partial class MainWindow : Window
 
             RightPanelPath.Text = _rightPanel.CurrentPath;
             RightPanelFsType.Text = _rightPanel.FileSystemType;
-            RightPanelStatus.Text = $"Right: {_rightEntries.Count}";
+            RightPanelStatus.Text = PaneStatus("Right", _rightEntries.Count, _rightPanel);
             SetStatus($"Right panel: {_rightEntries.Count} items displayed");
 
             // Reflect the active panel's path in the toolbar address bar

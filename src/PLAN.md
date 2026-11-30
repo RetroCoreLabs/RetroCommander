@@ -19,9 +19,6 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   from the environment). TNFS is tested against RetroIO's own server. Econet saves, deletes,
   renames and makes folders in RetroIO (attributes not yet); untested here, and RetroIO has an
   open bug where its listing mixes up folders and small files.
-- **Free space from RetroIO:** RetroIO now reports free and total bytes for a disk whose format
-  can count them (Commodore D64, D71 and D81, and BSD V7, so far). RetroCommander shows free space only for
-  NDFS, through its own NDFS code; it should show RetroIO's numbers for every format instead.
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the
   per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
   (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,

@@ -162,7 +162,7 @@ namespace RetroCommander.Desktop.Tests
                 bool opened = MainWindowTestHost.PollUntil(() => host.Status == "✓ Opened My folder" || host.Status.StartsWith("✗"));
                 Assert.That(opened, Is.True, "status: " + host.Status);
                 Assert.That(host.Status, Is.EqualTo("✓ Opened My folder"));
-                Assert.That(Text(host.Window, "LeftPanelStatus").Text, Is.EqualTo("Left: 2"), "the folder holds the test image and the window's log");
+                Assert.That(Text(host.Window, "LeftPanelStatus").Text, Does.StartWith("Left: 2 - ").And.Contain(" free of "), "the folder holds the test image and the window's log, and its disk tells its space");
             }
             finally
             {
