@@ -265,6 +265,22 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(settings.IsShown("serial_port"), Is.False, "only shown for the serial port");
         }
 
+        // RetroIO's COSMOS link settings offer Ethernet straight on a network adapter; the window
+        // shows the adapter (a list of Npcap's adapters, or a text box when Npcap lists none) and
+        // the machine's system number, from RetroIO's metadata.
+        [AvaloniaTest]
+        public void CosmosLinkSettings_OfferEthernetOnANetworkAdapter()
+        {
+            ISharedSettingsKind kind = (ISharedSettingsKind)new FileSourceConnections().Find("cosmos")!;
+            SharedSettingsDialog settings = new SharedSettingsDialog(kind, Store());
+
+            Pick((ComboBox)settings.EditorFor("link")!, "ethernet");
+            Pick((ComboBox)settings.EditorFor("ethernet_mode")!, "adapter");
+            Assert.That(settings.IsShown("ethernet_adapter"), Is.True);
+            Assert.That(settings.IsShown("peer_system"), Is.True);
+            Assert.That(settings.IsShown("serial_port"), Is.False);
+        }
+
         private static void Pick(ComboBox list, string value)
         {
             for (int i = 0; i < list.Items.Count; i++)

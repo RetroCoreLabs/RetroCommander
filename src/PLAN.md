@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** COSMOS over a serial line and straight on a network adapter, when RetroIO pushes them.
+**Next:** Econet, when RetroIO has captured Acorn Level 3's replies in BeebEm and fixed its listing.
 
 ## Outstanding
 
@@ -21,8 +21,10 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the
   per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
   (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,
-  2026-11-30); line 2 is the one to use. RetroIO is building
-  HDLC over a serial port and Ethernet straight on a network adapter (asked 2026-11-30); its Ethernet over UDP
+  2026-11-30); line 2 is the one to use. HDLC over a serial port
+  and Ethernet straight on a network adapter (Npcap) are offered in the Open window (RetroIO 3c5a045,
+  cbc6a7c) but have never run against a machine: they need a serial cable to D100 and an ND machine
+  on a network adapter; its Ethernet over UDP
   and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
   been read on a machine. The CLI has no way yet to give the shared link settings.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
