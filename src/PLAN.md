@@ -1,17 +1,13 @@
 # Plan
 
-**Next:** saved connections.
+**Next:** a safe place for kept passwords, or FTP and FTPS against a real server.
 
 ## Outstanding
 
-**Servers in the panels (Ronny, 2026-11-30), in this order:**
-1. Saved connections, under a name, listed in a Servers group in the sidebar and at the top of the
-   Open window. Must work on every operating system. The user chooses per connection whether to
-   save the password; if not, it is asked at every connect. A saved password is encrypted into the
-   settings file, with a warning that this is not secure.
-2. Later: try the Windows credential store, and the Linux and Mac keyrings, so a safe place for a
-   saved password can be offered where there is one.
-
+- **A safe place for a kept password (Ronny, 2026-11-30):** saved connections keep a password
+  only when the user ticks it, encrypted with a key file beside the list, which is not safe and is
+  said so. Try the Windows credential store, and the Linux and Mac keyrings, so a safe place for a
+  saved password can be offered where there is one.
 
 The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. Formats, servers,
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.

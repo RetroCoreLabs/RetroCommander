@@ -44,11 +44,49 @@ namespace RetroCommander.Desktop.Tests
         // Kept shared settings go in the test's own folder, never the user's settings.
         private SharedSettingsStore Store() => new SharedSettingsStore(Path.Combine(_dir, "shared-settings.json"));
 
+        // Kept in a folder of the test's own beside the listed one, so a folder test lists only its file.
+        private SavedConnectionStore Saved() => new SavedConnectionStore(Path.Combine(_dir + "-saved", "connections.json"));
+
+        [TearDown]
+        public void RemoveSavedFolder()
+        {
+            if (Directory.Exists(_dir + "-saved"))
+                Directory.Delete(_dir + "-saved", recursive: true);
+        }
+
+        [AvaloniaTest]
+        public async Task AConnection_IsSavedOnceOpened_AndFillsTheWindowAgain_WithTheWarningForAKeptPassword()
+        {
+            MountDialog first = new MountDialog(new FileSourceConnections(), Store(), Saved());
+            first.Select("local");
+            ((TextBox)first.EditorFor("path")!).Text = _dir;
+            first.SetSaveAs("My folder", keepPassword: true);
+            Assert.That(first.WarnsAboutKeptPassword, Is.True, "keeping a password says it is not secure");
+            first.SetSaveAs("My folder", keepPassword: false);
+            Assert.That(first.WarnsAboutKeptPassword, Is.False);
+
+            await first.OpenAsync();
+            Assert.That(first.Choice, Is.Not.Null, first.FindControl<TextBlock>("StatusText")!.Text);
+            first.Choice!.Panel!.Dispose();
+            Assert.That(first.SavedChanged, Is.True);
+
+            // A new window lists it; picking it fills in the kind and the folder.
+            MountDialog second = new MountDialog(new FileSourceConnections(), Store(), Saved());
+            Assert.That(second.SelectSaved("my folder"), Is.True);
+            Assert.That(((TextBox)second.EditorFor("path")!).Text, Is.EqualTo(_dir));
+            Assert.That(second.FindControl<TextBox>("SaveNameBox")!.Text, Is.EqualTo("My folder"));
+            Assert.That(second.IsComplete, Is.False, "saved without its password, so it is asked");
+
+            await second.OpenAsync();
+            Assert.That(second.Choice, Is.Not.Null);
+            second.Choice!.Panel!.Dispose();
+        }
+
         [AvaloniaTest]
         public void TheEntries_AreRetroIOsKinds_ThenTheDiskImage()
         {
             FileSourceConnections connections = new FileSourceConnections();
-            MountDialog dialog = new MountDialog(connections, Store());
+            MountDialog dialog = new MountDialog(connections, Store(), Saved());
             ComboBox combo = dialog.FindControl<ComboBox>("KindCombo")!;
 
             Assert.That(combo.Items.Count, Is.EqualTo(connections.Offered.Count + 1));
@@ -63,7 +101,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public void EachSetting_GetsTheEditorItsKindCallsFor()
         {
-            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store(), Saved());
             IFileSourceKind sftp = new FileSourceConnections().Find("sftp")!;
             dialog.Select("sftp");
 
@@ -98,7 +136,7 @@ namespace RetroCommander.Desktop.Tests
             StandInKind kind = new StandInKind();
             FileSourceKindRegistry registry = new FileSourceKindRegistry();
             registry.Add(kind);
-            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), Store());
+            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), Store(), Saved());
             dialog.Select(kind.Id);
 
             ComboBox mode = (ComboBox)dialog.EditorFor("mode")!;
@@ -129,7 +167,7 @@ namespace RetroCommander.Desktop.Tests
             FileSourceKindRegistry registry = new FileSourceKindRegistry();
             registry.Add(kind);
             SharedSettingsStore store = Store();
-            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), store);
+            MountDialog dialog = new MountDialog(new FileSourceConnections(registry), store, Saved());
             dialog.Select(kind.Id);
 
             Button button = dialog.FindControl<Button>("SharedButton")!;
@@ -249,7 +287,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task ABadSetting_IsRefusedBeforeConnecting_AndNamed()
         {
-            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store(), Saved());
             dialog.Select("tnfs");
             ((TextBox)dialog.EditorFor("host")!).Text = "127.0.0.1";
             ((TextBox)dialog.EditorFor("port")!).Text = "99999";
@@ -263,7 +301,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task AFolder_OpensIntoAPanel_ThroughRetroIO()
         {
-            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store(), Saved());
             dialog.Select("local");
             ((TextBox)dialog.EditorFor("path")!).Text = _dir;
 
@@ -279,7 +317,7 @@ namespace RetroCommander.Desktop.Tests
         [AvaloniaTest]
         public async Task ADiskImage_IsHandedBack_OnlyWhenTheFileExists()
         {
-            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store());
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store(), Saved());
             dialog.Select(null);
 
             dialog.ImagePathBox!.Text = Path.Combine(_dir, "missing.img");

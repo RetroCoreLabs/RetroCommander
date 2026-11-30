@@ -118,6 +118,7 @@ namespace RetroCommander.Desktop.Controls
                     "Favorites" => ViewModel.FavoritesSection,
                     "Recents" => ViewModel.RecentsSection,
                     "Mounts" => ViewModel.MountsSection,
+                    "Servers" => ViewModel.ServersSection,
                     _ => null
                 };
 

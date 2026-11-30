@@ -39,18 +39,27 @@ public partial class MountDialog : Window
     private readonly FileSourceConnections _connections;
     private readonly OptionForm _form;
     private readonly SharedSettingsStore _shared;
+    private readonly SavedConnectionStore _saved;
+
+    // The saved connection whose settings are shown, so its values fill the form.
+    private SavedConnection? _shownSaved;
 
     /// <summary>
     /// Gets or sets the program's log, which the opened source writes its connects, refusals and
     /// errors to; null for none.
     /// </summary>
     internal RetroCommander.Core.Logging.IRetroCommanderLogger? Log { get; set; }
+
+    /// <summary>
+    /// Gets whether a connection was saved, so the sidebar's list is to be shown again.
+    /// </summary>
+    internal bool SavedChanged { get; private set; }
     private TextBox? _imagePathBox;
 
     /// <summary>
     /// Creates the window with every kind RetroIO's file-source package offers.
     /// </summary>
-    public MountDialog() : this(new FileSourceConnections(), new SharedSettingsStore())
+    public MountDialog() : this(new FileSourceConnections(), new SharedSettingsStore(), new SavedConnectionStore())
     {
     }
 
@@ -66,12 +75,18 @@ public partial class MountDialog : Window
     /// <param name="shared">
     /// Where the settings a kind shares between its connections are kept.
     /// </param>
-    public MountDialog(FileSourceConnections connections, SharedSettingsStore shared)
+    /// <param name="saved">
+    /// Where the connections the user saved are kept.
+    /// </param>
+    public MountDialog(FileSourceConnections connections, SharedSettingsStore shared, SavedConnectionStore saved)
     {
         _connections = connections ?? throw new ArgumentNullException(nameof(connections));
         _shared = shared ?? throw new ArgumentNullException(nameof(shared));
+        _saved = saved ?? throw new ArgumentNullException(nameof(saved));
         InitializeComponent();
         _form = new OptionForm(SettingsGrid);
+        FillSaved(null);
+        SavedCombo.SelectionChanged += (s, e) => ShowSaved();
 
         IReadOnlyList<IFileSourceKind> kinds = _connections.Offered;
         for (int i = 0; i < kinds.Count; i++)
@@ -143,6 +158,15 @@ public partial class MountDialog : Window
         StatusText.Text = string.Empty;
 
         IFileSourceKind? kind = SelectedKind;
+        SavedConnection? saved = _shownSaved != null && kind != null && string.Equals(_shownSaved.KindId, kind.Id, StringComparison.OrdinalIgnoreCase) ? _shownSaved : null;
+        SavePanel.IsVisible = kind != null;
+        if (saved == null)
+        {
+            _shownSaved = null;
+            SaveNameBox.Text = string.Empty;
+            KeepPasswordCheck.IsChecked = false;
+        }
+
         if (kind == null)
         {
             SharedButton.IsVisible = false;
@@ -179,13 +203,146 @@ public partial class MountDialog : Window
             {
                 TextBox? box = null;
                 Button button = new Button { Content = "Browse...", Classes = { "fluent-button" } };
-                box = (TextBox)_form.Add(d, d.Default, button);
+                box = (TextBox)_form.Add(d, ValueOf(saved, d), button);
                 button.Click += async (s, e) => await BrowseAsync(box);
             }
             else
             {
-                _form.Add(d, d.Default);
+                _form.Add(d, ValueOf(saved, d));
             }
+        }
+
+        if (saved != null)
+        {
+            SaveNameBox.Text = saved.Name;
+            KeepPasswordCheck.IsChecked = saved.KeepsSecrets;
+            if (!saved.KeepsSecrets)
+                StatusText.Text = "Give the password; it is not kept for this connection.";
+        }
+    }
+
+    // A saved connection's value for a setting, or RetroIO's default.
+    private static string ValueOf(SavedConnection? saved, OptionDescription d)
+    {
+        return saved != null && saved.Values.TryGetValue(d.Id, out string? v) ? v : d.Default;
+    }
+
+    // Lists the saved connections, with the first entry meaning "a new one".
+    private void FillSaved(string? select)
+    {
+        SavedCombo.Items.Clear();
+        SavedCombo.Items.Add(new ComboBoxItem { Content = "(a new connection)" });
+        List<SavedConnection> all;
+        try
+        {
+            all = _saved.All();
+        }
+        catch (System.IO.InvalidDataException ex)
+        {
+            // A kept password that cannot be read back is said, not hidden.
+            all = new List<SavedConnection>();
+            StatusText.Text = ex.Message;
+        }
+
+        int chosen = 0;
+        for (int i = 0; i < all.Count; i++)
+        {
+            // A saved connection of a kind RetroIO no longer offers is not listed.
+            if (_connections.Find(all[i].KindId) == null)
+                continue;
+
+            SavedCombo.Items.Add(new ComboBoxItem { Content = all[i].Name, Tag = all[i] });
+            if (select != null && string.Equals(all[i].Name, select, StringComparison.OrdinalIgnoreCase))
+                chosen = SavedCombo.Items.Count - 1;
+        }
+
+        SavedCombo.SelectedIndex = chosen;
+    }
+
+    private void ShowSaved()
+    {
+        SavedConnection? saved = (SavedCombo.SelectedItem as ComboBoxItem)?.Tag as SavedConnection;
+        RemoveSavedButton.IsEnabled = saved != null;
+        if (saved == null)
+            return;
+
+        _shownSaved = saved;
+        int before = KindCombo.SelectedIndex;
+        Select(saved.KindId);
+        if (KindCombo.SelectedIndex == before)
+            ShowSettings();
+    }
+
+    /// <summary>
+    /// Picks a saved connection by name, for the sidebar and for tests.
+    /// </summary>
+    /// <param name="name">
+    /// The name it was saved under.
+    /// </param>
+    /// <returns>
+    /// True when it was found.
+    /// </returns>
+    internal bool SelectSaved(string name)
+    {
+        for (int i = 1; i < SavedCombo.Items.Count; i++)
+        {
+            if ((SavedCombo.Items[i] as ComboBoxItem)?.Tag is SavedConnection c && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                SavedCombo.SelectedIndex = i;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets whether the chosen connection can open without asking anything: it is saved with its
+    /// password kept, and RetroIO finds its settings good.
+    /// </summary>
+    internal bool IsComplete
+    {
+        get
+        {
+            IFileSourceKind? kind = SelectedKind;
+            return kind != null && _shownSaved != null && _shownSaved.KeepsSecrets && FileSourceConnections.Check(kind, _form.Values()) == null;
+        }
+    }
+
+    /// <summary>
+    /// Sets the name to save under and whether the password is kept, for tests.
+    /// </summary>
+    /// <param name="name">
+    /// The name, or empty not to save.
+    /// </param>
+    /// <param name="keepPassword">
+    /// Whether the password is kept.
+    /// </param>
+    internal void SetSaveAs(string name, bool keepPassword)
+    {
+        SaveNameBox.Text = name;
+        KeepPasswordCheck.IsChecked = keepPassword;
+    }
+
+    /// <summary>
+    /// Gets whether the warning about a kept password is shown, for tests.
+    /// </summary>
+    internal bool WarnsAboutKeptPassword => KeepPasswordWarning.IsVisible;
+
+    private void OnKeepPasswordChanged(object? sender, RoutedEventArgs e)
+    {
+        KeepPasswordWarning.IsVisible = KeepPasswordCheck.IsChecked == true;
+    }
+
+    private void OnRemoveSavedClick(object? sender, RoutedEventArgs e)
+    {
+        if ((SavedCombo.SelectedItem as ComboBoxItem)?.Tag is SavedConnection c)
+        {
+            _saved.Remove(c.Name);
+            SavedChanged = true;
+            _shownSaved = null;
+            FillSaved(null);
+            StatusText.Text = "Forgot the saved connection " + c.Name + ".";
         }
     }
 
@@ -301,6 +458,16 @@ public partial class MountDialog : Window
             FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values, Log);
             Choice = new MountChoice(panel, null);
             StatusText.Text = string.Empty;
+
+            // Saved only once it opened, so a mistyped host is never kept.
+            string name = (SaveNameBox.Text ?? string.Empty).Trim();
+            if (name.Length > 0)
+            {
+                bool keep = KeepPasswordCheck.IsChecked == true;
+                _saved.Save(kind, name, values, keep);
+                Log?.LogInfo("Saved the connection " + name + (keep ? ", with its password" : ", without its password"));
+                SavedChanged = true;
+            }
         }
         catch (FileSourceException ex) when (ex.Error == FileSourceError.LoginRefused)
         {

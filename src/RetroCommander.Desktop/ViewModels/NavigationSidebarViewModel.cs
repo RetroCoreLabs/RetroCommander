@@ -52,6 +52,11 @@ namespace RetroCommander.Desktop.ViewModels
         public SidebarSectionViewModel MountsSection { get; } = SidebarSectionViewModel.CreateMountsSection();
 
         /// <summary>
+        /// Gets the Servers section: the connections saved in the Open window.
+        /// </summary>
+        public SidebarSectionViewModel ServersSection { get; } = SidebarSectionViewModel.CreateServersSection();
+
+        /// <summary>
         /// Gets the recent items, newest first, at most 10.
         /// </summary>
         public ObservableCollection<SidebarItemViewModel> RecentItems { get; } = new();
@@ -343,6 +348,19 @@ namespace RetroCommander.Desktop.ViewModels
             var mountItem = SidebarItemViewModel.CreateMount(name, path, filesystemType);
             MountItems.Add(mountItem);
             MountsSection.Items.Add(mountItem);
+        }
+
+        /// <summary>
+        /// Shows the connections saved in the Open window in the Servers section, replacing what it held.
+        /// </summary>
+        /// <param name="servers">
+        /// Each saved name and RetroIO's name for its kind.
+        /// </param>
+        public void SetServers(IReadOnlyList<(string Name, string KindName)> servers)
+        {
+            ServersSection.Items.Clear();
+            for (int i = 0; i < servers.Count; i++)
+                ServersSection.Items.Add(SidebarItemViewModel.CreateServer(servers[i].Name, servers[i].KindName));
         }
 
         /// <summary>

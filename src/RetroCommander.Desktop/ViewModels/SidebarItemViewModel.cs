@@ -247,6 +247,31 @@ namespace RetroCommander.Desktop.ViewModels
         }
 
         /// <summary>
+        /// Builds a <see cref="SidebarItemType.Server"/> item for a connection saved in the Open window.
+        /// </summary>
+        /// <param name="name">
+        /// The name it was saved under; also its path, by which it is opened.
+        /// </param>
+        /// <param name="kindName">
+        /// RetroIO's name for its kind, shown beside the name.
+        /// </param>
+        /// <returns>
+        /// The new server item.
+        /// </returns>
+        public static SidebarItemViewModel CreateServer(string name, string kindName)
+        {
+            return new SidebarItemViewModel
+            {
+                Name = name,
+                Path = name,
+                Icon = "🌐",
+                ItemType = SidebarItemType.Server,
+                FilesystemType = kindName,
+                Tooltip = "Saved connection (" + kindName + "): " + name
+            };
+        }
+
+        /// <summary>
         /// Builds a <see cref="SidebarItemType.Mount"/> item. Its name is
         /// <paramref name="name"/> followed by the filesystem type in brackets.
         /// </summary>
@@ -394,6 +419,11 @@ namespace RetroCommander.Desktop.ViewModels
         /// A pinned favorite.
         /// </summary>
         Favorite,
+
+        /// <summary>
+        /// A connection saved in the Open window; its path is the name it was saved under.
+        /// </summary>
+        Server,
 
         /// <summary>
         /// A section entry. No code in this file creates an item of this kind.

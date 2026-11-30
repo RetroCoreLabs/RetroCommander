@@ -181,6 +181,7 @@ public partial class MainWindow : Window
 
             // Load existing mounts from MountManager and populate sidebar
             LoadExistingMounts();
+            LoadSavedServers();
 
             // Initialize navigation toolbar
             InitializeNavigationToolbar();
@@ -196,6 +197,73 @@ public partial class MainWindow : Window
         // back and its file is closed. Without this, closing the app left images open and could
         // lose changes still waiting in memory (an unmount is what flushes them).
         Closed += OnClosedUnmountAll;
+    }
+
+    // Lists the connections saved in the Open window in the sidebar's Servers section.
+    private void LoadSavedServers()
+    {
+        List<(string Name, string KindName)> rows = new();
+        try
+        {
+            FileSourceConnections connections = new FileSourceConnections();
+            List<SavedConnection> all = new SavedConnectionStore().All();
+            for (int i = 0; i < all.Count; i++)
+            {
+                RetroIO.Storage.Core.FileSources.IFileSourceKind? kind = connections.Find(all[i].KindId);
+                if (kind != null)
+                    rows.Add((all[i].Name, kind.Name));
+            }
+        }
+        catch (Exception ex) when (ex is IOException || ex is System.Text.Json.JsonException || ex is UnauthorizedAccessException)
+        {
+            _logger?.LogError("Could not read the saved connections", ex);
+            SetStatus("✗ Could not read the saved connections: " + ex.Message);
+        }
+
+        NavigationSidebar.ViewModel.SetServers(rows);
+    }
+
+    private async Task OpenSavedServerAsync(string name, bool toLeft)
+    {
+        MountDialog dialog = new MountDialog { Log = _logger };
+        if (!dialog.SelectSaved(name))
+        {
+            SetStatus("✗ The saved connection " + name + " is gone");
+            LoadSavedServers();
+            return;
+        }
+
+        MountChoice? choice = null;
+        if (dialog.IsComplete)
+        {
+            SetStatus("Connecting to " + name + "...");
+            await dialog.OpenAsync();
+            choice = dialog.Choice;
+        }
+
+        // Not complete (no kept password), or it failed: the window shows why and lets the user fix it.
+        if (choice == null)
+        {
+            choice = await dialog.ShowDialog<MountChoice?>(this);
+        }
+
+        if (dialog.SavedChanged)
+        {
+            LoadSavedServers();
+        }
+
+        if (choice?.Panel == null)
+        {
+            return;
+        }
+
+        SetPane(toLeft, choice.Panel);
+        if (toLeft)
+            await RefreshLeftPanelAsync();
+        else
+            await RefreshRightPanelAsync();
+
+        SetStatus("✓ Opened " + name);
     }
 
     // Puts a panel in the left or right pane, and closes the one it showed before when nothing
@@ -619,6 +687,11 @@ public partial class MainWindow : Window
         // goes the same way as a double-click on one, with detection and the layout choice.
         var dialog = new MountDialog { Log = _logger };
         MountChoice? choice = await dialog.ShowDialog<MountChoice?>(this);
+        if (dialog.SavedChanged)
+        {
+            LoadSavedServers();
+        }
+
         if (choice == null)
         {
             return;
@@ -3320,6 +3393,14 @@ File Viewer (F3):
                 {
                     await NavigateToPathAsync(e.Item.Path, toLeft);
                 }
+                return;
+            }
+
+            // A saved connection opens at once when everything is kept; otherwise the Open window
+            // shows it, filled in, to give the password or correct it.
+            if (e.Item.ItemType == SidebarItemType.Server)
+            {
+                await OpenSavedServerAsync(e.Item.Path, toLeft);
                 return;
             }
 

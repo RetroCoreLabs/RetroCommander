@@ -187,5 +187,21 @@ namespace RetroCommander.Desktop.ViewModels
                 IsExpanded = true
             };
         }
+
+        /// <summary>
+        /// Creates the Servers section: the connections saved in the Open window.
+        /// </summary>
+        /// <returns>
+        /// The section, open.
+        /// </returns>
+        public static SidebarSectionViewModel CreateServersSection()
+        {
+            return new SidebarSectionViewModel
+            {
+                Title = "Servers",
+                Icon = "🌐",
+                IsExpanded = true
+            };
+        }
     }
 }
