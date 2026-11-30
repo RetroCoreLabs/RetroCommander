@@ -8,9 +8,10 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **File servers still to prove:** FTP, FTPS and SFTP open through RetroIO's kinds in the Open
-  window and the CLI, but neither RetroIO nor RetroCommander has tried them against a real server
-  (none on this computer). TNFS is tested against RetroIO's own server. Econet saves, deletes,
+- **File servers still to prove:** FTP and FTPS open through RetroIO's kinds in the Open window
+  and the CLI, but have not been tried against a real server. SFTP is proved against the Linux
+  test machine on the network, as user test1 (`SftpServerTests`, explicit; the password comes
+  from the environment). TNFS is tested against RetroIO's own server. Econet saves, deletes,
   renames and makes folders in RetroIO (attributes not yet); untested here, and RetroIO has an
   open bug where its listing mixes up folders and small files.
 - **Free space from RetroIO:** RetroIO now reports free and total bytes for a disk whose format
