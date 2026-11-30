@@ -243,6 +243,42 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(new SharedSettingsDialog(kind, store).IsShown("link_port"), Is.True, "the kept choice comes back");
         }
 
+        // RetroIO's own COSMOS link settings offer HDLC on a serial port; the window shows the port
+        // and the speed (115200 unless changed) only while that is picked, from RetroIO's metadata.
+        [AvaloniaTest]
+        public void CosmosLinkSettings_OfferHdlcOnASerialPort_WithPortAndSpeed()
+        {
+            ISharedSettingsKind kind = (ISharedSettingsKind)new FileSourceConnections().Find("cosmos")!;
+            SharedSettingsDialog settings = new SharedSettingsDialog(kind, Store());
+
+            Pick((ComboBox)settings.EditorFor("link")!, "hdlc");
+            Pick((ComboBox)settings.EditorFor("hdlc_mode")!, "serial");
+            Assert.That(settings.IsShown("serial_port"), Is.True);
+            Assert.That(settings.IsShown("serial_speed"), Is.True);
+            ComboBox speed = (ComboBox)settings.EditorFor("serial_speed")!;
+            Assert.That((speed.SelectedItem as ComboBoxItem)?.Tag, Is.EqualTo("115200"));
+            Assert.That(speed.Items.Count, Is.EqualTo(8), "9600 to 921600");
+
+            ComboBox mode = (ComboBox)settings.EditorFor("hdlc_mode")!;
+            mode.SelectedIndex = (mode.SelectedItem as ComboBoxItem)?.Tag as string == (mode.Items[0] as ComboBoxItem)?.Tag as string ? 1 : 0;
+            Assert.That((mode.SelectedItem as ComboBoxItem)?.Tag, Is.Not.EqualTo("serial"));
+            Assert.That(settings.IsShown("serial_port"), Is.False, "only shown for the serial port");
+        }
+
+        private static void Pick(ComboBox list, string value)
+        {
+            for (int i = 0; i < list.Items.Count; i++)
+            {
+                if ((list.Items[i] as ComboBoxItem)?.Tag as string == value)
+                {
+                    list.SelectedIndex = i;
+                    return;
+                }
+            }
+
+            Assert.Fail("'" + value + "' is not offered");
+        }
+
         private sealed class StandInSharedKind : ISharedSettingsKind
         {
             private static readonly RetroIO.Storage.Core.OptionDescription[] s_shared =
