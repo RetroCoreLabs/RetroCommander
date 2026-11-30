@@ -83,6 +83,35 @@ namespace RetroCommander.Desktop.Tests
         }
 
         [AvaloniaTest]
+        public void WithASafeStore_TheWindowSaysWhereThePasswordIsKept_InsteadOfNotSecure()
+        {
+            SavedConnectionStore withStore = new SavedConnectionStore(Path.Combine(_dir + "-saved", "connections.json"), new NamedStore());
+            MountDialog safe = new MountDialog(new FileSourceConnections(), Store(), withStore);
+            safe.SetSaveAs("x", keepPassword: true);
+            string text = safe.FindControl<TextBlock>("KeepPasswordWarning")!.Text!;
+            Assert.That(text, Does.Contain("kept in the Test Store").And.Not.Contain("Not secure"));
+
+            MountDialog file = new MountDialog(new FileSourceConnections(), Store(), Saved());
+            file.SetSaveAs("x", keepPassword: true);
+            Assert.That(file.FindControl<TextBlock>("KeepPasswordWarning")!.Text, Does.StartWith("Not secure"));
+        }
+
+        private sealed class NamedStore : ISecretStore
+        {
+            public string Name => "Test Store";
+
+            public bool TryWrite(string key, string secret) => false;
+
+            public bool TryRead(string key, out string secret)
+            {
+                secret = string.Empty;
+                return false;
+            }
+
+            public bool Delete(string key) => false;
+        }
+
+        [AvaloniaTest]
         public void TheRemoveButton_ForgetsTheChosenSavedConnection()
         {
             SavedConnectionStore saved = Saved();

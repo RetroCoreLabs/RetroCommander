@@ -43,7 +43,9 @@ public sealed record SavedConnection(string Name, string KindId, IReadOnlyDictio
 /// RetroIO marks a setting secret (<see cref="OptionDescription.Secret"/>), such as a password. No
 /// setting is named here.
 /// <para><b>How a kept password is stored, and why that is not safe (Ronny, 2026-11-30)</b></para>
-/// It must work the same on every operating system, so a kept secret is encrypted (AES-GCM) with a
+/// Where the computer has a safe password store (<see cref="ISecretStore"/>, today the Windows
+/// Credential Manager), a kept password goes there and the list holds only its key. Elsewhere:
+/// it must work the same on every operating system, so a kept secret is encrypted (AES-GCM) with a
 /// random key kept in a second file beside the list. That stops a casual look at the file, but
 /// anyone who can read both files, as the user can, can get the password back. The program says
 /// so where the user chooses to keep it. Not keeping it is always offered: then it is asked for at
@@ -53,18 +55,42 @@ public sealed record SavedConnection(string Name, string KindId, IReadOnlyDictio
 public sealed class SavedConnectionStore
 {
     private const string SecretPrefix = "enc1:";
+    private const string StorePrefix = "store:";
 
     private readonly string _file;
     private readonly string _keyFile;
     private readonly List<Stored> _list = new();
+    private readonly ISecretStore? _secrets;
 
     /// <summary>
-    /// Opens the store kept in the user's RetroCommander settings folder.
+    /// Opens the store kept in the user's RetroCommander settings folder, with this computer's safe
+    /// password store when it has one (<see cref="SecretStores.ForThisComputer"/>).
     /// </summary>
     public SavedConnectionStore()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "connections.json"))
+        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "connections.json"), SecretStores.ForThisComputer())
     {
     }
+
+    /// <summary>
+    /// Opens the store kept in the given file, keeping passwords in the given safe store.
+    /// </summary>
+    /// <param name="file">
+    /// The file; it need not exist yet.
+    /// </param>
+    /// <param name="secrets">
+    /// The safe password store, or null to keep passwords encrypted in a file beside the list.
+    /// </param>
+    public SavedConnectionStore(string file, ISecretStore? secrets)
+        : this(file)
+    {
+        _secrets = secrets;
+    }
+
+    /// <summary>
+    /// Gets the name of the safe store kept passwords go to, or null when they are kept encrypted
+    /// in a file beside the list, which is not safe.
+    /// </summary>
+    public string? SecretPlace => _secrets?.Name;
 
     /// <summary>
     /// Opens the store kept in the given file; the key is kept beside it.
@@ -140,13 +166,18 @@ public sealed class SavedConnectionStore
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("A saved connection needs a name.", nameof(name));
 
+        // What an older save of the same name kept in the safe store goes first.
+        int old = IndexOf(name);
+        if (old >= 0)
+            ForgetSecrets(_list[old]);
+
         Dictionary<string, string> kept = new(StringComparer.Ordinal);
         foreach (KeyValuePair<string, string> pair in values)
         {
             if (!IsSecret(kind, pair.Key))
                 kept[pair.Key] = pair.Value;
             else if (keepSecrets && pair.Value.Length > 0)
-                kept[pair.Key] = SecretPrefix + Encrypt(pair.Value);
+                kept[pair.Key] = Keep(kind.Id, name.Trim(), pair.Key, pair.Value);
         }
 
         Stored entry = new Stored { Name = name.Trim(), KindId = kind.Id, Values = kept, KeepsSecrets = keepSecrets };
@@ -174,6 +205,7 @@ public sealed class SavedConnectionStore
         if (i < 0)
             return false;
 
+        ForgetSecrets(_list[i]);
         _list.RemoveAt(i);
         Write();
         return true;
@@ -217,14 +249,49 @@ public sealed class SavedConnectionStore
     private SavedConnection Open(Stored s)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
+        bool allThere = true;
         foreach (KeyValuePair<string, string> pair in s.Values)
         {
-            values[pair.Key] = pair.Value.StartsWith(SecretPrefix, StringComparison.Ordinal)
-                ? Decrypt(pair.Value.Substring(SecretPrefix.Length), s.Name)
-                : pair.Value;
+            if (pair.Value.StartsWith(StorePrefix, StringComparison.Ordinal))
+            {
+                // Gone from the safe store (removed there by hand, or another computer): the
+                // password is then asked for, as for one not kept.
+                if (_secrets != null && _secrets.TryRead(pair.Value.Substring(StorePrefix.Length), out string secret))
+                    values[pair.Key] = secret;
+                else
+                    allThere = false;
+            }
+            else
+            {
+                values[pair.Key] = pair.Value.StartsWith(SecretPrefix, StringComparison.Ordinal)
+                    ? Decrypt(pair.Value.Substring(SecretPrefix.Length), s.Name)
+                    : pair.Value;
+            }
         }
 
-        return new SavedConnection(s.Name, s.KindId, values, s.KeepsSecrets);
+        return new SavedConnection(s.Name, s.KindId, values, s.KeepsSecrets && allThere);
+    }
+
+    // Keeps one secret: in the safe store when there is one and it takes it, else encrypted here.
+    private string Keep(string kindId, string name, string id, string secret)
+    {
+        string key = kindId + ":" + name.ToLowerInvariant() + ":" + id;
+        if (_secrets != null && _secrets.TryWrite(key, secret))
+            return StorePrefix + key;
+
+        return SecretPrefix + Encrypt(secret);
+    }
+
+    private void ForgetSecrets(Stored s)
+    {
+        if (_secrets == null)
+            return;
+
+        foreach (KeyValuePair<string, string> pair in s.Values)
+        {
+            if (pair.Value.StartsWith(StorePrefix, StringComparison.Ordinal))
+                _secrets.Delete(pair.Value.Substring(StorePrefix.Length));
+        }
     }
 
     private void Write()

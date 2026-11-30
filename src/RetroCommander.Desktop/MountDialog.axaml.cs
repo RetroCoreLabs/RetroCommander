@@ -85,6 +85,11 @@ public partial class MountDialog : Window
         _saved = saved ?? throw new ArgumentNullException(nameof(saved));
         InitializeComponent();
         _form = new OptionForm(SettingsGrid);
+
+        // Where a kept password goes: the computer's safe store when there is one, else the
+        // encrypted file, which the text in the window calls not secure.
+        if (_saved.SecretPlace != null)
+            KeepPasswordWarning.Text = "The password is kept in the " + _saved.SecretPlace + ", which only your user account can read. Leave this off to be asked for the password at every connect.";
         FillSaved(null);
         SavedCombo.SelectionChanged += (s, e) => ShowSaved();
 
