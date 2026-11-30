@@ -158,6 +158,9 @@ namespace RetroCommander.Desktop.Tests
                 SidebarItemViewModel item = sidebar.ServersSection.Items[0];
                 Assert.That(item.Name, Is.EqualTo("My folder"));
 
+                // The window writes its log on a thread of its own; wait until the file is there, so
+                // the folder holds exactly the test image and the log when it is counted.
+                Assert.That(MainWindowTestHost.PollUntil(() => File.Exists(Path.Combine(host.Folder, "test.log"))), Is.True, "the window's log is written");
                 host.Window.OnSidebarItemSelected(null, new SidebarItemSelectedEventArgs(item));
                 bool opened = MainWindowTestHost.PollUntil(() => host.Status == "✓ Opened My folder" || host.Status.StartsWith("✗"));
                 Assert.That(opened, Is.True, "status: " + host.Status);

@@ -83,7 +83,7 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
         // Enqueue for file logging
         if (level >= _fileLogLevel)
         {
-            _logQueue.Add(entry);
+            Enqueue(entry);
         }
 
         // Show UI notification for errors/warnings
@@ -126,7 +126,7 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
 
         if (level >= _fileLogLevel)
         {
-            _logQueue.Add(entry);
+            Enqueue(entry);
         }
 
         if (level >= _uiLogLevel && _notificationService != null)
@@ -154,7 +154,7 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
 
         if (level >= _fileLogLevel)
         {
-            _logQueue.Add(entry);
+            Enqueue(entry);
         }
 
         if (level >= _uiLogLevel && _notificationService != null)
@@ -194,7 +194,7 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
 
         if (level >= _fileLogLevel)
         {
-            _logQueue.Add(entry);
+            Enqueue(entry);
         }
 
         if (!success && level >= _uiLogLevel && _notificationService != null)
@@ -203,25 +203,49 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
         }
     }
 
+    // Writes entries until the queue is closed and empty (Dispose closes it), so every entry
+    // given before Dispose reaches the file.
     private async Task ProcessLogQueueAsync(CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        while (true)
         {
+            LogEntry entry;
             try
             {
-                var entry = _logQueue.Take(cancellationToken);
-                await WriteToFileAsync(entry);
+                entry = _logQueue.Take(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                // The queue is closed and empty.
+                break;
             }
             catch (OperationCanceledException)
             {
-                // Expected on shutdown
                 break;
+            }
+
+            try
+            {
+                await WriteToFileAsync(entry);
             }
             catch (Exception ex)
             {
                 // Log to debug output if file logging fails
                 Debug.WriteLine($"Logging failed: {ex.Message}");
             }
+        }
+    }
+
+    // Queues an entry for the writer; after Dispose an entry is dropped (the file is closed).
+    private void Enqueue(LogEntry entry)
+    {
+        try
+        {
+            _logQueue.Add(entry);
+        }
+        catch (InvalidOperationException)
+        {
+            // The queue is closed (ObjectDisposedException is one of these too).
         }
     }
 
@@ -398,7 +422,8 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
     /// Stops the background writer, waits up to five seconds for it to finish, and frees the queue.
     /// </summary>
     /// <remarks>
-    /// Entries still waiting in the queue when the writer stops are not written.
+    /// Entries still waiting in the queue are written first (for up to 5 seconds), so the file is
+    /// complete and no longer written to when this returns.
     /// </remarks>
     public void Dispose()
     {
@@ -406,8 +431,9 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
             return;
 
         _disposed = true;
-        _cts.Cancel();
-        _logWriter?.Wait(TimeSpan.FromSeconds(5));
+        _logQueue.CompleteAdding();
+        if (_logWriter != null && !_logWriter.Wait(TimeSpan.FromSeconds(5)))
+            _cts.Cancel();
         _logQueue?.Dispose();
         _cts?.Dispose();
     }

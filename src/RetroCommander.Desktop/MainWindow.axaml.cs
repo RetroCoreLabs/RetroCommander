@@ -476,6 +476,10 @@ public partial class MainWindow : Window
         {
             _logger?.LogError("Closing: unmounting the images failed", ex);
         }
+
+        // Writes what is still queued and closes the log file, so nothing writes to it after the
+        // window is gone (a test's folder could not be deleted while the writer still ran).
+        _logger?.Dispose();
     }
 
     /// <summary>
