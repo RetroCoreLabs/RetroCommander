@@ -28,6 +28,8 @@
     <PackageReference Include="RetroIO.Storage.Ndfs" />
     <PackageReference Include="RetroIO.Storage.Providers" />
     <PackageReference Include="RetroIO.Protocols.Tnfs" />
+    <PackageReference Include="RetroIO.Protocols.Econet" />
+    <PackageReference Include="RetroIO.Identity" />
     <PackageReference Include="RetroIO.Server.Core" />
     <PackageReference Include="RetroIO.Storage.Azure" />
   </ItemGroup>

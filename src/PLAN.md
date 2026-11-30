@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** Econet, when RetroIO has captured Acorn Level 3's replies in BeebEm and fixed its listing.
+**Next:** Econet against Acorn's Level 3 server in BeebEm, when the RetroIO session has it running.
 
 ## Outstanding
 
@@ -12,10 +12,10 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **Econet, still to prove:** it saves, deletes, renames and makes folders in RetroIO (attributes
-  not yet); untested here, and RetroIO has an open bug where its listing mixes up folders and small
-  files; waiting for RetroIO's fix (Ronny, 2026-11-30), which needs a reply captured from a real
-  Acorn file server. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
+- **Econet against Acorn's own server:** proved against RetroIO's own Econet server
+  (`EconetServerTests`: folders told from a 2-byte file, read, write, rename, delete; RetroIO c82f4d8).
+  Still to do: the same against Acorn's Level 3 file server in BeebEm, which the RetroIO session is
+  setting up. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
   and `SftpServerTests`, explicit, the password from the environment; TNFS against RetroIO's own
   server.)
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the
