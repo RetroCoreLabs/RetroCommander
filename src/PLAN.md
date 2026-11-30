@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** Econet against Acorn's Level 3 server in BeebEm, when the RetroIO session has it running.
+**Next:** the Mac keychain test on a Mac; COSMOS serial and network-adapter links on a machine.
 
 ## Outstanding
 
@@ -12,12 +12,9 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **Econet against Acorn's own server:** proved against RetroIO's own Econet server
-  (`EconetServerTests`: folders told from a 2-byte file, read, write, rename, delete; RetroIO c82f4d8).
-  Still to do: run the explicit `EconetLevel3Tests` against Acorn's Level 3 file server in BeebEm
-  (as station 0.101 from UDP port 10101, RetroIO 7991c8f) when the RetroIO session has BeebEm up. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
-  and `SftpServerTests`, explicit, the password from the environment; TNFS against RetroIO's own
-  server.)
+- Servers proved: FTP, FTPS and SFTP against the Linux test machine as test1 (`FtpServerTests`,
+  `SftpServerTests`, explicit); TNFS and Econet against RetroIO's own servers; Econet against Acorn's
+  Level 3 file server 1.25 in BeebEm (`EconetLevel3Tests`, explicit, 2026-11-30).
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the
   per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
   (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,

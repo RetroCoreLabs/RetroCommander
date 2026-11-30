@@ -149,6 +149,11 @@ public class EconetServerTests
 
         await panel.DeleteAsync(Find(panel, "RENAMED"));
         await panel.DeleteAsync(Find(panel, "F"));
+
+        // Like Acorn's Level 3, the server locks a new folder: it is refused until it is unlocked
+        // (econet.locked, RetroIO's Econet property, the call the properties window makes).
+        Assert.ThrowsAsync<RetroIO.Storage.Core.FileSources.FileSourceException>(() => panel.DeleteAsync(Find(panel, "D")), "a locked folder is not deleted");
+        await FileProperties.ChangeAsync(panel.Source, Find(panel, "D").FullPath, new Dictionary<string, string> { ["econet.locked"] = "false" });
         await panel.DeleteAsync(Find(panel, "D"));
         await panel.RefreshAsync();
         Assert.That(Names(panel), Does.Not.Contain("RENAMED").And.Not.Contain("F").And.Not.Contain("D"));
@@ -305,6 +310,10 @@ public class EconetLevel3Tests
             await panel.RenameAsync(Find(panel, "HELLO"), "RENAMED");
             await panel.RefreshAsync();
             Assert.That(Find(panel, "RENAMED").IsDirectory, Is.False);
+
+            // Level 3 locks every new folder: a locked one cannot be deleted until it is unlocked,
+            // which goes through the same call the properties window uses.
+            Assert.ThrowsAsync<RetroIO.Storage.Core.FileSources.FileSourceException>(() => panel.DeleteAsync(Find(panel, "D")), "a locked folder is not deleted");
         }
         finally
         {
@@ -313,13 +322,30 @@ public class EconetLevel3Tests
             for (int i = 0; i < inside.Count; i++)
             {
                 if (inside[i].Name != "..")
-                    await panel.DeleteAsync(inside[i]);
+                    await UnlockAndDeleteAsync(panel, inside[i]);
             }
 
             await panel.NavigateAsync(top);
             await panel.RefreshAsync();
-            await panel.DeleteAsync(Find(panel, folder));
+            await UnlockAndDeleteAsync(panel, Find(panel, folder));
+            await panel.RefreshAsync();
+            Assert.That(Names(panel), Does.Not.Contain(folder), "the test's folder is gone again");
         }
+    }
+
+    // Unlocks an entry (econet.locked, RetroIO's Econet property, sent as *ACCESS) and deletes it.
+    private static async Task UnlockAndDeleteAsync(FileSourcePanel panel, IFileSystemEntry entry)
+    {
+        await FileProperties.ChangeAsync(panel.Source, entry.FullPath, new Dictionary<string, string> { ["econet.locked"] = "false" });
+        await panel.DeleteAsync(entry);
+    }
+
+    private static List<string> Names(IFileSystemPanel panel)
+    {
+        List<string> names = new();
+        for (int i = 0; i < panel.Entries.Count; i++)
+            names.Add(panel.Entries[i].Name);
+        return names;
     }
 
     private static IFileSystemEntry Find(IFileSystemPanel panel, string name)
