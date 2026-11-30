@@ -13,8 +13,8 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **File servers still to prove:** FTP and FTPS open through RetroIO's kinds in the Open window
-  and the CLI, but have not been tried against a real server. SFTP is proved against the Linux
+- **File servers still to prove:** FTP and FTPS have explicit tests against vsftpd on the Linux
+  test machine (`FtpServerTests`); they fail on RetroIO's FTP listing (BUGS.md B6), queued in RetroIO. SFTP is proved against the Linux
   test machine on the network, as user test1 (`SftpServerTests`, explicit; the password comes
   from the environment). TNFS is tested against RetroIO's own server. Econet saves, deletes,
   renames and makes folders in RetroIO (attributes not yet); untested here, and RetroIO has an
@@ -26,7 +26,6 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   yet: HDLC over a serial port, and Ethernet straight on a network adapter; its Ethernet over UDP
   and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
   been read on a machine. The CLI has no way yet to give the shared link settings.
-- **Machine choice, what is left:** reopening from the sidebar does not use the kept choice.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry

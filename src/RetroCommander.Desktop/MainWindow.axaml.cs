@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     // folder) before the window is shown, so they never read or change the user's real ones.
     private SavedConnectionStore? _savedConnections;
     private SharedSettingsStore? _sharedSettings;
+    private LayoutMemory? _layouts;
     private readonly DriverFactory _driverFactory;
     private readonly FileSystemMetadataService _metadataService;
 
@@ -289,6 +290,16 @@ public partial class MainWindow : Window
     {
         get => _sharedSettings ??= new SharedSettingsStore();
         set => _sharedSettings = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the kept layout choice of each disk image; the user's own unless a test sets
+    /// one of its own.
+    /// </summary>
+    internal LayoutMemory Layouts
+    {
+        get => _layouts ??= new LayoutMemory();
+        set => _layouts = value;
     }
 
     /// <summary>
@@ -2823,7 +2834,7 @@ File Viewer (F3):
         }
 
         const bool readOnly = false;
-        LayoutMemory memory = new LayoutMemory();
+        LayoutMemory memory = Layouts;
         DriverAdapterFileSystemPanel? panel = null;
         RememberedLayout? kept = memory.Get(fullPath);
         if (kept != null)
@@ -3410,7 +3421,20 @@ File Viewer (F3):
 
             IFileSystemPanel? panel = live != null ? _panelManager.GetPanel(live.Id) : null;
 
-            // 2) Not mounted (or panel gone) -> (re)mount from the URN.
+            // 2) Not mounted, and the favorite is a disk image file: open it the way a click on
+            // the file does, so the layout the user chose for it (which machine wrote it) is used
+            // again instead of a fresh guess, and a choice is asked for when there is none.
+            if (panel == null)
+            {
+                string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
+                if (File.Exists(imagePath) && IsDiskImage(Path.GetFileName(imagePath)))
+                {
+                    await MountImageFileAsync(Path.GetFullPath(imagePath), toLeft);
+                    return;
+                }
+            }
+
+            // 3) Not mounted (or panel gone) -> (re)mount from the URN.
             if (panel == null)
             {
                 SetStatus($"Mounting {favorite.Name}...");
