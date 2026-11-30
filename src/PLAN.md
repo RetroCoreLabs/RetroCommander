@@ -1,15 +1,14 @@
 # Plan
 
-**Next:** FTP and FTPS once RetroIO fixes B6; the Linux keyring for kept passwords.
+**Next:** FTP and FTPS once RetroIO fixes B6.
 
 ## Outstanding
 
-- **A safe place for a kept password, Linux and Mac (Ronny, 2026-11-30):** on Windows a kept
-  password now goes to the Windows Credential Manager (`WindowsCredentialStore`). On Linux and Mac
-  it still goes to the encrypted file, which is not safe and is said so. To do: the Linux keyring
-  through libsecret (loaded only when it is there; no D-Bus session or no keyring falls back to the
-  file), tested on the Linux test machine, and the Mac keychain through Security.framework, which
-  needs a Mac to test on.
+- **A safe place for a kept password, Mac (Ronny, 2026-11-30):** a kept password goes to the
+  Windows Credential Manager on Windows and to the keyring through libsecret on Linux (both
+  proved: Windows by an explicit test, Linux by a small test run on the Linux test machine with an
+  unlocked keyring and with none, 2026-11-30). On a Mac it still goes to the encrypted file. To do:
+  the Mac keychain through Security.framework, which needs a Mac to test on.
 
 The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. Formats, servers,
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.

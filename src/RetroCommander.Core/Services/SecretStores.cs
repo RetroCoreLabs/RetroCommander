@@ -72,8 +72,9 @@ public interface ISecretStore
 /// Picks the safe password store of this computer.
 /// </summary>
 /// <remarks>
-/// Windows has the Credential Manager. The Linux keyring (Secret Service) and the Mac keychain are
-/// not done yet (PLAN.md); there this gives null and passwords fall back to the encrypted file.
+/// Windows has the Credential Manager; Linux has the keyring (Secret Service) through libsecret,
+/// when that library is installed. The Mac keychain is not done yet (PLAN.md); there this gives
+/// null and passwords fall back to the encrypted file.
 /// </remarks>
 public static class SecretStores
 {
@@ -87,6 +88,9 @@ public static class SecretStores
     {
         if (OperatingSystem.IsWindows())
             return new WindowsCredentialStore();
+
+        if (OperatingSystem.IsLinux())
+            return LinuxSecretStore.IsLibraryThere() ? new LinuxSecretStore() : null;
 
         return null;
     }
