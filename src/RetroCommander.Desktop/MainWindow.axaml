@@ -70,8 +70,14 @@
                                     <Border Classes="fs-badge" Margin="0,0,8,0">
                                         <TextBlock Name="LeftPanelFsType" Text="FAT32"/>
                                     </Border>
+                                    <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                    <Border Name="LeftConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
+                                        <TextBlock Name="LeftConnectionText"/>
+                                    </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                    <Button Name="LeftConnectionButton" Click="OnLeftConnectionClick" Height="22" Padding="6,0"
+                                            Classes="fluent-button" IsVisible="False"/>
                                     <Button Name="BtnLeftUp" Click="OnLeftUpClick" Width="24" Height="22" Padding="0"
                                             Classes="fluent-button"
                                             ToolTip.Tip="Go up one directory">
@@ -176,8 +182,14 @@
                                     <Border Classes="fs-badge" Margin="0,0,8,0">
                                         <TextBlock Name="RightPanelFsType" Text="NTFS"/>
                                     </Border>
+                                    <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                    <Border Name="RightConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
+                                        <TextBlock Name="RightConnectionText"/>
+                                    </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                    <Button Name="RightConnectionButton" Click="OnRightConnectionClick" Height="22" Padding="6,0"
+                                            Classes="fluent-button" IsVisible="False"/>
                                     <Button Name="BtnRightUp" Click="OnRightUpClick" Width="24" Height="22" Padding="0"
                                             Classes="fluent-button"
                                             ToolTip.Tip="Go up one directory">

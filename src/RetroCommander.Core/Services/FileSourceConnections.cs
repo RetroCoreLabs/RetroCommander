@@ -137,7 +137,44 @@ public sealed class FileSourceConnections
         IReadOnlyDictionary<string, string> values,
         CancellationToken cancellationToken = default)
     {
-        IFileSource source = await kind.OpenAsync(values, cancellationToken).ConfigureAwait(false);
+        return await OpenAsync(kind, values, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Opens a source of the given kind and puts it in a new panel, writing what happens to a log.
+    /// </summary>
+    /// <remarks>
+    /// The source is kept as a <see cref="ConnectedFileSource"/>: it says whether it is connected,
+    /// reconnects once with the same settings when the link is lost, and logs connect, disconnect,
+    /// refusals and errors. The settings are copied and kept in memory only, to reconnect.
+    /// </remarks>
+    /// <param name="kind">
+    /// The kind to open.
+    /// </param>
+    /// <param name="values">
+    /// The settings by id.
+    /// </param>
+    /// <param name="log">
+    /// The program's log, or null for none.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Token to cancel connecting.
+    /// </param>
+    /// <returns>
+    /// The panel, which owns the open source.
+    /// </returns>
+    /// <exception cref="FileSourceException">
+    /// Thrown when RetroIO refuses a setting or cannot connect.
+    /// </exception>
+    public static async Task<FileSourcePanel> OpenAsync(
+        IFileSourceKind kind,
+        IReadOnlyDictionary<string, string> values,
+        RetroCommander.Core.Logging.IRetroCommanderLogger? log,
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, string> kept = new(values);
+        ConnectedFileSource source = await ConnectedFileSource.OpenAsync(
+            ct => kind.OpenAsync(kept, ct), Describe(kind, kept), log, cancellationToken).ConfigureAwait(false);
         FileSourcePanel panel;
         try
         {

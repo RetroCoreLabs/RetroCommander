@@ -39,6 +39,12 @@ public partial class MountDialog : Window
     private readonly FileSourceConnections _connections;
     private readonly OptionForm _form;
     private readonly SharedSettingsStore _shared;
+
+    /// <summary>
+    /// Gets or sets the program's log, which the opened source writes its connects, refusals and
+    /// errors to; null for none.
+    /// </summary>
+    internal RetroCommander.Core.Logging.IRetroCommanderLogger? Log { get; set; }
     private TextBox? _imagePathBox;
 
     /// <summary>
@@ -292,7 +298,7 @@ public partial class MountDialog : Window
         StatusText.Text = "Connecting...";
         try
         {
-            FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values);
+            FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values, Log);
             Choice = new MountChoice(panel, null);
             StatusText.Text = string.Empty;
         }

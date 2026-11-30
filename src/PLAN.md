@@ -1,8 +1,19 @@
 # Plan
 
-**Next:** COSMOS, when RetroIO step 4 (the COSMOS file server as a source) is pushed.
+**Next:** saved connections, then the copy test against the Linux test machine.
 
 ## Outstanding
+
+**Servers in the panels (Ronny, 2026-11-30), in this order:**
+1. Saved connections, under a name, listed in a Servers group in the sidebar and at the top of the
+   Open window. Must work on every operating system. The user chooses per connection whether to
+   save the password; if not, it is asked at every connect. A saved password is encrypted into the
+   settings file, with a warning that this is not secure.
+2. An explicit test copies both ways between the Linux test machine (test1) and a local folder,
+   and between two server panels.
+3. Later: try the Windows credential store, and the Linux and Mac keyrings, so a safe place for a
+   saved password can be offered where there is one.
+
 
 The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. Formats, servers,
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
@@ -24,10 +35,6 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   yet: HDLC over a serial port, and Ethernet straight on a network adapter; its Ethernet over UDP
   and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
   been read on a machine. The CLI has no way yet to give the shared link settings.
-- **Servers in the sidebar and saved connections:** an opened server is not added to the sidebar's
-  Mounts or remembered; the sidebar reopens by address through the old image path, which does not
-  know servers.
-- B5 in `BUGS.md`: a replaced panel is never closed, so images stay locked and servers connected.
 - **Machine choice, what is left:** reopening from the sidebar does not use the kept choice.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.

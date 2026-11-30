@@ -145,6 +145,15 @@ public sealed class FileSourcePanel : IFileSystemPanel, IDisposable
     public bool IsRemote { get; }
 
     /// <summary>
+    /// Gets the connection the panel's source keeps, when it was opened through
+    /// <see cref="RetroCommander.Core.Services.FileSourceConnections"/>; null for a source given as it is.
+    /// </summary>
+    /// <remarks>
+    /// It says whether the source is connected, and can disconnect and reconnect it.
+    /// </remarks>
+    public RetroCommander.Core.Services.ConnectedFileSource? Connection => _source as RetroCommander.Core.Services.ConnectedFileSource;
+
+    /// <summary>
     /// Lists the current folder again.
     /// </summary>
     /// <param name="cancellationToken">

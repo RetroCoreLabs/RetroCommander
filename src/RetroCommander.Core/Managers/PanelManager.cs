@@ -77,6 +77,45 @@ public class PanelManager
     }
 
     /// <summary>
+    /// Closes a panel that a pane no longer shows, when nothing else still uses it.
+    /// </summary>
+    /// <remarks>
+    /// A pane that gets a new panel gives its old one here (BUGS.md B5). The old panel is closed,
+    /// which closes its image file or its server connection, unless:
+    ///  - it is the panel just put in the pane, or the one the other pane shows;
+    ///  - it is a mount kept here, which only <see cref="RemovePanel"/> closes (on unmount, or
+    ///    when the program closes), so the sidebar can show it again.
+    /// </remarks>
+    /// <param name="old">
+    /// The panel the pane showed before, or null.
+    /// </param>
+    /// <param name="shownNow">
+    /// The panel the pane shows now.
+    /// </param>
+    /// <param name="otherPane">
+    /// The panel the other pane shows.
+    /// </param>
+    /// <returns>
+    /// True when the old panel was closed.
+    /// </returns>
+    public bool CloseIfUnused(IFileSystemPanel? old, IFileSystemPanel? shownNow, IFileSystemPanel? otherPane)
+    {
+        if (old == null || ReferenceEquals(old, shownNow) || ReferenceEquals(old, otherPane))
+            return false;
+
+        if (_panels.TryGetValue(old.Id, out IFileSystemPanel? kept) && ReferenceEquals(kept, old))
+            return false;
+
+        if (old is IDisposable disposable)
+        {
+            disposable.Dispose();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Remove panel
     /// </summary>
     public bool RemovePanel(string panelId)

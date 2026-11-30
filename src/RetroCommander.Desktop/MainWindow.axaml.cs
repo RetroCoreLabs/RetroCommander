@@ -198,8 +198,119 @@ public partial class MainWindow : Window
         Closed += OnClosedUnmountAll;
     }
 
+    // Puts a panel in the left or right pane, and closes the one it showed before when nothing
+    // else uses it (BUGS.md B5): its image file or its server connection is closed then, not
+    // when the program ends.
+    private void SetPane(bool left, IFileSystemPanel? panel)
+    {
+        IFileSystemPanel? old = left ? _leftPanel : _rightPanel;
+        if (left)
+            _leftPanel = panel;
+        else
+            _rightPanel = panel;
+
+        WatchConnection(old, false);
+        WatchConnection(panel, true);
+        if (_panelManager.CloseIfUnused(old, panel, left ? _rightPanel : _leftPanel))
+            _logger?.LogInfo("Closed " + old!.VolumeUrn + ", which no pane shows any more");
+
+        UpdateConnectionUi(left);
+    }
+
+    // Follows the connection of a panel's source, so the pane's header shows when it drops.
+    private void WatchConnection(IFileSystemPanel? panel, bool watch)
+    {
+        ConnectedFileSource? connection = (panel as FileSourcePanel)?.Connection;
+        if (connection == null)
+            return;
+
+        connection.StateChanged -= OnConnectionStateChanged;
+        if (watch)
+            connection.StateChanged += OnConnectionStateChanged;
+    }
+
+    private void OnConnectionStateChanged(ConnectedFileSource source, ConnectionState state, string? reason)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            UpdateConnectionUi(true);
+            UpdateConnectionUi(false);
+            if (state == ConnectionState.Disconnected)
+                SetStatus("✗ Lost the connection to " + source.Name + (reason == null ? string.Empty : ": " + reason) + ". Press Reconnect to try again.");
+        });
+    }
+
+    // The header of a pane: for a server, "Remote" and whether it is connected, and the button
+    // that disconnects or reconnects it. Hidden for everything that is not a server.
+    private void UpdateConnectionUi(bool left)
+    {
+        IFileSystemPanel? panel = left ? _leftPanel : _rightPanel;
+        Border badge = left ? LeftConnectionBadge : RightConnectionBadge;
+        TextBlock text = left ? LeftConnectionText : RightConnectionText;
+        Button button = left ? LeftConnectionButton : RightConnectionButton;
+        ConnectedFileSource? connection = (panel as FileSourcePanel)?.Connection;
+        bool remote = panel != null && panel.IsRemote && connection != null;
+        badge.IsVisible = remote;
+        button.IsVisible = remote;
+        if (!remote)
+            return;
+
+        ConnectionState state = connection!.State;
+        text.Text = state == ConnectionState.Connected ? "● Remote, connected"
+            : state == ConnectionState.Disconnected ? "○ Remote, connection lost"
+            : "○ Remote, disconnected";
+        ToolTip.SetTip(badge, connection.Name);
+        button.Content = state == ConnectionState.Connected ? "Disconnect" : "Reconnect";
+        ToolTip.SetTip(button, state == ConnectionState.Connected
+            ? "Close the connection to " + connection.Name
+            : "Connect to " + connection.Name + " again");
+    }
+
+    private void OnLeftConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(true);
+
+    private void OnRightConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(false);
+
+    private async Task ToggleConnectionAsync(bool left)
+    {
+        ConnectedFileSource? connection = ((left ? _leftPanel : _rightPanel) as FileSourcePanel)?.Connection;
+        if (connection == null)
+            return;
+
+        if (connection.State == ConnectionState.Connected)
+        {
+            connection.Disconnect();
+            SetStatus("Disconnected from " + connection.Name);
+            UpdateConnectionUi(left);
+            return;
+        }
+
+        SetStatus("Connecting to " + connection.Name + "...");
+        try
+        {
+            await connection.ReconnectAsync();
+            SetStatus("✓ Connected to " + connection.Name);
+            if (left)
+                await RefreshLeftPanelAsync();
+            else
+                await RefreshRightPanelAsync();
+        }
+        catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
+        {
+            SetStatus("✗ Could not connect to " + connection.Name + ": " + ex.Message);
+        }
+
+        UpdateConnectionUi(left);
+    }
+
     private void OnClosedUnmountAll(object? sender, EventArgs e)
     {
+        // Panels that are not mounts (servers, for example) are closed here; mounts below.
+        IFileSystemPanel? left = _leftPanel;
+        IFileSystemPanel? right = _rightPanel;
+        _leftPanel = null;
+        _rightPanel = null;
+        _panelManager.CloseIfUnused(left, null, null);
+        _panelManager.CloseIfUnused(right, null, null);
         try
         {
             int count = _mountManager.UnmountAll();
@@ -321,7 +432,7 @@ public partial class MainWindow : Window
             var docsUrn = "file:///" + docsPath.Replace("\\", "/");
 
             SetStatus($"Mounting left: {docsPath}");
-            _leftPanel = await _factory.CreatePanelAsync(docsUrn);
+            SetPane(left: true, await _factory.CreatePanelAsync(docsUrn));
             await RefreshLeftPanelAsync();
 
             // Mount Temp on right
@@ -329,7 +440,7 @@ public partial class MainWindow : Window
             var tempUrn = "file:///" + tempPath.Replace("\\", "/");
 
             SetStatus($"Mounting right: {tempPath}");
-            _rightPanel = await _factory.CreatePanelAsync(tempUrn);
+            SetPane(left: false, await _factory.CreatePanelAsync(tempUrn));
             await RefreshRightPanelAsync();
 
             SetStatus($"Ready - Left: {_leftEntries.Count}, Right: {_rightEntries.Count}");
@@ -506,7 +617,7 @@ public partial class MainWindow : Window
     {
         // The window lists RetroIO's kinds and connects itself (MountDialog); a disk image file
         // goes the same way as a double-click on one, with detection and the layout choice.
-        var dialog = new MountDialog();
+        var dialog = new MountDialog { Log = _logger };
         MountChoice? choice = await dialog.ShowDialog<MountChoice?>(this);
         if (choice == null)
         {
@@ -523,12 +634,12 @@ public partial class MainWindow : Window
         {
             if (_leftPanelActive)
             {
-                _leftPanel = choice.Panel;
+                SetPane(left: true, choice.Panel);
                 await RefreshLeftPanelAsync();
             }
             else
             {
-                _rightPanel = choice.Panel;
+                SetPane(left: false, choice.Panel);
                 await RefreshRightPanelAsync();
             }
 
@@ -1283,12 +1394,12 @@ public partial class MainWindow : Window
 
             if (isLeft)
             {
-                _leftPanel = newPanel;
+                SetPane(left: true, newPanel);
                 await RefreshLeftPanelAsync();
             }
             else
             {
-                _rightPanel = newPanel;
+                SetPane(left: false, newPanel);
                 await RefreshRightPanelAsync();
             }
 
@@ -2063,12 +2174,12 @@ File Viewer (F3):
 
             if (_leftPanelActive)
             {
-                _leftPanel = panel;
+                SetPane(left: true, panel);
                 await RefreshLeftPanelAsync();
             }
             else
             {
-                _rightPanel = panel;
+                SetPane(left: false, panel);
                 await RefreshRightPanelAsync();
             }
 
@@ -2367,12 +2478,12 @@ File Viewer (F3):
 
                     if (_leftPanelActive)
                     {
-                        _leftPanel = panel;
+                        SetPane(left: true, panel);
                         await RefreshLeftPanelAsync();
                     }
                     else
                     {
-                        _rightPanel = panel;
+                        SetPane(left: false, panel);
                         await RefreshRightPanelAsync();
                     }
 
@@ -2604,12 +2715,12 @@ File Viewer (F3):
         await panel.RefreshAsync();
         if (toLeft)
         {
-            _leftPanel = panel;
+            SetPane(left: true, panel);
             await RefreshLeftPanelAsync();
         }
         else
         {
-            _rightPanel = panel;
+            SetPane(left: false, panel);
             await RefreshRightPanelAsync();
         }
 
@@ -2736,13 +2847,13 @@ File Viewer (F3):
     {
         if (toLeft)
         {
-            _leftPanel = panel;
+            SetPane(left: true, panel);
             await RefreshLeftPanelAsync();
             SetStatus($"✓ Mounted {fileName} on left panel");
         }
         else
         {
-            _rightPanel = panel;
+            SetPane(left: false, panel);
             await RefreshRightPanelAsync();
             SetStatus($"✓ Mounted {fileName} on right panel");
         }
@@ -3079,12 +3190,12 @@ File Viewer (F3):
             bool navigateToLeft = targetPanel ?? _leftPanelActive;
             if (navigateToLeft)
             {
-                _leftPanel = panel;
+                SetPane(left: true, panel);
                 await RefreshLeftPanelAsync();
             }
             else
             {
-                _rightPanel = panel;
+                SetPane(left: false, panel);
                 await RefreshRightPanelAsync();
             }
 
@@ -3169,12 +3280,12 @@ File Viewer (F3):
 
             if (toLeft)
             {
-                _leftPanel = panel;
+                SetPane(left: true, panel);
                 await RefreshLeftPanelAsync();
             }
             else
             {
-                _rightPanel = panel;
+                SetPane(left: false, panel);
                 await RefreshRightPanelAsync();
             }
             SetStatus($"✓ Opened favorite {favorite.Name}");
@@ -3295,13 +3406,13 @@ File Viewer (F3):
                         // Navigate to the mounted panel (honouring an explicit panel choice)
                         if (toLeft)
                         {
-                            _leftPanel = panel;
+                            SetPane(left: true, panel);
                             await RefreshLeftPanelAsync();
                             SetStatus($"✓ Navigated to {e.Item.Name}");
                         }
                         else
                         {
-                            _rightPanel = panel;
+                            SetPane(left: false, panel);
                             await RefreshRightPanelAsync();
                             SetStatus($"✓ Navigated to {e.Item.Name}");
                         }
@@ -3457,12 +3568,12 @@ File Viewer (F3):
                     // If this mount is currently displayed in a panel, clear it
                     if (_leftPanel?.Id == mountPoint.Id)
                     {
-                        _leftPanel = null;
+                        SetPane(left: true, null);
                         _leftEntries.Clear();
                     }
                     if (_rightPanel?.Id == mountPoint.Id)
                     {
-                        _rightPanel = null;
+                        SetPane(left: false, null);
                         _rightEntries.Clear();
                     }
 
