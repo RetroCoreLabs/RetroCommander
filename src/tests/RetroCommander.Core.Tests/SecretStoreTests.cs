@@ -125,6 +125,32 @@ public class SecretStoreTests
         Assert.That(store.TryWrite(key, new string('x', 2561)), Is.False, "over the store's 2560-byte limit");
     }
 
+    [Test]
+    [Explicit("writes one entry to the real login keychain of the Mac user running it, and removes it; needs a Mac")]
+    [Platform("MacOsX")]
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    public void TheMacKeychain_KeepsReadsAndRemovesASecret()
+    {
+        Assert.That(MacKeychainStore.IsLibraryThere(), Is.True, "Security.framework loads");
+        MacKeychainStore store = new MacKeychainStore();
+        string key = "test:" + Guid.NewGuid().ToString("N");
+        try
+        {
+            Assert.That(store.TryWrite(key, "æøå very-secret"), Is.True);
+            Assert.That(store.TryRead(key, out string back), Is.True);
+            Assert.That(back, Is.EqualTo("æøå very-secret"));
+            Assert.That(store.TryWrite(key, "changed"), Is.True);
+            Assert.That(store.TryRead(key, out back), Is.True);
+            Assert.That(back, Is.EqualTo("changed"));
+        }
+        finally
+        {
+            Assert.That(store.Delete(key), Is.True);
+        }
+
+        Assert.That(store.TryRead(key, out _), Is.False, "gone");
+    }
+
     private sealed class FakeStore : ISecretStore
     {
         public Dictionary<string, string> Kept { get; } = new();
