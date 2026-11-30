@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
+using RetroCommander.Core.Operations;
 using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core.FileSources;
@@ -125,6 +126,109 @@ public class SftpServerTests
         await panel.RefreshAsync();
         Assert.That(Names(panel), Does.Not.Contain(folder), "the test's folder is gone again");
         Assert.That(made, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task FilesCopy_BothWays_BetweenTheServerAndThisComputer_AndBetweenTwoServerPanels()
+    {
+        string local = Path.Combine(Path.GetTempPath(), "retrocommander-sftp-copy-" + Environment.ProcessId);
+        Directory.CreateDirectory(local);
+        string folder = "retrocommander-copy-" + Environment.ProcessId;
+        byte[] bytes = new byte[200_000];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)(i * 7);
+        File.WriteAllBytes(Path.Combine(local, "out.bin"), bytes);
+
+        SmartFileOperations copy = new SmartFileOperations();
+        using FileSourcePanel server = await OpenHomeAsync();
+        using FileSourcePanel second = await OpenHomeAsync();
+        try
+        {
+            await server.CreateDirectoryAsync(folder);
+            await server.NavigateIntoAsync(Find(server, folder));
+            await server.CreateDirectoryAsync("b");
+            await server.RefreshAsync();
+
+            // This computer to the server.
+            NativeFileSystemPanel here = new NativeFileSystemPanel("local", local);
+            await here.RefreshAsync();
+            CopyResult up = await copy.CopyAsync(Find(here, "out.bin"), server);
+            Assert.That(up.Success, Is.True, up.ErrorMessage);
+            await server.RefreshAsync();
+            Assert.That(Find(server, "out.bin").Size, Is.EqualTo(bytes.Length));
+
+            // The server to the other server panel, in another folder there.
+            // Listed when it was opened, before the folder was made.
+            await second.RefreshAsync();
+            await second.NavigateIntoAsync(Find(second, folder));
+            await second.NavigateIntoAsync(Find(second, "b"));
+            CopyResult across = await copy.CopyAsync(Find(server, "out.bin"), second);
+            Assert.That(across.Success, Is.True, across.ErrorMessage);
+            await second.RefreshAsync();
+
+            // And back to this computer, under another name, byte for byte.
+            File.Delete(Path.Combine(local, "out.bin"));
+            await here.RefreshAsync();
+            CopyResult down = await copy.CopyAsync(Find(second, "out.bin"), here);
+            Assert.That(down.Success, Is.True, down.ErrorMessage);
+            Assert.That(File.ReadAllBytes(Path.Combine(local, "out.bin")), Is.EqualTo(bytes), "the file came back unchanged through both server panels");
+        }
+        finally
+        {
+            Directory.Delete(local, recursive: true);
+            await RemoveAsync(server, folder);
+        }
+    }
+
+    private static async Task<FileSourcePanel> OpenHomeAsync()
+    {
+        string? password = Environment.GetEnvironmentVariable(PasswordVariable);
+        if (string.IsNullOrEmpty(password))
+            Assert.Fail("set " + PasswordVariable + " to the password of " + User + " on " + Host);
+
+        IFileSourceKind sftp = new FileSourceConnections().Find("sftp")!;
+        Dictionary<string, string> values = new()
+        {
+            ["host"] = Host,
+            ["user"] = User,
+            ["password"] = password!,
+            ["host_key_check"] = "strict",
+            ["host_key"] = HostKey,
+            ["path"] = "/home/" + User,
+        };
+        return await FileSourceConnections.OpenAsync(sftp, values);
+    }
+
+    // Removes the test's folder in the home folder and everything in it, through the panel.
+    private static async Task RemoveAsync(FileSourcePanel panel, string folder)
+    {
+        await panel.NavigateAsync("/");
+        IFileSystemEntry? top = null;
+        for (int i = 0; i < panel.Entries.Count; i++)
+        {
+            if (panel.Entries[i].Name == folder)
+                top = panel.Entries[i];
+        }
+
+        if (top != null)
+            await RemoveTreeAsync(panel, top);
+    }
+
+    private static async Task RemoveTreeAsync(FileSourcePanel panel, IFileSystemEntry folder)
+    {
+        string back = panel.CurrentPath;
+        await panel.NavigateIntoAsync(folder);
+        List<IFileSystemEntry> inside = new List<IFileSystemEntry>(panel.Entries);
+        for (int i = 0; i < inside.Count; i++)
+        {
+            if (inside[i].IsDirectory)
+                await RemoveTreeAsync(panel, inside[i]);
+            else
+                await panel.DeleteAsync(inside[i]);
+        }
+
+        await panel.NavigateAsync(back);
+        await panel.DeleteAsync(folder);
     }
 
     private static List<string> Names(IFileSystemPanel panel)

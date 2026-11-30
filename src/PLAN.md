@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** saved connections, then the copy test against the Linux test machine.
+**Next:** saved connections.
 
 ## Outstanding
 
@@ -9,9 +9,7 @@
    Open window. Must work on every operating system. The user chooses per connection whether to
    save the password; if not, it is asked at every connect. A saved password is encrypted into the
    settings file, with a warning that this is not secure.
-2. An explicit test copies both ways between the Linux test machine (test1) and a local folder,
-   and between two server panels.
-3. Later: try the Windows credential store, and the Linux and Mac keyrings, so a safe place for a
+2. Later: try the Windows credential store, and the Linux and Mac keyrings, so a safe place for a
    saved password can be offered where there is one.
 
 
