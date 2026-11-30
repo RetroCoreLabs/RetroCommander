@@ -14,8 +14,8 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 
 - **Econet against Acorn's own server:** proved against RetroIO's own Econet server
   (`EconetServerTests`: folders told from a 2-byte file, read, write, rename, delete; RetroIO c82f4d8).
-  Still to do: the same against Acorn's Level 3 file server in BeebEm, which the RetroIO session is
-  setting up. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
+  Still to do: run the explicit `EconetLevel3Tests` against Acorn's Level 3 file server in BeebEm
+  (as station 0.101 from UDP port 10101, RetroIO 7991c8f) when the RetroIO session has BeebEm up. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
   and `SftpServerTests`, explicit, the password from the environment; TNFS against RetroIO's own
   server.)
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the

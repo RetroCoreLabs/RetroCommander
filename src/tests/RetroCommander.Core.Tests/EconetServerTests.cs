@@ -154,7 +154,22 @@ public class EconetServerTests
         Assert.That(Names(panel), Does.Not.Contain("RENAMED").And.Not.Contain("F").And.Not.Contain("D"));
     }
 
-    private async Task<FileSourcePanel> OpenAsync()
+    // Our own Econet address and the UDP port we send from are settings of the kind; a server
+    // that knows its stations by address and port (Acorn's Level 3 in BeebEm does) needs them.
+    [Test]
+    public async Task OurOwnStationAndPort_AreUsed_WhenGiven()
+    {
+        int ours = FreeUdpPort();
+        using FileSourcePanel panel = await OpenAsync(new Dictionary<string, string>
+        {
+            ["local_net"] = "0",
+            ["local_station"] = "101",
+            ["local_port"] = ours.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        });
+        Assert.That(panel.Entries.Count, Is.GreaterThan(0), "logged in and listed from our own port");
+    }
+
+    private async Task<FileSourcePanel> OpenAsync(Dictionary<string, string>? more = null)
     {
         IFileSourceKind kind = new FileSourceConnections().Find("econet")!;
         Dictionary<string, string> values = new()
@@ -164,6 +179,12 @@ public class EconetServerTests
             ["user"] = "SYST",
             ["password"] = string.Empty,
         };
+        if (more != null)
+        {
+            foreach (KeyValuePair<string, string> pair in more)
+                values[pair.Key] = pair.Value;
+        }
+
         Assert.That(FileSourceConnections.Check(kind, values), Is.Null);
         return await FileSourceConnections.OpenAsync(kind, values);
     }
@@ -203,6 +224,102 @@ public class EconetServerTests
         for (int i = 0; i < panel.Entries.Count; i++)
             names.Add(panel.Entries[i].Name);
         return names;
+    }
+
+    private static IFileSystemEntry Find(IFileSystemPanel panel, string name)
+    {
+        for (int i = 0; i < panel.Entries.Count; i++)
+        {
+            if (panel.Entries[i].Name == name)
+                return panel.Entries[i];
+        }
+
+        throw new AssertionException("'" + name + "' is not listed");
+    }
+}
+
+/// <summary>
+/// Acorn's own Level 3 file server, run in the BeebEm emulator on this computer, works in a panel:
+/// folders are told from small files, and files are written, read, renamed and deleted.
+/// </summary>
+/// <remarks>
+/// <para><b>What it needs, and why it is explicit</b></para>
+/// It runs only when asked for by name: BeebEm 4.19 with the Level 3 server running as station
+/// 0.254 at 127.0.0.1:32768, set up as RetroIO's docs say (docfx/econet/level3-beebem-setup.md in
+/// the RetroIO repository). BeebEm knows stations by address and port from its AUNMap, so this
+/// test is station 0.101 sending from UDP port 10101. It logs in as SYST with no password.
+/// <para><b>Small files only</b></para>
+/// BeebEm 4.19 crashes when a 300-byte file is saved to it, so every file here is short.
+/// </remarks>
+[TestFixture]
+[Explicit("needs Acorn's Level 3 file server running in BeebEm at 127.0.0.1:32768, with 0.101 = 127.0.0.1:10101 in its AUNMap")]
+[Category("NeedsRealAcornServer")]
+public class EconetLevel3Tests
+{
+    [Test]
+    public async Task AcornsLevel3Server_WorksInAPanel()
+    {
+        IFileSourceKind kind = new FileSourceConnections().Find("econet")!;
+        Dictionary<string, string> values = new()
+        {
+            ["host"] = "127.0.0.1",
+            ["port"] = "32768",
+            ["user"] = "SYST",
+            ["password"] = string.Empty,
+            ["local_net"] = "0",
+            ["local_station"] = "101",
+            ["local_port"] = "10101",
+        };
+        Assert.That(FileSourceConnections.Check(kind, values), Is.Null);
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, values);
+
+        string folder = "RCD" + (Environment.ProcessId % 100000).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await panel.CreateDirectoryAsync(folder);
+        await panel.RefreshAsync();
+        string top = panel.CurrentPath;
+        await panel.NavigateIntoAsync(Find(panel, folder));
+        try
+        {
+            await panel.CreateDirectoryAsync("D");
+            using (MemoryStream two = new MemoryStream(new byte[] { 0x41, 0x42 }))
+            {
+                await panel.CreateFileAsync("F", two);
+            }
+
+            using (MemoryStream content = new MemoryStream(Encoding.ASCII.GetBytes("Hello Level 3")))
+            {
+                await panel.CreateFileAsync("HELLO", content);
+            }
+
+            await panel.RefreshAsync();
+            Assert.That(Find(panel, "D").IsDirectory, Is.True, "a folder is listed as a folder");
+            Assert.That(Find(panel, "F").IsDirectory, Is.False, "a 2-byte file is listed as a file");
+            Assert.That(Find(panel, "F").Size, Is.EqualTo(2));
+
+            using (Stream s = await Find(panel, "HELLO").OpenReadAsync())
+            using (StreamReader r = new StreamReader(s))
+            {
+                Assert.That(await r.ReadToEndAsync(), Is.EqualTo("Hello Level 3"));
+            }
+
+            await panel.RenameAsync(Find(panel, "HELLO"), "RENAMED");
+            await panel.RefreshAsync();
+            Assert.That(Find(panel, "RENAMED").IsDirectory, Is.False);
+        }
+        finally
+        {
+            await panel.RefreshAsync();
+            List<IFileSystemEntry> inside = new List<IFileSystemEntry>(panel.Entries);
+            for (int i = 0; i < inside.Count; i++)
+            {
+                if (inside[i].Name != "..")
+                    await panel.DeleteAsync(inside[i]);
+            }
+
+            await panel.NavigateAsync(top);
+            await panel.RefreshAsync();
+            await panel.DeleteAsync(Find(panel, folder));
+        }
     }
 
     private static IFileSystemEntry Find(IFileSystemPanel panel, string name)
