@@ -22,6 +22,7 @@
          selection, panel visibility toggles, live preview text — can be verified directly instead
          of only by manual click-through. -->
     <PackageReference Include="Avalonia.Headless.NUnit" />
+    <PackageReference Include="Moq" />
   </ItemGroup>
 
   <ItemGroup>

@@ -51,6 +51,11 @@ public partial class MainWindow : Window
     private readonly SmartFileOperations _fileOps;
     private readonly UnifiedLogger _logger;
     private readonly string _logFilePath;
+
+    // The saved connections and the shared server settings. Tests set their own (in their own
+    // folder) before the window is shown, so they never read or change the user's real ones.
+    private SavedConnectionStore? _savedConnections;
+    private SharedSettingsStore? _sharedSettings;
     private readonly DriverFactory _driverFactory;
     private readonly FileSystemMetadataService _metadataService;
 
@@ -206,7 +211,7 @@ public partial class MainWindow : Window
         try
         {
             FileSourceConnections connections = new FileSourceConnections();
-            List<SavedConnection> all = new SavedConnectionStore().All();
+            List<SavedConnection> all = SavedConnections.All();
             for (int i = 0; i < all.Count; i++)
             {
                 RetroIO.Storage.Core.FileSources.IFileSourceKind? kind = connections.Find(all[i].KindId);
@@ -225,7 +230,7 @@ public partial class MainWindow : Window
 
     private async Task OpenSavedServerAsync(string name, bool toLeft)
     {
-        MountDialog dialog = new MountDialog { Log = _logger };
+        MountDialog dialog = NewMountDialog();
         if (!dialog.SelectSaved(name))
         {
             SetStatus("✗ The saved connection " + name + " is gone");
@@ -265,6 +270,61 @@ public partial class MainWindow : Window
 
         SetStatus("✓ Opened " + name);
     }
+
+    /// <summary>
+    /// Gets or sets the saved connections the window lists and opens; the user's own unless a test
+    /// sets one of its own before the window is shown.
+    /// </summary>
+    internal SavedConnectionStore SavedConnections
+    {
+        get => _savedConnections ??= new SavedConnectionStore();
+        set => _savedConnections = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the shared server settings the Open window uses; the user's own unless a test
+    /// sets one of its own.
+    /// </summary>
+    internal SharedSettingsStore SharedSettings
+    {
+        get => _sharedSettings ??= new SharedSettingsStore();
+        set => _sharedSettings = value;
+    }
+
+    /// <summary>
+    /// Puts a panel in a pane and lists it, as opening one from the Open window does. For tests.
+    /// </summary>
+    /// <param name="left">
+    /// True for the left pane.
+    /// </param>
+    /// <param name="panel">
+    /// The panel.
+    /// </param>
+    /// <returns>
+    /// A task that ends when the pane is listed.
+    /// </returns>
+    internal async Task ShowInPaneAsync(bool left, IFileSystemPanel panel)
+    {
+        SetPane(left, panel);
+        if (left)
+            await RefreshLeftPanelAsync();
+        else
+            await RefreshRightPanelAsync();
+    }
+
+    /// <summary>
+    /// Presses a pane's Disconnect or Reconnect button. For tests.
+    /// </summary>
+    /// <param name="left">
+    /// True for the left pane.
+    /// </param>
+    /// <returns>
+    /// A task that ends when the connection has been closed or opened again.
+    /// </returns>
+    internal Task PressConnectionButtonAsync(bool left) => ToggleConnectionAsync(left);
+
+    private MountDialog NewMountDialog()
+        => new MountDialog(new FileSourceConnections(), SharedSettings, SavedConnections) { Log = _logger };
 
     // Puts a panel in the left or right pane, and closes the one it showed before when nothing
     // else uses it (BUGS.md B5): its image file or its server connection is closed then, not
@@ -685,7 +745,7 @@ public partial class MainWindow : Window
     {
         // The window lists RetroIO's kinds and connects itself (MountDialog); a disk image file
         // goes the same way as a double-click on one, with detection and the layout choice.
-        var dialog = new MountDialog { Log = _logger };
+        MountDialog dialog = NewMountDialog();
         MountChoice? choice = await dialog.ShowDialog<MountChoice?>(this);
         if (dialog.SavedChanged)
         {

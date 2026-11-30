@@ -83,6 +83,26 @@ namespace RetroCommander.Desktop.Tests
         }
 
         [AvaloniaTest]
+        public void TheRemoveButton_ForgetsTheChosenSavedConnection()
+        {
+            SavedConnectionStore saved = Saved();
+            saved.Save(new FileSourceConnections().Find("local")!, "My folder", new Dictionary<string, string> { ["path"] = _dir }, keepSecrets: false);
+
+            MountDialog dialog = new MountDialog(new FileSourceConnections(), Store(), Saved());
+            Button remove = dialog.FindControl<Button>("RemoveSavedButton")!;
+            Assert.That(remove.IsEnabled, Is.False, "nothing chosen yet");
+            Assert.That(dialog.SelectSaved("My folder"), Is.True);
+            Assert.That(remove.IsEnabled, Is.True);
+
+            remove.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            Assert.That(dialog.FindControl<TextBlock>("StatusText")!.Text, Is.EqualTo("Forgot the saved connection My folder."));
+            Assert.That(dialog.SavedChanged, Is.True);
+            Assert.That(Saved().All(), Is.Empty, "gone from the file too");
+            Assert.That(dialog.SelectSaved("My folder"), Is.False);
+        }
+
+        [AvaloniaTest]
         public void TheEntries_AreRetroIOsKinds_ThenTheDiskImage()
         {
             FileSourceConnections connections = new FileSourceConnections();
