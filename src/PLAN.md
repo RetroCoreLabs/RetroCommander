@@ -1,6 +1,6 @@
 # Plan
 
-**Next:** FTP and FTPS once RetroIO fixes B6.
+**Next:** the Mac keychain, which needs a Mac.
 
 ## Outstanding
 
@@ -14,12 +14,11 @@ The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. F
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
 The RetroIO session builds the RetroIO side and says when each part is pushed.
 
-- **File servers still to prove:** FTP and FTPS have explicit tests against vsftpd on the Linux
-  test machine (`FtpServerTests`); they fail on RetroIO's FTP listing (BUGS.md B6), queued in RetroIO. SFTP is proved against the Linux
-  test machine on the network, as user test1 (`SftpServerTests`, explicit; the password comes
-  from the environment). TNFS is tested against RetroIO's own server. Econet saves, deletes,
-  renames and makes folders in RetroIO (attributes not yet); untested here, and RetroIO has an
-  open bug where its listing mixes up folders and small files.
+- **Econet, still to prove:** it saves, deletes, renames and makes folders in RetroIO (attributes
+  not yet); untested here, and RetroIO has an open bug where its listing mixes up folders and small
+  files. (FTP, FTPS and SFTP are proved against the Linux test machine as test1, `FtpServerTests`
+  and `SftpServerTests`, explicit, the password from the environment; TNFS against RetroIO's own
+  server.)
 - **COSMOS, what is left:** works in the Open window, through the shared link settings and the
   per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
   (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,

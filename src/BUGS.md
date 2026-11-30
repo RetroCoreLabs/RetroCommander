@@ -30,17 +30,3 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
-
-
-## B6 - FTP and FTPS: a folder in a listing cannot be opened (RetroIO)
-
-**Test:** `tests/RetroCommander.Core.Tests/FtpServerTests.cs` (explicit; needs the Linux test
-machine and test1's password), both cases, `ftp` and `ftps`.
-
-**Seen:** 2026-11-30, against vsftpd 3.0.5. Logging in, making a folder and listing work. Opening the
-new folder from the listing leaves the panel at "/", and the test fails there.
-
-**Cause, read in the code:** RetroIO's `FtpFileSource.ToMetadata` fills in the name, size, folder
-flag and time of each entry, but not its path. The panel opens an entry by its path, which is
-empty. RetroIO's SFTP source fills the path in, and SFTP works. Reported to the RetroIO session
-the same day. Until RetroIO fixes it, FTP and FTPS stay unproved.
