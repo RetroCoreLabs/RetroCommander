@@ -171,7 +171,15 @@ public class EconetServerTests
             ["local_station"] = "101",
             ["local_port"] = ours.ToString(System.Globalization.CultureInfo.InvariantCulture),
         });
-        Assert.That(panel.Entries.Count, Is.GreaterThan(0), "logged in and listed from our own port");
+        // A user's home starts empty (RetroIO bd58fbb), so write a file and see it listed.
+        using (MemoryStream content = new MemoryStream(new byte[] { 0x4F, 0x4B }))
+        {
+            await panel.CreateFileAsync("OWNPORT", content);
+        }
+
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Contain("OWNPORT"), "logged in, wrote and listed from our own port");
+        await panel.DeleteAsync(Find(panel, "OWNPORT"));
     }
 
     private async Task<FileSourcePanel> OpenAsync(Dictionary<string, string>? more = null)
