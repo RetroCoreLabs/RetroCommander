@@ -149,7 +149,15 @@ public class SmartFileOperations : IFileOperationsManager
                 }
             }
 
-            // 5. Read source content
+            // 5. Onto a disk that keeps properties, RetroIO refuses a file whose side file asks for
+            // its text parity back but which already has a byte with bit 7 set. That is checked
+            // here, before anything is written, so a refused file never reaches the disk.
+            if (targetHolds && !sourceHolds && options.UseXatMetadataOnImport)
+            {
+                await CheckParityCanBePutBackAsync(source, targetPanel, cancellationToken);
+            }
+
+            // 6. Read source content
             long bytesTransferred = 0;
             string? landedPath = null;
             string? parityNote = null;
@@ -172,7 +180,7 @@ public class SmartFileOperations : IFileOperationsManager
                 // Create wrapper stream for progress reporting
                 var progressStream = new ProgressStream(sourceStream, sourceStream.CanSeek ? sourceStream.Length : source.Size, options.Progress, source.Name);
 
-                // 6. Create target file with mapped properties
+                // 7. Create target file with mapped properties
                 var targetEntry = await targetPanel.CreateFileAsync(
                     source.Name,
                     progressStream,
@@ -186,7 +194,7 @@ public class SmartFileOperations : IFileOperationsManager
                     $"CopyAsync diag: CreateFileAsync returned targetEntry.Name='{targetEntry.Name}' " +
                     $"targetEntry.FullPath='{targetEntry.FullPath}' targetEntry.Size={targetEntry.Size}");
 
-                // 7. Between a place that keeps file properties and one that does not, RetroIO's
+                // 8. Between a place that keeps file properties and one that does not, RetroIO's
                 // FileCopy carries them: off a disk they go into NAME.EXT.xat beside the copy, onto
                 // a disk they are read from that side file and set with the disk's own checks. It is
                 // given the path the file really landed under (a driver may rename or move it). A
@@ -534,6 +542,32 @@ public class SmartFileOperations : IFileOperationsManager
     /// A side file that is there but cannot be read fails the copy (RetroIO's FileSourceException):
     /// copying the file without the properties it says it has would lose them without a word.
     /// </remarks>
+    // RetroIO's check before a copy onto a disk (FileCopy.CheckParityCanBePutBackAsync), for the
+    // name the file will have in the target panel's folder. It throws RetroIO's FileSourceException.
+    private static async Task CheckParityCanBePutBackAsync(IFileSystemEntry source, IFileSystemPanel targetPanel, CancellationToken cancellationToken)
+    {
+        (IFileSource? from, string fromPath, bool ownFrom) = SourceOf(source);
+        IFileSource? to = targetPanel switch
+        {
+            DriverAdapterFileSystemPanel d => d.FileSource,
+            FileSourcePanel f => f.Source,
+            _ => null,
+        };
+        try
+        {
+            if (from != null && to != null)
+            {
+                string folder = targetPanel.CurrentPath.Replace('\\', '/').TrimEnd('/');
+                await FileCopy.CheckParityCanBePutBackAsync(from, fromPath, to, folder + "/" + source.Name, cancellationToken);
+            }
+        }
+        finally
+        {
+            if (ownFrom)
+                from?.Dispose();
+        }
+    }
+
     private static async Task<FileCopyResult?> CarryPropertiesAsync(
         IFileSystemEntry source, IFileSystemPanel targetPanel, IFileSystemEntry landed, FileCopyOptions copyOptions, CancellationToken cancellationToken)
     {

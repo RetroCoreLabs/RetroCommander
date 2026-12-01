@@ -140,6 +140,30 @@ namespace RetroCommander.Core.Tests
             Assert.That(all.ToArray(), Is.EqualTo(stored));
         }
 
+        // A host copy whose side file asks for parity back, but which now holds a byte with bit 7
+        // set, is refused before anything is written: the disk gets no half-done file.
+        [Test]
+        public async Task CopyBack_OfAFileWithABit7Byte_IsRefused_BeforeAnythingIsWritten()
+        {
+            IFileSystemEntry source = await PutOnDiskAsync("bad.symb", WithEvenParity("FINE\r\n"u8.ToArray()));
+            SmartFileOperations ops = new SmartFileOperations();
+            CopyResult outward = await ops.CopyAsync(source, _host!, new CopyOptions { Overwrite = true, StripTextParity = true });
+            Assert.That(outward.Success, Is.True, outward.ErrorMessage);
+            File.WriteAllBytes(Path.Combine(_host!.CurrentPath, "BAD.SYMB"), new byte[] { 0x46, 0xC9, 0x0D, 0x0A });
+
+            await _disk!.NavigateAsync("/");
+            await _disk.CreateDirectoryAsync("back");
+            await _disk.NavigateAsync("/BACK");
+            await _host.RefreshAsync();
+
+            CopyResult back = await ops.CopyAsync(Find(_host, "BAD.SYMB"), _disk, new CopyOptions { Overwrite = true });
+
+            Assert.That(back.Success, Is.False, "a bit-7 byte cannot take parity back");
+            await _disk.RefreshAsync();
+            for (int i = 0; i < _disk.Entries.Count; i++)
+                Assert.That(_disk.Entries[i].Name, Does.Not.StartWith("BAD"), "nothing reached the disk");
+        }
+
         private async Task<IFileSystemEntry> PutOnDiskAsync(string name, byte[] content)
         {
             using (MemoryStream src = new MemoryStream(content))
