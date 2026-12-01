@@ -24,12 +24,6 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   on a network adapter; its Ethernet over UDP
   and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
   been read on a machine. The CLI has no way yet to give the shared link settings.
-- **File transfer with ND machines lives here, not in RetroTerm (Ronny, 2026-12-01, relayed by the
-  RetroTerm session):** RetroTerm will reach ND machines only by telnet to an XMSG-to-telnet bridge.
-  Design study: `docs/XMSG-TERMINAL-AND-FILE-TRANSFER-DESIGN.md` in the RetroTerm repository,
-  sections 4 and 5. Already here: a COSMOS server opens in a panel through `*FA-SERVER`
-  (RetroIO's CosmosFileSource), proved on D100. Not here, despite the message saying so: Kermit and
-  IBM (IND$FILE) transfer; XMODEM/ZMODEM later, maybe. What more is wanted, and when, is Ronny's call.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
