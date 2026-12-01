@@ -419,11 +419,14 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
     }
 
     /// <summary>
-    /// Stops the background writer, waits up to five seconds for it to finish, and frees the queue.
+    /// Stops the background writer and frees the queue; the log file is no longer written to when
+    /// this returns.
     /// </summary>
     /// <remarks>
-    /// Entries still waiting in the queue are written first (for up to 5 seconds), so the file is
-    /// complete and no longer written to when this returns.
+    /// Entries still waiting in the queue are written first, for up to 5 seconds. After that the
+    /// writer is told to stop, and this waits until it has: it finishes the line it is writing and
+    /// drops the rest. Returning while it still ran left the file open to a reader (a test on the
+    /// slower GitHub runner, 2026-12-01).
     /// </remarks>
     public void Dispose()
     {
@@ -433,7 +436,11 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
         _disposed = true;
         _logQueue.CompleteAdding();
         if (_logWriter != null && !_logWriter.Wait(TimeSpan.FromSeconds(5)))
+        {
             _cts.Cancel();
+            _logWriter.Wait();
+        }
+
         _logQueue?.Dispose();
         _cts?.Dispose();
     }
