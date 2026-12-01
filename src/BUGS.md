@@ -30,16 +30,3 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
-
-## B7 - On GitHub the Econet test server once stopped answering in the middle of a save
-
-**Tests:** `tests/RetroCommander.Core.Tests/EconetServerTests.cs`,
-`AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel` and `OurOwnStationAndPort_AreUsed_WhenGiven`.
-
-**Seen:** 2026-12-01, GitHub build run 46655061571 (commit for the PLAN change after e16d5c8), with
-RetroIO main at 0e95da6. The first test failed with "Save /HELLO2: the server did not answer a data
-block sent 10 times"; the second then failed to log in ("did not properly respond"). The run just
-before it (e16d5c8) passed with the same RetroIO commit, and 15 runs of these tests alone plus 4 full
-core runs on this computer passed. Cause not known: the server logged nothing, because the test
-server's loggers were switched off. They now log in detail to the console, which the runner prints
-for a failed test; if it fails again, read the server's side and add it here.

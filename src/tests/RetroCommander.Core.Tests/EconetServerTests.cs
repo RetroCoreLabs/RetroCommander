@@ -78,8 +78,9 @@ public class EconetServerTests
         _port = FreeUdpPort();
         _host = Host.CreateDefaultBuilder()
             // The server logs in detail to the console, which the test runner shows only for a
-            // failed test: on GitHub the server once stopped answering mid-save (BUGS.md B7), and
-            // its own side of that was not seen.
+            // failed test. On GitHub (Windows) the server once stopped answering mid-save: a resend to
+            // a client socket already closed made Windows fail the server's next receive, fixed in
+            // RetroIO c0c6750.
             .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning).AddFilter("RetroIO", LogLevel.Debug))
             .ConfigureServices(services =>
             {
