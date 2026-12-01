@@ -17,6 +17,7 @@ using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
+using RetroIO.Identity;
 using RetroIO.Protocols.Tnfs.Server;
 using RetroIO.Protocols.Tnfs.Server.Handlers;
 using RetroIO.Protocols.Tnfs.Server.Transport;
@@ -37,20 +38,35 @@ public class FileSourceConnectionsTests
     private const int Port = 16720;
 
     private IHost _host = null!;
+    private const string User = "tester";
+    private const string Password = "tnfs-only-word";
     private string _root = null!;
+    private JsonRetroIDP _users = null!;
 
     [OneTimeSetUp]
     public async Task StartServer()
     {
         _root = Path.Combine(Path.GetTempPath(), "retrocommander-tnfs-" + Environment.ProcessId);
         Directory.CreateDirectory(Path.Combine(_root, "sub"));
+        Directory.CreateDirectory(_root + "-users");
         File.WriteAllText(Path.Combine(_root, "hello.txt"), "Hello TNFS");
+        // One user with a TNFS password of its own: since RetroIO 84721b3 an anonymous mount only
+        // reads, and a login by name is checked against the TNFS password only.
+        _users = new JsonRetroIDP(Path.Combine(_root + "-users", "users.json"), Path.Combine(_root + "-users", "groups.json"));
+        Guid id = Guid.NewGuid();
+        await _users.CreateUserAsync(new RetroUser { UserId = id, Username = User, DisplayName = User, IsActive = true, AllowTnfs = true });
+        await _users.SetTnfsPasswordAsync(id, Password);
         _host = Host.CreateDefaultBuilder()
             .ConfigureServices((context, services) =>
             {
                 services.AddSingleton<IFileSystemBackend, LocalFileSystemBackend>();
                 services.AddSingleton<SessionManager>(sp => new SessionManager(sp.GetRequiredService<ILogger<SessionManager>>(), TimeSpan.FromMinutes(10), maxSessionsPerIP: 50));
-                services.AddSingleton<SessionCommandHandler>(sp => new SessionCommandHandler(sp.GetRequiredService<SessionManager>(), sp.GetRequiredService<ILogger<SessionCommandHandler>>(), _root, sp.GetRequiredService<IFileSystemBackend>()));
+                services.AddSingleton<SessionCommandHandler>(sp =>
+                {
+                    SessionCommandHandler handler = new SessionCommandHandler(sp.GetRequiredService<SessionManager>(), sp.GetRequiredService<ILogger<SessionCommandHandler>>(), _root, sp.GetRequiredService<IFileSystemBackend>());
+                    TnfsServerExtensions.UseUserStore(handler, new RetroIDPAuthenticationProvider(_users));
+                    return handler;
+                });
                 services.AddSingleton<DirectoryCommandHandler>(sp => new DirectoryCommandHandler(sp.GetRequiredService<SessionManager>(), sp.GetRequiredService<ILogger<DirectoryCommandHandler>>(), sp.GetRequiredService<IFileSystemBackend>()));
                 services.AddSingleton<FileCommandHandler>(sp => new FileCommandHandler(sp.GetRequiredService<SessionManager>(), sp.GetRequiredService<ILogger<FileCommandHandler>>(), sp.GetRequiredService<IFileSystemBackend>()));
                 services.AddSingleton<ITransport>(sp => new TcpTransport(Port, sp.GetRequiredService<ILogger<TcpTransport>>()));
@@ -66,7 +82,9 @@ public class FileSourceConnectionsTests
     {
         await _host.StopAsync();
         _host.Dispose();
+        _users.Dispose();
         Directory.Delete(_root, recursive: true);
+        Directory.Delete(_root + "-users", recursive: true);
     }
 
     [Test]
@@ -148,7 +166,7 @@ public class FileSourceConnectionsTests
     public async Task ATnfsServer_WorksInAPanel_ListReadWriteRenameDelete()
     {
         IFileSourceKind tnfs = new FileSourceConnections().Find("tnfs")!;
-        Dictionary<string, string> values = new() { ["host"] = "127.0.0.1", ["port"] = Port.ToString() };
+        Dictionary<string, string> values = new() { ["host"] = "127.0.0.1", ["port"] = Port.ToString(), ["user"] = User, ["password"] = Password };
 
         using FileSourcePanel panel = await FileSourceConnections.OpenAsync(tnfs, values);
         Assert.That(panel.IsRemote, Is.True);
@@ -178,6 +196,20 @@ public class FileSourceConnectionsTests
         Assert.That(panel.CurrentPath, Is.EqualTo("/sub"));
         await panel.NavigateUpAsync();
         Assert.That(panel.CurrentPath, Is.EqualTo("/"));
+    }
+
+    // Without a name the server lets the panel in to read, never to change anything.
+    [Test]
+    public async Task AnAnonymousTnfsMount_Reads_ButAWriteIsRefused()
+    {
+        IFileSourceKind tnfs = new FileSourceConnections().Find("tnfs")!;
+        Dictionary<string, string> values = new() { ["host"] = "127.0.0.1", ["port"] = Port.ToString() };
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(tnfs, values);
+        Assert.That(Names(panel), Does.Contain("hello.txt"));
+        using MemoryStream content = new MemoryStream(Encoding.ASCII.GetBytes("not allowed"));
+        Assert.ThrowsAsync<FileSourceException>(() => panel.CreateFileAsync("anonymous.txt", content));
+        Assert.That(File.Exists(Path.Combine(_root, "anonymous.txt")), Is.False);
     }
 
     [Test]
