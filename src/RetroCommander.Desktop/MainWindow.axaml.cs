@@ -839,6 +839,37 @@ public partial class MainWindow : Window
     /// </summary>
     private static string FormatBatchStatus(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
     {
+        return FormatBatchStatusWithoutParity(verb, result, selection) + FormatParityNotes(result);
+    }
+
+    /// <summary>
+    /// The parity notes of a batch (see BatchOperationResult.ParityNotes) for the status bar: one
+    /// note shown as RetroIO wrote it, several as a count with the first one.
+    /// </summary>
+    internal static string FormatParityNotes(BatchOperationResult result)
+    {
+        if (result.ParityNotes.Count == 0)
+            return string.Empty;
+        if (result.ParityNotes.Count == 1)
+            return " - " + result.ParityNotes[0];
+        return $" - {result.ParityNotes.Count} files copied with parity unchanged, for example: {result.ParityNotes[0]}";
+    }
+
+    // True when at least one of the entries is on a file system that stores text with parity and
+    // the target keeps no file properties, so the copy can take the parity off.
+    private static bool AnyCanStripTextParity(IReadOnlyList<IFileSystemEntry> entries, IFileSystemPanel targetPanel)
+    {
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (!entries[i].IsDirectory && SmartFileOperations.CanStripTextParity(entries[i], targetPanel))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string FormatBatchStatusWithoutParity(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
+    {
         // A skipped ".xat" sidecar (see BatchOperationResult.SkippedNames) was consumed as metadata
         // for its paired file, not copied as its own item — note it rather than let it silently
         // vanish from the count, so "1 item" doesn't read as if the user's 2-item selection lost one.
@@ -944,6 +975,28 @@ public partial class MainWindow : Window
                 $"targetPanel.FileSystemType='{targetPanel.FileSystemType}' " +
                 $"selection.Count={toProcess.Count} sourcePanel.Entries.Count={sourcePanel.Entries.Count}");
 
+            // Out of a file system that stores text with parity (its RetroIO description names a
+            // text parity key) into a host folder: ask first, with the parity box in its last state.
+            bool stripParity = false;
+            if (AnyCanStripTextParity(toProcess, targetPanel))
+            {
+                var what = toProcess.Count == 1 ? toProcess[0].Name : $"{toProcess.Count} items";
+                var dialog = new CopyOutDialog(what, targetPanel.CurrentPath, UiSettings.Instance.StripTextParityOnCopyOut);
+                bool? choice = await dialog.ShowDialog<bool?>(this);
+                if (choice == null)
+                {
+                    SetStatus("Copy cancelled");
+                    return;
+                }
+
+                stripParity = choice.Value;
+                if (UiSettings.Instance.StripTextParityOnCopyOut != stripParity)
+                {
+                    UiSettings.Instance.StripTextParityOnCopyOut = stripParity;
+                    UiSettings.Instance.Save();
+                }
+            }
+
             SetStatus(toProcess.Count == 1 ? $"Copying {toProcess[0].Name}..." : $"Copying {toProcess.Count} items...");
 
             var options = new CopyOptions
@@ -951,7 +1004,8 @@ public partial class MainWindow : Window
                 Overwrite = true,
                 PreserveProperties = true,
                 PreserveNdfsMetadataOnExport = UiSettings.Instance.PreserveNdfsMetadataOnExport,
-                UseXatMetadataOnImport = UiSettings.Instance.UseXatMetadataOnImport
+                UseXatMetadataOnImport = UiSettings.Instance.UseXatMetadataOnImport,
+                StripTextParity = stripParity
             };
 
             var result = await _fileOps.CopyManyAsync(toProcess, targetPanel, options);

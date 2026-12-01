@@ -152,6 +152,7 @@ public class SmartFileOperations : IFileOperationsManager
             // 5. Read source content
             long bytesTransferred = 0;
             string? landedPath = null;
+            string? parityNote = null;
             using (var sourceStream = await OpenConvertedAsync(source, options.Convert, cancellationToken))
             {
                 _logger?.LogInfo(
@@ -190,11 +191,21 @@ public class SmartFileOperations : IFileOperationsManager
                 // a disk they are read from that side file and set with the disk's own checks. It is
                 // given the path the file really landed under (a driver may rename or move it). A
                 // copy between two disks carries them in targetProps above, as before.
+                // Taking the text parity off also goes through FileCopy: the side file it writes
+                // holds the parity key, which is what lets a copy back onto the disk put bit 7 back.
                 bool export = !targetHolds && sourceHolds && options.PreserveProperties && options.PreserveNdfsMetadataOnExport;
+                bool strip = !targetHolds && sourceHolds && options.StripTextParity;
                 bool import = targetHolds && !sourceHolds && options.UseXatMetadataOnImport;
-                if (export || import)
+                if (export || strip || import)
                 {
-                    await CarryPropertiesAsync(source, targetPanel, targetEntry, cancellationToken);
+                    FileCopyOptions copyOptions = new FileCopyOptions { StripTextParity = options.StripTextParity };
+                    FileCopyResult? carried = await CarryPropertiesAsync(source, targetPanel, targetEntry, copyOptions, cancellationToken);
+                    if (carried != null && carried.ParityNote.Length > 0)
+                    {
+                        parityNote = carried.ParityNote;
+                        _logger?.LogInfo(parityNote);
+                    }
+
                     if (targetPanel is NativeFileSystemPanel)
                     {
                         // The side file is new in the folder; list it.
@@ -207,6 +218,7 @@ public class SmartFileOperations : IFileOperationsManager
 
             var done = CopyResult.SuccessResult(preserved, lost);
             done.TargetPath = landedPath;
+            done.ParityNote = parityNote;
             return done;
         }
         catch (Exception ex)
@@ -272,6 +284,7 @@ public class SmartFileOperations : IFileOperationsManager
                     PreserveProperties = options.PreserveProperties,
                     PreserveNdfsMetadataOnExport = options.PreserveNdfsMetadataOnExport,
                     UseXatMetadataOnImport = options.UseXatMetadataOnImport,
+                    StripTextParity = options.StripTextParity,
                     Progress = options.Progress
                 },
                 cancellationToken);
@@ -402,6 +415,8 @@ public class SmartFileOperations : IFileOperationsManager
             else if (copyResult.Success)
             {
                 batchResult.SucceededCount++;
+                if (!string.IsNullOrEmpty(copyResult.ParityNote))
+                    batchResult.ParityNotes.Add(copyResult.ParityNote);
             }
             else
             {
@@ -511,15 +526,16 @@ public class SmartFileOperations : IFileOperationsManager
         }
     }
     /// <summary>
-    /// Carries a copied file's properties through RetroIO's one rule (<see cref="FileCopy.CarryPropertiesAsync"/>):
+    /// Carries a copied file's properties through RetroIO's one rule (<see cref="FileCopy.CarryPropertiesAsync(IFileSource, string, IFileSource, string, FileCopyOptions, CancellationToken)"/>),
+    /// with the copy's choices such as <see cref="FileCopyOptions.StripTextParity"/>:
     /// from the file or its side file, onto the copy or into a side file beside it.
     /// </summary>
     /// <remarks>
     /// A side file that is there but cannot be read fails the copy (RetroIO's FileSourceException):
     /// copying the file without the properties it says it has would lose them without a word.
     /// </remarks>
-    private static async Task CarryPropertiesAsync(
-        IFileSystemEntry source, IFileSystemPanel targetPanel, IFileSystemEntry landed, CancellationToken cancellationToken)
+    private static async Task<FileCopyResult?> CarryPropertiesAsync(
+        IFileSystemEntry source, IFileSystemPanel targetPanel, IFileSystemEntry landed, FileCopyOptions copyOptions, CancellationToken cancellationToken)
     {
         (IFileSource? from, string fromPath, bool ownFrom) = SourceOf(source);
         (IFileSource? to, string toPath, bool ownTo) = TargetOf(targetPanel, landed);
@@ -527,8 +543,10 @@ public class SmartFileOperations : IFileOperationsManager
         {
             if (from != null && to != null)
             {
-                await FileCopy.CarryPropertiesAsync(from, fromPath, to, toPath, cancellationToken);
+                return await FileCopy.CarryPropertiesAsync(from, fromPath, to, toPath, copyOptions, cancellationToken);
             }
+
+            return null;
         }
         finally
         {
@@ -536,6 +554,38 @@ public class SmartFileOperations : IFileOperationsManager
                 from?.Dispose();
             if (ownTo)
                 to?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Whether copying <paramref name="source"/> into <paramref name="targetPanel"/> can take the
+    /// text parity off (<see cref="CopyOptions.StripTextParity"/>): the source's file system says it
+    /// stores text with parity (RetroIO's <see cref="FileSystemCapabilities.TextParityKey"/> is set)
+    /// and the target keeps no file properties, so a side file can carry the key.
+    /// </summary>
+    /// <param name="source">
+    /// The file to be copied.
+    /// </param>
+    /// <param name="targetPanel">
+    /// The panel the copy goes into.
+    /// </param>
+    /// <returns>
+    /// True when the option applies to this copy.
+    /// </returns>
+    public static bool CanStripTextParity(IFileSystemEntry source, IFileSystemPanel targetPanel)
+    {
+        if (Holds(TargetSourceOf(targetPanel)))
+            return false;
+
+        (IFileSource? from, _, bool own) = SourceOf(source);
+        try
+        {
+            return from != null && from.Describe().Properties.TextParityKey.Length > 0;
+        }
+        finally
+        {
+            if (own)
+                from?.Dispose();
         }
     }
 

@@ -62,6 +62,23 @@ public class CopyOptions
     public bool UseXatMetadataOnImport { get; set; } = true;
 
     /// <summary>
+    /// When true, copying a file out of a file system that stores text with even parity in bit 7
+    /// (one that declares RetroIO's <c>FileSystemCapabilities.TextParityKey</c>, an NDFS disk image)
+    /// into a place that keeps no file properties (a host folder) takes bit 7 off a text file, so
+    /// normal PC tools can read it. Passed to RetroIO as <c>FileCopyOptions.StripTextParity</c>.
+    /// Off by default.
+    /// </summary>
+    /// <remarks>
+    /// Only a file where every byte has even parity is changed; the ".xat" side file then holds the
+    /// parity key, and a later copy back onto the disk puts bit 7 back (RetroIO acts on the key; no
+    /// option is needed for that direction). A mixed file is copied as it is and
+    /// <see cref="CopyResult.ParityNote"/> says so. The side file is written whenever parity is
+    /// taken off, even with <see cref="PreserveNdfsMetadataOnExport"/> off, because without the key
+    /// the copy back could not put the parity back.
+    /// </remarks>
+    public bool StripTextParity { get; set; } = false;
+
+    /// <summary>
     /// Receives progress reports while the file content is copied, or null for no reports.
     /// </summary>
     public IProgress<TransferProgress>? Progress { get; set; }
@@ -92,6 +109,11 @@ public class MoveOptions
     /// See <see cref="CopyOptions.UseXatMetadataOnImport"/>.
     /// </summary>
     public bool UseXatMetadataOnImport { get; set; } = true;
+
+    /// <summary>
+    /// Passed on to the copy step of the move; see <see cref="CopyOptions.StripTextParity"/>. Off by default.
+    /// </summary>
+    public bool StripTextParity { get; set; } = false;
 
     /// <summary>
     /// Passed on to the copy step of the move; see <see cref="CopyOptions.Progress"/>.
@@ -168,6 +190,13 @@ public class CopyResult
     /// or the folder); null when the copy did not happen.
     /// </summary>
     public string? TargetPath { get; set; }
+
+    /// <summary>
+    /// Gets or sets what RetroIO had to say about the parity of this copy (<c>FileCopyResult.ParityNote</c>),
+    /// for example that the file was copied unchanged because not every byte has even parity; null
+    /// when there is nothing to say.
+    /// </summary>
+    public string? ParityNote { get; set; }
 
     /// <summary>
     /// Creates a result for a finished copy.
@@ -346,6 +375,12 @@ public class BatchOperationResult
     /// with, so counting them would make "copied X of Y" status text misleading.
     /// </summary>
     public List<string> SkippedNames { get; } = new();
+
+    /// <summary>
+    /// Parity notes from the copies that had one (see <see cref="CopyResult.ParityNote"/>), one
+    /// line per file, for example a file copied unchanged because it is not all even-parity text.
+    /// </summary>
+    public List<string> ParityNotes { get; } = new();
 
     /// <summary>
     /// <see cref="SucceededCount"/> plus the number of <see cref="FailedNames"/>. Skipped

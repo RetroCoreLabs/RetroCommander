@@ -77,6 +77,13 @@ namespace RetroCommander.Desktop.Themes
         public bool UseXatMetadataOnImport { get; set; } = true;
 
         /// <summary>
+        /// The last state of "Strip parity from text files (readable on the PC)" in the copy window
+        /// shown when copying out of a file system that stores text with parity (an NDFS disk image)
+        /// into a host folder. Off by default: a copy is byte for byte unless the user asks.
+        /// </summary>
+        public bool StripTextParityOnCopyOut { get; set; } = false;
+
+        /// <summary>
         /// The character ROM file the Directory listing window draws names with, chosen once in that
         /// window; null until one is chosen. RetroCommander ships no ROM.
         /// </summary>
