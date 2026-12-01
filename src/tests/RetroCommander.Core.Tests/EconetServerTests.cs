@@ -76,9 +76,11 @@ public class EconetServerTests
             _root, "RetroFS", FileServerCommandHandler.DefaultVersionString);
 
         _port = FreeUdpPort();
-        UdpAunTransport transport = new UdpAunTransport(_port, new AunAddressMapper(network: 1), NullLogger<UdpAunTransport>.Instance);
         _host = Host.CreateDefaultBuilder()
-            .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning))
+            // The server logs in detail to the console, which the test runner shows only for a
+            // failed test: on GitHub the server once stopped answering mid-save (BUGS.md B7), and
+            // its own side of that was not seen.
+            .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Warning).AddFilter("RetroIO", LogLevel.Debug))
             .ConfigureServices(services =>
             {
                 services.AddSingleton<IFileSystemBackend>(files);
@@ -86,16 +88,17 @@ public class EconetServerTests
                 services.AddSingleton(sessions);
                 services.AddSingleton<FileServerCommandHandler>();
                 services.AddSingleton<BulkTransferHandler>();
-                services.AddSingleton<ITransport>(transport);
+                services.AddSingleton<ITransport>(sp => new UdpAunTransport(_port, new AunAddressMapper(network: 1), sp.GetRequiredService<ILogger<UdpAunTransport>>()));
                 services.AddHostedService(sp => new EconetFileServerService(
-                    new ITransport[] { transport },
+                    new ITransport[] { sp.GetRequiredService<ITransport>() },
                     sp.GetRequiredService<FileServerCommandHandler>(),
                     sp.GetRequiredService<BulkTransferHandler>(),
                     sp.GetRequiredService<FileServerSessionManager>(),
-                    NullLogger<EconetFileServerService>.Instance));
+                    sp.GetRequiredService<ILogger<EconetFileServerService>>()));
             })
             .Build();
         await _host.StartAsync();
+        UdpAunTransport transport = (UdpAunTransport)ServiceProviderServiceExtensions.GetRequiredService<ITransport>(_host.Services);
         await transport.Listening.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
