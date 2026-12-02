@@ -58,7 +58,7 @@ public partial class NdfsInfoDialog : Window
         DiskTypeText.Text = metadata.DiskType;
 
         // Capacity
-        if (metadata.HasExtendedInfo)
+        if (metadata.HasCapacity)
         {
             TotalCapacityText.Text = $"{metadata.TotalCapacityMB:F2} MB ({metadata.TotalCapacityPages:N0} pages)";
             UsedSpaceText.Text = $"{metadata.UsedSpaceMB:F2} MB ({metadata.UsedSpacePages:N0} pages)";
@@ -67,7 +67,7 @@ public partial class NdfsInfoDialog : Window
         }
         else
         {
-            TotalCapacityText.Text = "Unknown (No Extended Info)";
+            TotalCapacityText.Text = "Unknown";
             UsedSpaceText.Text = "Unknown";
             FreeSpaceText.Text = $"{metadata.FreeSpaceMB:F2} MB ({metadata.FreeSpacePages:N0} pages)";
             UsedPercentText.Text = "Unknown";
@@ -95,7 +95,7 @@ public partial class NdfsInfoDialog : Window
         UserFileBlockText.Text = metadata.UserFileBlock?.ToString() ?? "N/A";
         BitFileBlockText.Text = metadata.BitFileBlock?.ToString() ?? "N/A";
         ChecksumText.Text = metadata.ChecksumStatus;
-        ExtInfoText.Text = metadata.HasExtendedInfo ? "Valid ✓" : "Not Available";
+        ExtInfoText.Text = metadata.HasExtendedInfo ? "Valid ✓" : "Not written";
 
         // Warnings
         if (metadata.Warnings.Count > 0)

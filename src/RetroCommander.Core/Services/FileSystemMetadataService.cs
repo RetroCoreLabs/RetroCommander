@@ -330,6 +330,7 @@ namespace RetroCommander.Core.Services
                     metadata.UsedSpacePages = mb.ExtPagesAvailable - mb.UnreservedPages;
                     metadata.UsedSpaceMB = metadata.UsedSpacePages * 2048.0 / (1024 * 1024);
                     metadata.UsedPercent = (metadata.UsedSpacePages / (double)mb.ExtPagesAvailable) * 100;
+                    metadata.HasCapacity = true;
                 }
                 else
                 {
@@ -363,6 +364,25 @@ namespace RetroCommander.Core.Services
                     metadata.BitFileSizePages = bitFile.BitBlocks;
                     metadata.AllocCeilingPages = bitFile.AllocCeiling;
                     metadata.BitmapData = bitFile.GetBitmapData();
+
+                    // The bit file is the live free/used map, so used and free come from it. The
+                    // unreserved pages in the master block are pages not set aside for any user,
+                    // not free pages (on a floppy it read 1 while most of the disk was free).
+                    // Without Extended Info (never written on a floppy) the bit file's page count
+                    // is the size.
+                    if (!mb.ExtValid)
+                        metadata.TotalCapacityPages = bitFile.TotalPages;
+                    metadata.UsedSpacePages = metadata.BitmapUsedPages;
+                    metadata.FreeSpacePages = metadata.BitmapFreePages;
+                    metadata.HasCapacity = metadata.TotalCapacityPages > 0;
+                }
+
+                if (metadata.HasCapacity)
+                {
+                    metadata.TotalCapacityMB = metadata.TotalCapacityPages * 2048.0 / (1024 * 1024);
+                    metadata.UsedSpaceMB = metadata.UsedSpacePages * 2048.0 / (1024 * 1024);
+                    metadata.FreeSpaceMB = metadata.FreeSpacePages * 2048.0 / (1024 * 1024);
+                    metadata.UsedPercent = (metadata.UsedSpacePages / (double)metadata.TotalCapacityPages) * 100;
                 }
 
                 // Users
@@ -397,11 +417,12 @@ namespace RetroCommander.Core.Services
                     metadata.Warnings.Add("❌ Invalid checksum - disk may be corrupted");
                 if (mb.HasFlomon)
                     metadata.Warnings.Add("⚠️ Floppy disk (FLOMON format) - limited features");
-                if (!mb.ExtValid)
-                    metadata.Warnings.Add("⚠️ Extended Info not available - capacity may be inaccurate");
-                if (!metadata.IsBootable)
-                    metadata.Warnings.Add("⚠️ Disk is not bootable");
-                if (mb.ExtReserved1 != 0 || mb.ExtReserved2 != 0 || mb.ExtReserved3 != 0)
+                // An area that was never written (a floppy) is normal, and so is a data disk with no
+                // boot program: neither is a warning. Fill bytes there are not reserved fields.
+                if (!mb.ExtValid && !metadata.HasCapacity)
+                    metadata.Warnings.Add("⚠️ Neither Extended Info nor the bit file gives the size");
+                if (mb.ChecksumState != ChecksumValidationState.NotUsed
+                    && (mb.ExtReserved1 != 0 || mb.ExtReserved2 != 0 || mb.ExtReserved3 != 0))
                     metadata.Warnings.Add("⚠️ Reserved fields non-zero (unusual)");
 
                 return metadata;
@@ -461,6 +482,7 @@ namespace RetroCommander.Core.Services
             {
                 ChecksumValidationState.CrcValid => "Valid ✓",
                 ChecksumValidationState.CrcInvalid => "Invalid ❌",
+                ChecksumValidationState.NotUsed => "Not used (never written)",
                 _ => "Unknown"
             };
         }
@@ -469,6 +491,9 @@ namespace RetroCommander.Core.Services
         {
             if (mb.HasFlomon)
                 return "Floppy Disk (FLOMON)";
+
+            if (mb.ChecksumState == ChecksumValidationState.NotUsed)
+                return "Floppy or other disk with no Extended Info written";
 
             if (!mb.ExtValid)
                 return "Unknown (No Extended Info)";

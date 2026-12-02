@@ -56,25 +56,26 @@ namespace RetroCommander.Core.Metadata
         // Capacity
         /// <summary>
         /// <see cref="TotalCapacityPages"/> in MB, counted at 2048 bytes per page. Only set when
-        /// <see cref="HasExtendedInfo"/> is true.
+        /// <see cref="HasCapacity"/> is true.
         /// </summary>
         public double TotalCapacityMB { get; set; }
 
         /// <summary>
-        /// Pages available on the volume, from the master block's extended info. Only set when
-        /// <see cref="HasExtendedInfo"/> is true.
+        /// Pages on the volume: from the master block's extended info, or from the bit file when
+        /// extended info was never written. Only set when <see cref="HasCapacity"/> is true.
         /// </summary>
         public uint TotalCapacityPages { get; set; }
 
         /// <summary>
         /// <see cref="UsedSpacePages"/> in MB, counted at 2048 bytes per page. Only set when
-        /// <see cref="HasExtendedInfo"/> is true.
+        /// <see cref="HasCapacity"/> is true.
         /// </summary>
         public double UsedSpaceMB { get; set; }
 
         /// <summary>
-        /// <see cref="TotalCapacityPages"/> minus <see cref="FreeSpacePages"/>. Only set when
-        /// <see cref="HasExtendedInfo"/> is true.
+        /// Used pages, from the bit file (with extended info and no bit file: total minus
+        /// unreserved). Only set when
+        /// <see cref="HasCapacity"/> is true.
         /// </summary>
         public uint UsedSpacePages { get; set; }
 
@@ -84,15 +85,23 @@ namespace RetroCommander.Core.Metadata
         public double FreeSpaceMB { get; set; }
 
         /// <summary>
-        /// Unreserved pages, from the master block.
+        /// Free pages, from the bit file; the master block's unreserved pages when the bit file
+        /// cannot be read.
         /// </summary>
         public uint FreeSpacePages { get; set; }
 
         /// <summary>
         /// <see cref="UsedSpacePages"/> as a percentage of <see cref="TotalCapacityPages"/>, from
-        /// 0 to 100. Only set when <see cref="HasExtendedInfo"/> is true.
+        /// 0 to 100. Only set when <see cref="HasCapacity"/> is true.
         /// </summary>
         public double UsedPercent { get; set; }
+
+        /// <summary>
+        /// True when the total, used and free pages are known: from Extended Info, or from the
+        /// bit file when Extended Info was never written (a floppy). Used and free always come
+        /// from the bit file when it can be read.
+        /// </summary>
+        public bool HasCapacity { get; set; }
 
         /// <summary>
         /// True when the master block's extended info is valid. Without it the total and used
@@ -264,7 +273,7 @@ namespace RetroCommander.Core.Metadata
             });
 
             // Capacity section
-            if (HasExtendedInfo)
+            if (HasCapacity)
             {
                 properties.Add(new MetadataProperty
                 {
