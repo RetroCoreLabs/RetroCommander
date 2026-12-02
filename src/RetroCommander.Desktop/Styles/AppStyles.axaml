@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:rf="using:RetroFrame.Avalonia.Controls"
         xmlns:fluentIcons="using:FluentIcons.Avalonia">
 
   <!--
@@ -274,7 +275,7 @@
   </Style>
 
   <!-- Places in the side panel. Open: icon, name and type. Narrow strip (Border.side-panel.narrow, set by the frame):
-       only a two-letter badge per place, with the full name as tooltip (UI style guide section 3). -->
+       only the place's icon, with the full name as tooltip, and the sections' lines (UI style guide section 3). -->
   <Style Selector="Button.sidebar-item">
     <Setter Property="MinWidth" Value="0"/>
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -283,20 +284,29 @@
   <Style Selector="StackPanel.place-list">
     <Setter Property="Margin" Value="16,4,0,0"/>
   </Style>
-  <Style Selector="TextBlock.place-badge">
-    <Setter Property="IsVisible" Value="False"/>
-    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
-    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
-    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
+  <Style Selector="TextBlock.place-name">
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.place-type">
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Margin" Value="6,0,0,0"/>
+  </Style>
+  <Style Selector="rf|ItemTile.place-tile">
+    <Setter Property="Margin" Value="0,0,8,0"/>
   </Style>
   <Style Selector="Border.side-panel.narrow StackPanel.place-list">
     <Setter Property="Margin" Value="0"/>
   </Style>
-  <Style Selector="Border.side-panel.narrow TextBlock.place-badge">
-    <Setter Property="IsVisible" Value="True"/>
+  <Style Selector="Border.side-panel.narrow rf|ItemTile.place-tile">
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="Grid.ColumnSpan" Value="2"/>
   </Style>
-  <Style Selector="Border.side-panel.narrow TextBlock.place-icon">
+  <Style Selector="Border.side-panel.narrow Border.sidebar-section-header">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <!-- A section without icons to show would only be a second line under the one above. -->
+  <Style Selector="Border.side-panel.narrow Border.sidebar-section.empty, Border.side-panel.narrow Border.sidebar-section.folded">
     <Setter Property="IsVisible" Value="False"/>
   </Style>
   <Style Selector="Border.side-panel.narrow TextBlock.place-name">

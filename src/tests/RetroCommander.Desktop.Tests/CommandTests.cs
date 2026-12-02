@@ -16,6 +16,8 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NUnit.Framework;
+using RetroFrame.Avalonia.Controls;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop.Tests
 {
@@ -235,32 +237,108 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(text.Split("Sidebar item selected").Length - 1, Is.EqualTo(1));
         }
 
-        // View > Side panel > Narrow strip: each place shows its badge instead of its icon and name.
+        // View > Side panel > Narrow strip: each place shows its icon and not its name; a section shows no caption, and
+        // an empty one nothing.
         [AvaloniaTest]
-        public void NarrowStrip_ShowsBadges()
+        public void NarrowStrip_ShowsIcons()
         {
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
             host.Window.Show();
             host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
-            Assert.That(Shown(host, "place-name"), Is.GreaterThan(0));
-            Assert.That(Shown(host, "place-badge"), Is.EqualTo(0), "open: no badges");
+            int tiles = Shown(host, "place-tile");
+            Assert.That(tiles, Is.GreaterThan(0));
+            Assert.That(Shown(host, "place-name"), Is.EqualTo(tiles), "open: an icon and a name each");
+            Assert.That(Shown(host, "sidebar-section"), Is.EqualTo(6));
 
             Assert.That(host.Window.RunCommand("ui.sidepanel.set", "narrow"), Is.True);
             Dispatcher.UIThread.RunJobs();
             Assert.That(Shown(host, "place-name"), Is.EqualTo(0), "strip: no names");
-            Assert.That(Shown(host, "place-icon"), Is.EqualTo(0), "strip: no icons");
-            Assert.That(Shown(host, "place-badge"), Is.GreaterThan(0), "strip: badges");
-            Assert.That(host.Window.NavigationSidebar.ViewModel.MountsSection.Items[0].Badge, Is.EqualTo("GA"));
+            Assert.That(Shown(host, "place-tile"), Is.EqualTo(tiles), "strip: icons");
+            Assert.That(Shown(host, "sidebar-section-header"), Is.EqualTo(0), "strip: no captions");
+            ViewModels.NavigationSidebarViewModel places = host.Window.NavigationSidebar.ViewModel;
+            ViewModels.SidebarSectionViewModel[] all = { places.ThisPcSection, places.UserFoldersSection, places.FavoritesSection, places.RecentsSection, places.MountsSection, places.ServersSection };
+            int filled = 0;
+            for (int i = 0; i < all.Length; i++)
+                filled += all[i].Items.Count > 0 && all[i].IsExpanded ? 1 : 0;
+            Assert.That(filled, Is.LessThan(6));
+            Assert.That(Shown(host, "sidebar-section"), Is.EqualTo(filled), "strip: only sections with icons");
         }
 
-        // How many text blocks of a class are visible in the side panel.
+        // Each place has the kind of thing it is; a favorite and a recent place that of what they point at.
+        [Test]
+        public void Places_HaveTheirKind()
+        {
+            string root = System.IO.Path.GetPathRoot(System.IO.Path.GetTempPath())!;
+            System.DateTime now = System.DateTime.Now;
+            Assert.That(ViewModels.SidebarItemViewModel.CreateDrive("C", root).Kind, Is.EqualTo(ItemKind.Drive));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateUserFolder("Home", root + "home").Kind, Is.EqualTo(ItemKind.UserFolder));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateMount("a", "urn", "NDFS").Kind, Is.EqualTo(ItemKind.Mount));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateServer("a", "SFTP").Kind, Is.EqualTo(ItemKind.Server));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateRecent(root, "Windows", now).Kind, Is.EqualTo(ItemKind.Drive));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateRecent(root + "x", "Windows", now).Kind, Is.EqualTo(ItemKind.UserFolder));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateRecent("urn", "NDFS", now).Kind, Is.EqualTo(ItemKind.Mount));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateFavorite("a", root, "", ViewModels.SidebarItemType.Drive).Kind, Is.EqualTo(ItemKind.Drive));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateFavorite("a", "urn", "NDFS", ViewModels.SidebarItemType.Mount).Kind, Is.EqualTo(ItemKind.Mount));
+        }
+
+        // The title row shows what the active pane works on, not the program's name.
+        [AvaloniaTest]
+        public void TitleRow_ShowsWhatIsWorkedOn()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            TextBlock name = host.Window.FindControl<TextBlock>("SubjectName")!;
+            ItemTile tile = host.Window.FindControl<ItemTile>("SubjectTile")!;
+            Assert.That(name.Text, Does.Contain("Game Disk 1"), "right after the mount");
+            Assert.That(tile.Kind, Is.EqualTo(ItemKind.Mount));
+            Assert.That(host.Window.RunCommand("ui.pane.activate", "right"), Is.True);
+            Assert.That(name.Text, Is.EqualTo(System.IO.Path.GetFileName(host.Folder)));
+            Assert.That(tile.Kind, Is.EqualTo(ItemKind.UserFolder));
+            Assert.That(name.IsEffectivelyVisible, Is.True);
+        }
+
+        // "Coloured icons" off takes the tile's colour away at once, and the box in the settings follows.
+        [AvaloniaTest]
+        public void ColouredIcons_Off_TakesTheColourAway()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            Assert.That(host.Window.RunCommand("ui.settings.open"), Is.True);
+            Dispatcher.UIThread.RunJobs();
+            ColouredIconsCheckBox? box = null;
+            using (System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.GetVisualDescendants().GetEnumerator())
+            {
+                while (e.MoveNext())
+                    box = e.Current as ColouredIconsCheckBox ?? box;
+            }
+
+            Assert.That(box, Is.Not.Null);
+            Border tile = (Border)host.Window.FindControl<ItemTile>("SubjectTile")!.Children[0];
+            Assert.That(tile.Background, Is.Not.Null);
+            try
+            {
+                Assert.That(host.Window.RunCommand("ui.icons.coloured", "off"), Is.True);
+                Assert.That(tile.Background, Is.Null);
+                Assert.That(box!.IsChecked, Is.False);
+                box.IsChecked = true;
+                Assert.That(tile.Background, Is.Not.Null);
+            }
+            finally
+            {
+                RetroFrame.Avalonia.Themes.ThemeManager.Instance.SetColouredIcons(true, persist: false);
+            }
+        }
+
+        // How many controls of a class are visible in the side panel.
         private static int Shown(MainWindowTestHost host, string cls)
         {
             int n = 0;
             using System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.NavigationSidebar.GetVisualDescendants().GetEnumerator();
             while (e.MoveNext())
             {
-                if (e.Current is TextBlock t && t.Classes.Contains(cls) && t.IsEffectivelyVisible)
+                if (e.Current is Control t && t.Classes.Contains(cls) && t.IsEffectivelyVisible)
                     n++;
             }
 

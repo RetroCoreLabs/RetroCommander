@@ -17,6 +17,14 @@
          side-panel button and the menu, side panel (open, narrow strip, hidden: button or Ctrl+B), error strip,
          the two panes, the F-key row and the bottom row. -->
     <frame:AppFrame Name="Frame" AppName="RetroCommander" WorkMargin="12" StatusText="Ready">
+        <!-- What is being worked on: the active pane's drive, folder, disk image or server. The app's name is in the
+             window's own title (UI style guide section 12). -->
+        <frame:AppFrame.TitleSubject>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                <frame:ItemTile Name="SubjectTile"/>
+                <TextBlock Name="SubjectName" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
+        </frame:AppFrame.TitleSubject>
         <frame:AppFrame.TitleMenu>
                 <!-- Every item names its command in Tag (MainWindow.Commands.cs); keys and F-key buttons run the same one. -->
                 <Menu Name="AppMenu">

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:frame="using:RetroFrame.Avalonia.Controls"
              x:Class="RetroCommander.Desktop.SettingsPage">
 
     <!-- The settings as a tab (UI style guide section 4): the sections on the left, the chosen one on the right, and
@@ -40,6 +41,8 @@
                             <ListBox Grid.Row="1" Grid.Column="0" Name="LightThemes" SelectionChanged="OnThemeSelectionChanged"/>
                             <ListBox Grid.Row="1" Grid.Column="1" Name="DarkThemes" SelectionChanged="OnThemeSelectionChanged"/>
                         </Grid>
+
+                        <frame:ColouredIconsCheckBox Name="ColouredIcons"/>
 
                         <TextBlock Text="The theme changes immediately and is remembered next time you launch the app."
                                    Classes="fluent-text-secondary"

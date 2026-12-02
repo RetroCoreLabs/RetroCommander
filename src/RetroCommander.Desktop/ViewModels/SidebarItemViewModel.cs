@@ -10,6 +10,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using RetroFrame.Avalonia.Controls;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop.ViewModels
 {
@@ -36,18 +38,21 @@ namespace RetroCommander.Desktop.ViewModels
         public string Name
         {
             get => _name;
-            set
-            {
-                if (SetProperty(ref _name, value))
-                    OnPropertyChanged(nameof(Badge));
-            }
+            set => SetProperty(ref _name, value);
         }
 
         /// <summary>
-        /// Gets the short badge shown for the item while the side panel is a narrow strip: the drive letter with its
-        /// colon for a drive, otherwise the first two letters of the name in capitals.
+        /// Gets the kind of thing the item is, which gives its colour and icon. A favorite and a recent place have the
+        /// kind of what they point at.
         /// </summary>
-        public string Badge => _name.Length > 2 ? _name.Substring(0, 2).ToUpperInvariant() : _name.ToUpperInvariant();
+        public ItemKind Kind => (_itemType == SidebarItemType.Favorite ? _originType : _itemType) switch
+        {
+            SidebarItemType.Drive => ItemKind.Drive,
+            SidebarItemType.UserFolder => ItemKind.UserFolder,
+            SidebarItemType.Mount => ItemKind.Mount,
+            SidebarItemType.Server => ItemKind.Server,
+            _ => KindOfPlace(_path, _filesystemType),
+        };
 
         /// <summary>
         /// Gets or sets the path the item points at: a drive root, a folder path, or a mount URN.
@@ -55,7 +60,11 @@ namespace RetroCommander.Desktop.ViewModels
         public string Path
         {
             get => _path;
-            set => SetProperty(ref _path, value);
+            set
+            {
+                if (SetProperty(ref _path, value))
+                    OnPropertyChanged(nameof(Kind));
+            }
         }
 
         /// <summary>
@@ -91,7 +100,11 @@ namespace RetroCommander.Desktop.ViewModels
         public SidebarItemType ItemType
         {
             get => _itemType;
-            set => SetProperty(ref _itemType, value);
+            set
+            {
+                if (SetProperty(ref _itemType, value))
+                    OnPropertyChanged(nameof(Kind));
+            }
         }
 
         /// <summary>
@@ -101,7 +114,11 @@ namespace RetroCommander.Desktop.ViewModels
         public string FilesystemType
         {
             get => _filesystemType;
-            set => SetProperty(ref _filesystemType, value);
+            set
+            {
+                if (SetProperty(ref _filesystemType, value))
+                    OnPropertyChanged(nameof(Kind));
+            }
         }
 
         /// <summary>
@@ -141,7 +158,11 @@ namespace RetroCommander.Desktop.ViewModels
         public SidebarItemType OriginType
         {
             get => _originType;
-            set => SetProperty(ref _originType, value);
+            set
+            {
+                if (SetProperty(ref _originType, value))
+                    OnPropertyChanged(nameof(Kind));
+            }
         }
 
         /// <summary>
@@ -212,7 +233,6 @@ namespace RetroCommander.Desktop.ViewModels
             {
                 Name = $"{driveLetter}:",
                 Path = path,
-                Icon = "💾",
                 ItemType = SidebarItemType.Drive,
                 Tooltip = $"Local drive {driveLetter}:"
             };
@@ -234,16 +254,12 @@ namespace RetroCommander.Desktop.ViewModels
         /// </returns>
         public static SidebarItemViewModel CreateUserFolder(string name, string path)
         {
-            var icon = name.ToLower() switch
+            // The other folders have the kind's own folder icon.
+            string icon = name.ToLower() switch
             {
-                "home" => "🏠",
-                "desktop" => "🖥️",
-                "documents" => "📄",
-                "downloads" => "⬇️",
-                "pictures" => "🖼️",
-                "music" => "🎵",
-                "videos" => "🎬",
-                _ => "📁"
+                "desktop" => LineIcons.Monitor,
+                "documents" => LineIcons.Page,
+                _ => string.Empty
             };
 
             return new SidebarItemViewModel
@@ -274,7 +290,6 @@ namespace RetroCommander.Desktop.ViewModels
             {
                 Name = name,
                 Path = name,
-                Icon = "🌐",
                 ItemType = SidebarItemType.Server,
                 FilesystemType = kindName,
                 Tooltip = "Saved connection (" + kindName + "): " + name
@@ -299,23 +314,10 @@ namespace RetroCommander.Desktop.ViewModels
         /// </returns>
         public static SidebarItemViewModel CreateMount(string name, string path, string filesystemType)
         {
-            var icon = filesystemType.ToUpper() switch
-            {
-                "D64" => "💿",
-                "D71" => "💿",
-                "D81" => "💿",
-                "NDFS" => "🔷",
-                "FAT" => "💾",
-                "UFS" => "🐧",
-                "BSD" => "🐧",
-                _ => "📀"
-            };
-
             return new SidebarItemViewModel
             {
                 Name = $"{name} [{filesystemType}]",
                 Path = path,
-                Icon = icon,
                 ItemType = SidebarItemType.Mount,
                 FilesystemType = filesystemType,
                 Tooltip = $"Mounted {filesystemType} filesystem: {path}"
@@ -341,23 +343,10 @@ namespace RetroCommander.Desktop.ViewModels
         public static SidebarItemViewModel CreateRecent(string path, string filesystemType, DateTime lastAccessed)
         {
             var fileName = System.IO.Path.GetFileName(path);
-            var icon = filesystemType.ToUpper() switch
-            {
-                "D64" => "💿",
-                "D71" => "💿",
-                "D81" => "💿",
-                "NDFS" => "🔷",
-                "FAT" => "💾",
-                "UFS" => "🐧",
-                "BSD" => "🐧",
-                _ => "📁"
-            };
-
             return new SidebarItemViewModel
             {
                 Name = fileName,
                 Path = path,
-                Icon = icon,
                 ItemType = SidebarItemType.Recent,
                 FilesystemType = filesystemType,
                 LastAccessed = lastAccessed,
@@ -371,32 +360,35 @@ namespace RetroCommander.Desktop.ViewModels
         /// </summary>
         public static SidebarItemViewModel CreateFavorite(string name, string path, string filesystemType, SidebarItemType originType)
         {
-            // A mount favorite gets a media icon; a folder favorite a folder icon.
-            var icon = originType == SidebarItemType.Mount
-                ? filesystemType.ToUpper() switch
-                {
-                    "D64" => "💿",
-                    "D71" => "💿",
-                    "D81" => "💿",
-                    "NDFS" => "🔷",
-                    "FAT" => "💾",
-                    "UFS" => "🐧",
-                    "BSD" => "🐧",
-                    _ => "📀"
-                }
-                : "📁";
-
             return new SidebarItemViewModel
             {
                 Name = name,
                 Path = path,
-                Icon = icon,
                 ItemType = SidebarItemType.Favorite,
                 OriginType = originType,
                 FilesystemType = filesystemType,
                 IsPinned = true,
                 Tooltip = $"Favorite ({originType}): {path}"
             };
+        }
+
+        /// <summary>
+        /// Gets the kind of a place from its path and filesystem type.
+        /// </summary>
+        /// <param name="path">
+        /// The path: a drive root, a folder path, or a mount URN.
+        /// </param>
+        /// <param name="filesystemType">
+        /// The filesystem type label; <c>Windows</c> or empty for a folder of this computer.
+        /// </param>
+        /// <returns>
+        /// The kind of place.
+        /// </returns>
+        public static ItemKind KindOfPlace(string path, string filesystemType)
+        {
+            if (filesystemType.Length != 0 && filesystemType != "Windows")
+                return ItemKind.Mount;
+            return path.Length != 0 && path == System.IO.Path.GetPathRoot(path) ? ItemKind.Drive : ItemKind.UserFolder;
         }
     }
 

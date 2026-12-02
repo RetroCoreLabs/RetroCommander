@@ -28,6 +28,7 @@ using RetroCommander.Core.Transfer;
 using RetroCommander.Desktop.Controls;
 using RetroCommander.Desktop.Themes;
 using RetroCommander.Desktop.ViewModels;
+using RetroFrame.Avalonia.Themes;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
 using RetroIO.Storage.Local;
@@ -568,6 +569,39 @@ public partial class MainWindow : Window
         // two RetroCommander windows apart.
         IFileSystemPanel? active = _leftPanelActive ? _leftPanel : _rightPanel;
         Title = active == null || string.IsNullOrEmpty(active.CurrentPath) ? "RetroCommander" : "RetroCommander - " + active.CurrentPath;
+        ShowSubject(active);
+    }
+
+    // The title row: the name and tile of what the active pane shows. The path itself is in the pane's header.
+    private void ShowSubject(IFileSystemPanel? active)
+    {
+        if (active == null)
+            return;
+        ItemKind kind = ItemKind.Mount;
+        string name = active.FileSystemType;
+        if (active is FileSourcePanel { Connection: not null } server)
+        {
+            kind = ItemKind.Server;
+            name = server.Connection!.Name;
+        }
+        else if (active is NativeFileSystemPanel)
+        {
+            kind = SidebarItemViewModel.KindOfPlace(active.CurrentPath, active.FileSystemType);
+            name = kind == ItemKind.Drive ? active.CurrentPath : Path.GetFileName(Path.TrimEndingDirectorySeparator(active.CurrentPath));
+        }
+        else
+        {
+            System.Collections.ObjectModel.ObservableCollection<SidebarItemViewModel> mounts = NavigationSidebar.ViewModel.MountsSection.Items;
+            for (int i = 0; i < mounts.Count; i++)
+            {
+                if (mounts[i].Path == active.VolumeUrn)
+                    name = mounts[i].Name;
+            }
+        }
+
+        SubjectTile.Kind = kind;
+        SubjectName.Text = name;
+        ToolTip.SetTip(SubjectName, name);
     }
 
     // A pane's path box: Enter goes to the typed path in that pane, Esc puts the pane's folder back.
@@ -3446,6 +3480,9 @@ File Viewer (F3):
     {
         NavigationSidebar.ViewModel.AddMount(name, urn, fileSystemType);
         ShowMountCount();
+
+        // A pane that shows it was filled before its name was in the list.
+        ShowSubject(_leftPanelActive ? _leftPanel : _rightPanel);
     }
 
     // Removes a mount from both the sidebar and the toolbar dropdown.

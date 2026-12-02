@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:frame="using:RetroFrame.Avalonia.Controls"
              xmlns:vm="using:RetroCommander.Desktop.ViewModels"
              mc:Ignorable="d" d:DesignWidth="200" d:DesignHeight="600"
              x:Class="RetroCommander.Desktop.Controls.NavigationSidebar"
@@ -38,7 +39,7 @@
       <StackPanel Spacing="4">
 
         <!-- This PC Section -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !ThisPcSection.Items.Count}" Classes.folded="{Binding !ThisPcSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header" 
@@ -78,14 +79,7 @@
                            ContextMenu="{StaticResource SidebarItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0" 
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1" 
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"
@@ -107,7 +101,7 @@
         </Border>
 
         <!-- User Folders Section -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !UserFoldersSection.Items.Count}" Classes.folded="{Binding !UserFoldersSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header" 
@@ -147,14 +141,7 @@
                            ContextMenu="{StaticResource SidebarItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0" 
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1" 
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"
@@ -170,7 +157,7 @@
         </Border>
 
         <!-- Favorites Section -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !FavoritesSection.Items.Count}" Classes.folded="{Binding !FavoritesSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header"
@@ -210,14 +197,7 @@
                            ContextMenu="{StaticResource FavoriteItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0"
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1"
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"
@@ -239,7 +219,7 @@
         </Border>
 
         <!-- Recents Section -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !RecentsSection.Items.Count}" Classes.folded="{Binding !RecentsSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header"
@@ -279,14 +259,7 @@
                            ContextMenu="{StaticResource SidebarItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0" 
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1" 
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"
@@ -308,7 +281,7 @@
         </Border>
 
         <!-- Mounts Section -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !MountsSection.Items.Count}" Classes.folded="{Binding !MountsSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header" 
@@ -348,14 +321,7 @@
                            ContextMenu="{StaticResource SidebarItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0" 
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1" 
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"
@@ -377,7 +343,7 @@
         </Border>
 
         <!-- Servers Section: the connections saved in the Open window -->
-        <Border Classes="sidebar-section">
+        <Border Classes="sidebar-section" Classes.empty="{Binding !ServersSection.Items.Count}" Classes.folded="{Binding !ServersSection.IsExpanded}">
           <StackPanel>
             <!-- Section Header -->
             <Border Classes="sidebar-section-header" 
@@ -417,14 +383,7 @@
                            ContextMenu="{StaticResource SidebarItemContextMenu}"
                            PointerPressed="OnItemPointerPressed">
                       <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2" IsHitTestVisible="False">
-                        <!-- Shown only in the narrow strip. -->
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding Badge}" Classes="place-badge" IsHitTestVisible="False"/>
-                        <TextBlock Grid.Column="0" 
-                                  Text="{Binding Icon}"
-                                  Classes="place-icon"
-                                  FontSize="14"
-                                  Margin="0,0,8,0"
-                                  IsHitTestVisible="False"/>
+                        <frame:ItemTile Grid.Column="0" Kind="{Binding Kind}" Icon="{Binding Icon}" Classes="place-tile" IsHitTestVisible="False"/>
                         <TextBlock Grid.Column="1" 
                                   Text="{Binding Name}"
                                   Classes="fluent-text place-name"

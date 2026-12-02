@@ -176,6 +176,13 @@ public partial class MainWindow
                 throw new ArgumentException("There is no theme " + v[0] + ".");
             return null;
         });
+        AddCommand("ui.icons.coloured", "Draws the items' icons in their own colours (on) or in the text colour (off).", new[] { "state" }, v =>
+        {
+            if (v[0] != "on" && v[0] != "off")
+                throw new ArgumentException("The state is on or off.");
+            ThemeManager.Instance.SetColouredIcons(v[0] == "on");
+            return null;
+        });
         AddCommand("ui.theme.mode.set", "Sets the theme mode: Light, Dark or FollowWindows.", new[] { "mode" }, v =>
         {
             if (!Enum.TryParse(v[0], true, out ThemeMode mode) || !Enum.IsDefined(mode))
@@ -333,7 +340,7 @@ public partial class MainWindow
             ["sidePanelWidth"] = Frame.SidePanelWidth,
             ["places"] = places,
             ["foldedPlaces"] = folded,
-            ["theme"] = new JsonObject { ["mode"] = themes.Mode.ToString(), ["active"] = themes.ActiveThemeId, ["all"] = ids },
+            ["theme"] = new JsonObject { ["mode"] = themes.Mode.ToString(), ["active"] = themes.ActiveThemeId, ["colouredIcons"] = themes.ColouredIcons, ["all"] = ids },
             ["status"] = Frame.StatusText,
             ["error"] = Frame.ErrorMessage,
             ["openWindows"] = windows,
