@@ -163,6 +163,10 @@ public partial class MainWindow : Window
         // Keyboard shortcuts
         KeyDown += OnWindowKeyDown;
 
+        // A long path shows its end (the folder's own name), not the drive and the first folders.
+        LeftPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
+        RightPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
+
         // Bottom row: the Settings gear runs the same action as File > Settings; the version on the right.
         Frame.SettingsCommand = new UiCommand("ui.settings.open", () => OnSettingsClick(this, new RoutedEventArgs()));
         VersionText.Text = "v" + BuildIdentity.Version;
@@ -178,16 +182,6 @@ public partial class MainWindow : Window
             NavigationSidebar.UnmountRequested += OnSidebarUnmountRequested;
             NavigationSidebar.PropertiesRequested += OnSidebarPropertiesRequested;
             NavigationSidebar.MountRequested += OnSidebarMountRequested;
-
-            // Wire up unified toolbar's Back button (history is owned here in MainWindow)
-            QuickAccess.BackRequested += OnBackClick;
-
-            // Wire up unified toolbar's "Mount New..." flyout item to the same Mount dialog
-            // flow the main toolbar's Mount button uses.
-            QuickAccess.MountNewRequested += OnMountClick;
-
-            // Wire up the toolbar address bar (type a path + Enter to navigate the active panel)
-            QuickAccess.AddressNavigationRequested += OnAddressNavigationRequested;
 
             // Load existing mounts from MountManager and populate sidebar
             LoadExistingMounts();
@@ -524,29 +518,75 @@ public partial class MainWindow : Window
         // UpdatePathBox(); // DISABLED - PathBox removed
     }
 
-    // Pushes the active panel's current path into the toolbar address bar (QuickAccessBar).
+    // Puts each pane's current folder back into its header path box, unless the user is typing in it.
     private void UpdatePathBox()
     {
-        var activePanel = _leftPanelActive ? _leftPanel : _rightPanel;
-        if (activePanel != null)
-        {
-            QuickAccess.SetAddressPath(activePanel.CurrentPath);
-        }
+        if (_leftPanel != null && !LeftPanelPath.IsFocused)
+            LeftPanelPath.Text = _leftPanel.CurrentPath;
+        if (_rightPanel != null && !RightPanelPath.IsFocused)
+            RightPanelPath.Text = _rightPanel.CurrentPath;
     }
 
-    // The user typed a path in the toolbar address bar and pressed Enter — navigate the active panel.
-    private async void OnAddressNavigationRequested(object? sender, string path)
+    // A pane's path box: Enter goes to the typed path in that pane, Esc puts the pane's folder back.
+    private void OnLeftPathKeyDown(object? sender, Avalonia.Input.KeyEventArgs e) => OnPathKeyDown(e, left: true);
+
+    private void OnRightPathKeyDown(object? sender, Avalonia.Input.KeyEventArgs e) => OnPathKeyDown(e, left: false);
+
+    private async void OnPathKeyDown(Avalonia.Input.KeyEventArgs e, bool left)
     {
+        TextBox box = left ? LeftPanelPath : RightPanelPath;
+        if (e.Key == Avalonia.Input.Key.Escape)
+        {
+            e.Handled = true;
+            box.Text = (left ? _leftPanel : _rightPanel)?.CurrentPath;
+            (left ? LeftPanel : RightPanel).Focus();
+            return;
+        }
+
+        if (e.Key != Avalonia.Input.Key.Enter)
+            return;
+
+        e.Handled = true;
+        string path = box.Text?.Trim() ?? string.Empty;
+        if (path.Length == 0)
+            return;
+
+        SetActivePanel(left);
+        (left ? LeftPanel : RightPanel).Focus();
         try
         {
             SetStatus($"Navigating to {path}...");
-            await NavigateToPathAsync(path, _leftPanelActive);
+            await NavigateToPathAsync(path, left);
         }
         catch (Exception ex)
         {
             _logger?.LogError($"Address navigation failed: {ex.Message}", ex);
             SetStatus($"Error: {ex.Message}");
         }
+
+        UpdatePathBox();
+    }
+
+    // Leaving a path box without Enter puts the pane's folder back, so a half-typed path is never shown as the folder.
+    private void OnLeftPathLostFocus(object? sender, RoutedEventArgs e) => LeftPanelPath.Text = _leftPanel?.CurrentPath;
+
+    private void OnRightPathLostFocus(object? sender, RoutedEventArgs e) => RightPanelPath.Text = _rightPanel?.CurrentPath;
+
+    private static void OnPathBoxPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.TextProperty && sender is TextBox box && !box.IsFocused)
+        {
+            // After layout: before it the box has no width yet and does not scroll.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => box.CaretIndex = box.Text?.Length ?? 0, Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
+    // Ctrl+L: type a path in the active pane's header.
+    private void FocusActivePath()
+    {
+        TextBox box = _leftPanelActive ? LeftPanelPath : RightPanelPath;
+        box.Focus();
+        box.SelectAll();
     }
 
     // Mounts the command-line image on the left and shows its folder on the right.
@@ -2178,21 +2218,26 @@ public partial class MainWindow : Window
 
     private void UpdateBackButtonState()
     {
-        var history = _leftPanelActive ? _leftHistory : _rightHistory;
-        // Back button now lives inside the unified toolbar (QuickAccessBar control).
-        QuickAccess.SetBackEnabled(history.CanGoBack());
+        // Each pane has its own Back button in its header, enabled while that pane has somewhere to go back to.
+        BtnLeftBack.IsEnabled = _leftHistory.CanGoBack();
+        BtnRightBack.IsEnabled = _rightHistory.CanGoBack();
     }
 
-    private async void OnBackClick(object? sender, RoutedEventArgs e)
+    private void OnLeftBackClick(object? sender, RoutedEventArgs e) => GoBack(left: true);
+
+    private void OnRightBackClick(object? sender, RoutedEventArgs e) => GoBack(left: false);
+
+    private async void GoBack(bool left)
     {
-        var history = _leftPanelActive ? _leftHistory : _rightHistory;
+        SetActivePanel(left);
+        var history = left ? _leftHistory : _rightHistory;
         var previousPath = history.GoBack();
 
         if (previousPath != null)
         {
             try
             {
-                await NavigateToPathAsync(previousPath, _leftPanelActive);
+                await NavigateToPathAsync(previousPath, left);
             }
             catch (Exception ex)
             {
@@ -2258,6 +2303,13 @@ public partial class MainWindow : Window
     // Midnight Commander style keyboard shortcuts
     private async void OnWindowKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
+        if (e.Key == Avalonia.Input.Key.L && e.KeyModifiers == Avalonia.Input.KeyModifiers.Control)
+        {
+            FocusActivePath();
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
             case Avalonia.Input.Key.F1:
@@ -3440,7 +3492,6 @@ File Viewer (F3):
     private void AddMountToUi(string name, string urn, string fileSystemType)
     {
         NavigationSidebar.ViewModel.AddMount(name, urn, fileSystemType);
-        QuickAccess.ViewModel.AddMount(name, urn, fileSystemType);
         ShowMountCount();
     }
 
@@ -3448,7 +3499,6 @@ File Viewer (F3):
     private void RemoveMountFromUi(string path)
     {
         NavigationSidebar.ViewModel.RemoveMount(path);
-        QuickAccess.ViewModel.RemoveMount(path);
         ShowMountCount();
     }
 

@@ -459,4 +459,28 @@
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
   </Style>
 
+  <!-- A pane's path box in its header: reads as text until clicked, then a normal edit box (Enter goes, Esc restores). -->
+  <Style Selector="TextBox.pane-path">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="MinHeight" Value="24"/>
+    <Setter Property="Padding" Value="6,2"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="TextBox.pane-path /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="TextBox.pane-path:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="TextBox.pane-path:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
 </Styles>

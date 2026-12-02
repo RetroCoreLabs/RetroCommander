@@ -54,39 +54,44 @@
         </frame:AppFrame.SidePanel>
 
         <frame:AppFrame.Work>
-            <Grid RowDefinitions="Auto,*">
-                <!-- Unified toolbar: Back + drive/folder hot-links + Mounts/Recents dropdowns -->
-                <controls:QuickAccessBar
-                                         x:Name="QuickAccess"
-                                         ItemSelected="OnQuickAccessItemSelected"/>
+            <Grid>
                 <!-- Dual Panel Layout -->
-                <Grid Grid.Row="1" ColumnDefinitions="*,5,*">
+                <Grid ColumnDefinitions="*,5,*">
                     <!-- Left Panel -->
                     <Border Grid.Column="0" Classes="panel-border panel-active" x:Name="LeftPanelBorder" PointerPressed="OnLeftPanelClick">
                         <Grid RowDefinitions="Auto,*,Auto">
                             <!-- Left Panel Header -->
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Name="LeftPanelPath" Text="C:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>
-                                        <Border Classes="fs-badge" Margin="0,0,8,0">
-                                            <TextBlock Name="LeftPanelFsType" Text="FAT32"/>
-                                        </Border>
-                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
-                                        <Border Name="LeftConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
-                                            <TextBlock Name="LeftConnectionText"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                        <Button Name="LeftConnectionButton" Click="OnLeftConnectionClick" Height="22" Padding="6,0"
-                                                Classes="fluent-button" IsVisible="False"/>
-                                        <Button Name="BtnLeftUp" Click="OnLeftUpClick" Width="24" Height="22" Padding="0"
-                                                Classes="fluent-button"
+                                <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Name="BtnLeftBack" Click="OnLeftBackClick"
+                                                Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
+                                        </Button>
+                                        <Button Name="BtnLeftUp" Click="OnLeftUpClick"
+                                                Classes="icon" AutomationProperties.Name="Up one folder"
                                                 ToolTip.Tip="Go up one directory">
                                             <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
                                         </Button>
-                                        <Button Name="BtnLeftRefresh" Click="OnLeftRefreshClick" Width="24" Height="22" Padding="0"
-                                                Classes="fluent-button"
+                                    </StackPanel>
+                                    <DockPanel Grid.Column="1" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Name="LeftPanelFsType" Text="FAT32"/>
+                                        </Border>
+                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                        <Border Name="LeftConnectionBadge" DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="False">
+                                            <TextBlock Name="LeftConnectionText"/>
+                                        </Border>
+                                        <!-- The pane's folder: click (or Ctrl+L) to type a path, Enter goes there, Esc puts the old one back. -->
+                                        <TextBox Name="LeftPanelPath" Classes="pane-path" MinWidth="80" Margin="4,0,0,0" VerticalAlignment="Center"
+                                                 KeyDown="OnLeftPathKeyDown" LostFocus="OnLeftPathLostFocus"
+                                                 ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
+                                    </DockPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                        <Button Name="LeftConnectionButton" Click="OnLeftConnectionClick" Height="22" Padding="6,0"
+                                                Classes="fluent-button" IsVisible="False"/>
+                                        <Button Name="BtnLeftRefresh" Click="OnLeftRefreshClick"
+                                                Classes="icon" AutomationProperties.Name="Refresh"
                                                 ToolTip.Tip="Refresh left panel">
                                             <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
                                         </Button>
@@ -178,27 +183,36 @@
                         <Grid RowDefinitions="Auto,*,Auto">
                             <!-- Right Panel Header -->
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Name="RightPanelPath" Text="D:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>
-                                        <Border Classes="fs-badge" Margin="0,0,8,0">
-                                            <TextBlock Name="RightPanelFsType" Text="NTFS"/>
-                                        </Border>
-                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
-                                        <Border Name="RightConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
-                                            <TextBlock Name="RightConnectionText"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                        <Button Name="RightConnectionButton" Click="OnRightConnectionClick" Height="22" Padding="6,0"
-                                                Classes="fluent-button" IsVisible="False"/>
-                                        <Button Name="BtnRightUp" Click="OnRightUpClick" Width="24" Height="22" Padding="0"
-                                                Classes="fluent-button"
+                                <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Name="BtnRightBack" Click="OnRightBackClick"
+                                                Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
+                                        </Button>
+                                        <Button Name="BtnRightUp" Click="OnRightUpClick"
+                                                Classes="icon" AutomationProperties.Name="Up one folder"
                                                 ToolTip.Tip="Go up one directory">
                                             <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
                                         </Button>
-                                        <Button Name="BtnRightRefresh" Click="OnRightRefreshClick" Width="24" Height="22" Padding="0"
-                                                Classes="fluent-button"
+                                    </StackPanel>
+                                    <DockPanel Grid.Column="1" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Name="RightPanelFsType" Text="NTFS"/>
+                                        </Border>
+                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                        <Border Name="RightConnectionBadge" DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="False">
+                                            <TextBlock Name="RightConnectionText"/>
+                                        </Border>
+                                        <!-- The pane's folder: click (or Ctrl+L) to type a path, Enter goes there, Esc puts the old one back. -->
+                                        <TextBox Name="RightPanelPath" Classes="pane-path" MinWidth="80" Margin="4,0,0,0" VerticalAlignment="Center"
+                                                 KeyDown="OnRightPathKeyDown" LostFocus="OnRightPathLostFocus"
+                                                 ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
+                                    </DockPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                        <Button Name="RightConnectionButton" Click="OnRightConnectionClick" Height="22" Padding="6,0"
+                                                Classes="fluent-button" IsVisible="False"/>
+                                        <Button Name="BtnRightRefresh" Click="OnRightRefreshClick"
+                                                Classes="icon" AutomationProperties.Name="Refresh"
                                                 ToolTip.Tip="Refresh right panel">
                                             <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
                                         </Button>

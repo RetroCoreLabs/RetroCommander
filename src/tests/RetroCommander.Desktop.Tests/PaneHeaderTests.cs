@@ -1,0 +1,69 @@
+//
+// SPDX-License-Identifier: MIT
+// Copyright (c) 1985-2026 Ronny Hansen
+// RetroCore Labs - https://github.com/RetroCoreLabs/RetroCommander
+// RetroCommander - Dual-pane file manager for retro disk images
+//
+
+// RetroCommander.Desktop.Tests -- each pane's header (UI redesign, replaces the shared address bar):
+//  - the path is an edit box: Enter goes to the typed folder in THAT pane, Esc puts the folder back;
+//  - each pane has its own Back button, enabled once the pane has somewhere to go back to;
+//  - Ctrl+L puts the cursor in the active pane's path box.
+
+using System.IO;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using NUnit.Framework;
+using Avalonia.Headless.NUnit;
+
+namespace RetroCommander.Desktop.Tests
+{
+    [TestFixture]
+    public class PaneHeaderTests
+    {
+        [AvaloniaTest]
+        public void PathBox_EnterGoes_EscRestores_BackReturns()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            string sub = Path.Combine(host.Folder, "Sub folder");
+            Directory.CreateDirectory(sub);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+
+            // Type a folder in the RIGHT pane's box and press Enter: the right pane goes there, the left stays.
+            string leftBefore = host.Window.LeftPanelPath.Text ?? string.Empty;
+            host.Window.RightPanelPath.Focus();
+            host.Window.RightPanelPath.Text = sub;
+            host.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Assert.That(MainWindowTestHost.PollUntil(() => Same(host.Window.RightPanelPath.Text, sub)), Is.True, host.Window.RightPanelPath.Text);
+            // Leaving the box shows the pane's real folder, so this proves the pane went there (not just the typed text).
+            host.Window.RightPanel.Focus();
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Same(host.Window.RightPanelPath.Text, sub), Is.True, "the right pane is in the typed folder: " + host.Window.RightPanelPath.Text);
+            Assert.That(host.Window.LeftPanelPath.Text, Is.EqualTo(leftBefore), "Enter in the right box leaves the left pane alone");
+            Assert.That(host.Window.BtnRightBack.IsEnabled, Is.True);
+
+            // Half-typed path, then Esc: the pane's folder comes back.
+            host.Window.RightPanelPath.Focus();
+            host.Window.RightPanelPath.Text = "C:\\half typ";
+            host.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Same(host.Window.RightPanelPath.Text, sub), Is.True, host.Window.RightPanelPath.Text);
+
+            // Back returns the right pane to the image's folder.
+            host.Window.BtnRightBack.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Assert.That(MainWindowTestHost.PollUntil(() => Same(host.Window.RightPanelPath.Text, host.Folder)), Is.True, host.Window.RightPanelPath.Text);
+
+            // Ctrl+L: the cursor goes to the active pane's path box (the right one, used last).
+            host.Window.RightPanel.Focus();
+            host.Window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(host.Window.RightPanelPath.IsFocused, Is.True, "Ctrl+L focuses the active pane's path");
+        }
+
+        private static bool Same(string? shown, string folder)
+            => string.Equals(shown?.TrimEnd('\\', '/'), folder.TrimEnd('\\', '/'), System.StringComparison.OrdinalIgnoreCase);
+    }
+}
