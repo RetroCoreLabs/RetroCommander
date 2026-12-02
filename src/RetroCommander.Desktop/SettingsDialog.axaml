@@ -5,7 +5,7 @@
         Width="560" Height="640"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="16">
 
@@ -66,13 +66,13 @@
                         </Grid>
 
                         <!-- Live preview in the chosen monospace font -->
-                        <Border Background="{DynamicResource FluentBackgroundSecondaryBrush}"
-                                BorderBrush="{DynamicResource FluentBorderLightBrush}"
+                        <Border Background="{DynamicResource UiPanelBrush}"
+                                BorderBrush="{DynamicResource UiLineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10">
                             <TextBlock x:Name="ViewerPreview"
-                                       Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                                       Foreground="{DynamicResource UiTextBrush}"
                                        TextWrapping="NoWrap"
                                        Text="00000000  48 65 6C 6C 6F 20 52 65  74 72 6F 21 0A 00 FF 7F  Hello Retro!...&#x2022;"/>
                         </Border>

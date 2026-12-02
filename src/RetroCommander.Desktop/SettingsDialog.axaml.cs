@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using RetroCommander.Core.Services;
 using RetroCommander.Desktop.Themes;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop
 {
@@ -148,6 +149,8 @@ namespace RetroCommander.Desktop
             {
                 ThemeCombo.Items.Clear();
 
+                // Follow Windows first, then every theme RetroFrame has.
+                ThemeCombo.Items.Add(new ComboBoxItem { Content = "Follow Windows", Tag = ThemeManager.FollowWindowsId });
                 var themes = ThemeManager.Instance.Themes;
                 int selectedIndex = 0;
                 for (int i = 0; i < themes.Count; i++)
@@ -161,8 +164,8 @@ namespace RetroCommander.Desktop
                     };
                     ThemeCombo.Items.Add(item);
 
-                    if (def.Id == ThemeManager.Instance.Current.Id)
-                        selectedIndex = i;
+                    if (!ThemeManager.Instance.IsFollowingWindows && def.Id == ThemeManager.Instance.ActiveThemeId)
+                        selectedIndex = i + 1;
                 }
 
                 ThemeCombo.SelectedIndex = selectedIndex;

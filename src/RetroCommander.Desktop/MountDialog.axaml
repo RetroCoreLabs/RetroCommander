@@ -5,7 +5,7 @@
         Width="560" Height="520"
         MinWidth="420" MinHeight="380"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
     <!-- Every entry in the list and every setting below it comes from RetroIO (see the code).
          No kind of server or disk is named in this file. -->

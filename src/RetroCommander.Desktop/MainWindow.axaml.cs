@@ -1226,7 +1226,7 @@ public partial class MainWindow : Window
     {
         // Every format the drivers handle, built from the drivers themselves.
         SupportedFormatsWindow window = new SupportedFormatsWindow();
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
+        if (this.TryFindResource("UiWindowBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
             window.Background = bg;
         await window.ShowDialog(this);
     }
@@ -1243,7 +1243,7 @@ public partial class MainWindow : Window
         };
 
         // Apply the current theme's window background so the dialog isn't a plain white box.
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
+        if (this.TryFindResource("UiWindowBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
             about.Background = bg;
 
         // Build themed content using the shared fluent text classes (theme-aware foregrounds).
@@ -3170,7 +3170,7 @@ File Viewer (F3):
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
+        if (this.TryFindResource("UiWindowBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
             dialog.Background = brush;
 
         var text = new TextBlock
@@ -3238,7 +3238,7 @@ File Viewer (F3):
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
+        if (this.TryFindResource("UiWindowBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
             dialog.Background = brush;
 
         bool create = false;

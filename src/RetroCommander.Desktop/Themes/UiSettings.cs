@@ -14,7 +14,7 @@ namespace RetroCommander.Desktop.Themes
     /// <summary>
     /// Persisted UI preferences for RetroCommander, stored as a single JSON document at
     /// %APPDATA%\RetroCommander\ui-settings.json. This is the one place that owns the on-disk
-    /// settings shape; <see cref="ThemeManager"/> and the file viewer both read/write through it.
+    /// settings shape; the theme choice (RetroFrame's ThemeManager, saved by App.SaveTheme) and the file viewer both read/write through it.
     ///
     /// A single in-memory instance (<see cref="Instance"/>) is loaded once at startup. Mutate its
     /// properties and call <see cref="Save"/> to persist.
@@ -35,7 +35,8 @@ namespace RetroCommander.Desktop.Themes
         public const double DefaultViewerFontSize = 13.0;
 
         /// <summary>
-        /// Selected theme id (see <see cref="ThemeManager.Themes"/>). Null = default.
+        /// The theme choice as RetroFrame's ThemeManager saves it (mode;light theme;dark theme); an old single
+        /// theme id still loads. Null = first run, which follows Windows.
         /// </summary>
         public string? Theme { get; set; }
 

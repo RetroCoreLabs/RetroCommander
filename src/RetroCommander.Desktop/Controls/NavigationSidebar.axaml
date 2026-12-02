@@ -29,8 +29,8 @@
     </ContextMenu>
   </UserControl.Resources>
 
-  <Border Background="{DynamicResource FluentSidebarBackgroundBrush}"
-          BorderBrush="{DynamicResource FluentSidebarSeparatorBrush}"
+  <Border Background="{DynamicResource UiSidePanelBrush}"
+          BorderBrush="{DynamicResource UiSidePanelLineBrush}"
           BorderThickness="0,0,1,0">
 
     <ScrollViewer>

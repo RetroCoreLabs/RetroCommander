@@ -10,11 +10,11 @@
         Title="RetroCommander - Retro Filesystem Manager"
         Width="1200" Height="700"
         MinWidth="800" MinHeight="500"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
         <!-- Menu Bar -->
-        <Menu Grid.Row="0" Background="{DynamicResource FluentBackgroundSecondaryBrush}">
+        <Menu Grid.Row="0" Background="{DynamicResource UiPanelBrush}">
             <MenuItem Header="_File">
                 <MenuItem Header="_Mount" Click="OnF9Mount" InputGesture="F9"/>
                 <!-- ONE entry point for creating any image format (NDFS / PC / Commodore).
@@ -55,7 +55,7 @@
                                        ItemSelected="OnSidebarItemSelected"/>
 
             <!-- Splitter -->
-            <GridSplitter Grid.Column="1" Background="{DynamicResource FluentBorderLightBrush}" HorizontalAlignment="Stretch"/>
+            <GridSplitter Grid.Column="1" Background="{DynamicResource UiLineBrush}" HorizontalAlignment="Stretch"/>
 
             <!-- Dual Panel Layout -->
             <Grid Grid.Column="2" ColumnDefinitions="*,5,*">
@@ -63,7 +63,7 @@
                 <Border Grid.Column="0" Classes="panel-border panel-active" x:Name="LeftPanelBorder" PointerPressed="OnLeftPanelClick">
                     <Grid RowDefinitions="Auto,*,Auto">
                         <!-- Left Panel Header -->
-                        <Border Grid.Row="0" Background="{DynamicResource FluentSurfaceAltBrush}" BorderBrush="{DynamicResource FluentBorderLightBrush}" BorderThickness="0,0,0,1">
+                        <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                             <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                                     <TextBlock Name="LeftPanelPath" Text="C:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>
@@ -169,13 +169,13 @@
                 </Border>
 
                 <!-- Splitter -->
-                <GridSplitter Grid.Column="1" Background="{DynamicResource FluentBorderLightBrush}" HorizontalAlignment="Stretch"/>
+                <GridSplitter Grid.Column="1" Background="{DynamicResource UiLineBrush}" HorizontalAlignment="Stretch"/>
 
                 <!-- Right Panel -->
                 <Border Grid.Column="2" Classes="panel-border panel-inactive" x:Name="RightPanelBorder" PointerPressed="OnRightPanelClick">
                     <Grid RowDefinitions="Auto,*,Auto">
                         <!-- Right Panel Header -->
-                        <Border Grid.Row="0" Background="{DynamicResource FluentSurfaceAltBrush}" BorderBrush="{DynamicResource FluentBorderLightBrush}" BorderThickness="0,0,0,1">
+                        <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                             <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                                     <TextBlock Name="RightPanelPath" Text="D:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>

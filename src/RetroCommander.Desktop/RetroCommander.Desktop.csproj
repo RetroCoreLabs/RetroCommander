@@ -26,6 +26,7 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="FluentIcons.Avalonia" />
+    <PackageReference Include="RetroFrame.Avalonia" />
   </ItemGroup>
 
   <ItemGroup>

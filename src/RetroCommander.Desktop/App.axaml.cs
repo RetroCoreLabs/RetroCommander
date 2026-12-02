@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using RetroCommander.Desktop.Themes;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop;
 
@@ -29,9 +30,9 @@ public partial class App : Application
     /// <inheritdoc/>
     public override void OnFrameworkInitializationCompleted()
     {
-        // Register per-theme brush dictionaries and apply the persisted theme BEFORE any
-        // window is created, so the very first frame is painted with the correct colours.
-        ThemeManager.Instance.Initialize(this);
+        // RetroFrame's theme manager, with the saved choice (ui-settings.json), BEFORE any window
+        // is created, so the very first frame is painted with the right colours.
+        ThemeManager.Instance.Initialize(this, UiSettings.Instance.Theme, SaveTheme);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -49,5 +50,12 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // The theme picker applies and saves at once (UI style guide section 4).
+    private static void SaveTheme(string choice)
+    {
+        UiSettings.Instance.Theme = choice;
+        UiSettings.Instance.Save();
     }
 }

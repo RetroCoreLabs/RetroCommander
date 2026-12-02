@@ -9,9 +9,9 @@
         MinWidth="520" MinHeight="560"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <!-- Styles mirror NdfsDiskInfoWindow so the two screens read as one family.
          Everything is DynamicResource so the window follows the live theme. -->
@@ -19,34 +19,34 @@
         <Style Selector="TextBlock.SectionHeader">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource FluentAccentBlueBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
             <Setter Property="Margin" Value="0,10,0,3"/>
         </Style>
         <Style Selector="TextBlock.Label">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
             <Setter Property="Margin" Value="20,1,0,1"/>
         </Style>
         <Style Selector="TextBlock.Value">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="5,1,0,1"/>
         </Style>
         <Style Selector="TextBlock.Detail">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Margin" Value="8,1,0,1"/>
         </Style>
     </Window.Styles>
 
-    <Grid Background="{DynamicResource FluentBackgroundPrimaryBrush}" RowDefinitions="Auto,*,Auto">
+    <Grid Background="{DynamicResource UiWindowBrush}" RowDefinitions="Auto,*,Auto">
 
         <!-- Header: what volume this is -->
         <StackPanel Grid.Row="0" Margin="14,12,14,0" Spacing="2">
             <TextBlock Name="TitleText" Text="Disk Information"
                        FontSize="16" FontWeight="Bold"
-                       Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                       Foreground="{DynamicResource UiTextBrush}"/>
             <TextBlock Name="SubtitleText" Text=""
-                       Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                       Foreground="{DynamicResource UiTextSecondaryBrush}"
                        TextWrapping="Wrap"/>
         </StackPanel>
 

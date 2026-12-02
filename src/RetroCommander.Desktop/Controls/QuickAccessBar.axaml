@@ -51,10 +51,10 @@
           </Grid>
           <Button.Flyout>
             <Flyout Placement="Bottom">
-              <Border Background="{DynamicResource FluentBackgroundSecondaryBrush}"
-                      BorderBrush="{DynamicResource FluentBorderLightBrush}"
+              <Border Background="{DynamicResource UiPanelBrush}"
+                      BorderBrush="{DynamicResource UiLineBrush}"
                       BorderThickness="1"
-                      CornerRadius="{DynamicResource FluentCornerRadius}"
+                      CornerRadius="{DynamicResource UiCornerSmall}"
                       MaxHeight="300"
                       Width="250">
                 <ScrollViewer>
@@ -113,10 +113,10 @@
           </Grid>
           <Button.Flyout>
             <Flyout Placement="Bottom">
-              <Border Background="{DynamicResource FluentBackgroundSecondaryBrush}"
-                      BorderBrush="{DynamicResource FluentBorderLightBrush}"
+              <Border Background="{DynamicResource UiPanelBrush}"
+                      BorderBrush="{DynamicResource UiLineBrush}"
                       BorderThickness="1"
-                      CornerRadius="{DynamicResource FluentCornerRadius}"
+                      CornerRadius="{DynamicResource UiCornerSmall}"
                       MaxHeight="300"
                       Width="250">
                 <ScrollViewer>

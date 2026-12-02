@@ -33,6 +33,7 @@
     <PackageVersion Include="NUnit" Version="4.3.1" />
     <PackageVersion Include="NUnit.Analyzers" Version="4.5.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageVersion Include="RetroFrame.Avalonia" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Protocols.Tnfs" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Protocols.Econet" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Identity" Version="0.1.0-local.*" />

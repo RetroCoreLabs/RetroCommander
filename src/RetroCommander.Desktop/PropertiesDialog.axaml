@@ -5,7 +5,7 @@
         Width="520" Height="600"
         MinWidth="380" MinHeight="360"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="16">
 
