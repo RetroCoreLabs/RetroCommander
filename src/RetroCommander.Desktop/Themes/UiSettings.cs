@@ -85,6 +85,16 @@ namespace RetroCommander.Desktop.Themes
         public bool StripTextParityOnCopyOut { get; set; } = false;
 
         /// <summary>
+        /// The main window's last size, place and monitor; nothing in it on the first run.
+        /// </summary>
+        public RetroFrame.Avalonia.Controls.WindowPlacement MainWindow { get; set; } = new();
+
+        /// <summary>
+        /// The side panel's last state: open, narrow strip or hidden.
+        /// </summary>
+        public RetroFrame.Avalonia.Controls.SidePanelState SidePanel { get; set; }
+
+        /// <summary>
         /// The character ROM file the Directory listing window draws names with, chosen once in that
         /// window; null until one is chosen. RetroCommander ships no ROM.
         /// </summary>

@@ -81,12 +81,12 @@
 
   <Style Selector="Button.fluent-button-primary">
     <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
-    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
   </Style>
 
   <Style Selector="Button.fluent-button-primary:pointerover">
-    <Setter Property="Background" Value="#106EBE"/>
+    <Setter Property="Background" Value="{DynamicResource UiAccentHoverBrush}"/>
   </Style>
 
   <!-- TextBlock Styles -->
@@ -349,7 +349,7 @@
   <!-- Canonical primary (accent) dialog button -->
   <Style Selector="Button.dialog-primary">
     <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
-    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>

@@ -66,19 +66,19 @@
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock Name="FileNameText"
                            Grid.Column="0"
-                           Foreground="White"
+                           Foreground="{DynamicResource UiOnAccentBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
                 <Button Grid.Column="1"
                         Content="Save"
-                        Click="OnSaveClick"
+                        Click="OnSaveClick" IsDefault="True"
                         Classes="fluent-button"
                         Padding="12,4"
                         MinWidth="80"
                         Margin="0,0,10,0"/>
                 <Button Grid.Column="2"
                         Content="Cancel"
-                        Click="OnCancelClick"
+                        Click="OnCancelClick" IsCancel="True"
                         Classes="fluent-button"
                         Padding="12,4"
                         MinWidth="80"/>

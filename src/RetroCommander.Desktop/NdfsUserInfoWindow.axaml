@@ -176,7 +176,7 @@
         <!-- Footer -->
         <Border Grid.Row="2" Classes="dialog-footer">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Content="Close" Click="OnCloseClick" Classes="dialog-primary"/>
+                <Button Content="Close" Click="OnCloseClick" IsCancel="True" Classes="dialog-primary"/>
             </StackPanel>
         </Border>
     </Grid>

@@ -107,17 +107,17 @@
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock Name="FileNameText"
                            Grid.Column="0"
-                           Foreground="White"
+                           Foreground="{DynamicResource UiOnAccentBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
                 <TextBlock Name="PositionText"
                            Grid.Column="1"
-                           Foreground="White"
+                           Foreground="{DynamicResource UiOnAccentBrush}"
                            VerticalAlignment="Center"
                            Margin="20,0"/>
                 <Button Grid.Column="2"
                         Content="Close"
-                        Click="OnCloseClick"
+                        Click="OnCloseClick" IsCancel="True"
                         Classes="fluent-button"
                         Padding="12,4"
                         MinWidth="80"/>

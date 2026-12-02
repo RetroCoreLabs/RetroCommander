@@ -105,6 +105,19 @@ namespace RetroCommander.Desktop
             Redraw();
         }
 
+        /// <inheritdoc/>
+        protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+
+            // The window has no Close button; Esc closes it as in every dialog (UI style guide section 6).
+            if (!e.Handled && e.Key == Avalonia.Input.Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        }
+
         private void Redraw()
         {
             ListingPanel.Children.Clear();

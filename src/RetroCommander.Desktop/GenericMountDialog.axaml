@@ -282,8 +282,8 @@
 
                 <!-- Buttons -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                    <Button Name="MountButton" Content="Mount" Click="OnMountClick" Classes="dialog-primary"/>
-                    <Button Name="CancelButton" Content="Cancel" Click="OnCancelClick" Classes="dialog-secondary"/>
+                    <Button Name="MountButton" Content="Mount" Click="OnMountClick" IsDefault="True" Classes="dialog-primary"/>
+                    <Button Name="CancelButton" Content="Cancel" Click="OnCancelClick" IsCancel="True" Classes="dialog-secondary"/>
                 </StackPanel>
             </Grid>
         </Border>

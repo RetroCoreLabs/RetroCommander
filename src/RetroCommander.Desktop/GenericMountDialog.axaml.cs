@@ -555,11 +555,17 @@ public partial class GenericMountDialog : Window
         public string FilesystemType { get; set; } = "";
         public float Confidence { get; set; }
         public string ConfidenceText => $"{Confidence:P0}";
-        public Avalonia.Media.IBrush ConfidenceColor => Confidence >= 0.8f ?
-            Avalonia.Media.Brushes.Green :
-            Confidence >= 0.5f ?
-            Avalonia.Media.Brushes.Orange :
-            Avalonia.Media.Brushes.Red;
+
+        // The theme's own success, warning and fault colours, looked up each time so a theme change is followed.
+        public Avalonia.Media.IBrush? ConfidenceColor
+        {
+            get
+            {
+                string key = Confidence >= 0.8f ? "UiSuccessBrush" : Confidence >= 0.5f ? "UiWarningBrush" : "UiFaultBrush";
+                Avalonia.Application? app = Avalonia.Application.Current;
+                return app != null && app.TryGetResource(key, app.ActualThemeVariant, out object? brush) ? brush as Avalonia.Media.IBrush : null;
+            }
+        }
     }
 
     /// <summary>

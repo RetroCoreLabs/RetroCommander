@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -44,6 +45,23 @@ public partial class App : Application
             if (args != null && args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
                 window.StartupImagePath = args[0];
+            }
+
+            // The window opens as it was left (UI style guide section 8). Done here and not in the window, so a test
+            // that makes a window never reads or writes the user's settings.
+            UiSettings settings = UiSettings.Instance;
+            window.Frame.SidePanelState = settings.SidePanel;
+            bool firstRun = settings.MainWindow.Width <= 0;
+            settings.MainWindow.Track(window, _ =>
+            {
+                settings.SidePanel = window.Frame.SidePanelState;
+                settings.Save();
+            });
+            if (firstRun && window.Screens.Primary is { } screen)
+            {
+                // First run: 80% of the main monitor, centred.
+                window.Width = Math.Max(window.MinWidth, screen.WorkingArea.Width / screen.Scaling * 0.8);
+                window.Height = Math.Max(window.MinHeight, screen.WorkingArea.Height / screen.Scaling * 0.8);
             }
 
             desktop.MainWindow = window;

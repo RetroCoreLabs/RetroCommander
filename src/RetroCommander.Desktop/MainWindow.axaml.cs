@@ -980,7 +980,7 @@ public partial class MainWindow : Window
             {
                 var overwrite = await ShowConfirmationDialogAsync(
                     "File Exists",
-                    $"'{destName}' already exists in {targetPanel.CurrentPath}.\n\nOverwrite it?");
+                    $"'{destName}' already exists in {targetPanel.CurrentPath}.\n\nOverwrite it?", "Overwrite", danger: true);
                 if (!overwrite)
                     continue;
             }
@@ -1118,7 +1118,7 @@ public partial class MainWindow : Window
             ? $"Move '{toProcess[0].Name}' to {targetPanel.CurrentPath}?"
             : $"Move these {toProcess.Count} items to {targetPanel.CurrentPath}?";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Move", confirmMessage);
+        var confirmed = await ShowConfirmationDialogAsync("Confirm Move", confirmMessage, "Move", danger: false);
         if (!confirmed)
         {
             SetStatus("Move cancelled");
@@ -1175,7 +1175,7 @@ public partial class MainWindow : Window
             ? $"Are you sure you want to delete '{selection[0].Name}'?\n\nThis action cannot be undone."
             : $"Are you sure you want to delete these {selection.Count} items?\n\nThis action cannot be undone.";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Delete", confirmMessage);
+        var confirmed = await ShowConfirmationDialogAsync("Confirm Delete", confirmMessage, "Delete", danger: true);
 
         if (!confirmed)
         {
@@ -1328,12 +1328,15 @@ public partial class MainWindow : Window
 
         var ok = new Button
         {
-            Content = "OK",
+            Content = "Close",
+            IsDefault = true,
+            IsCancel = true,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
             Margin = new Avalonia.Thickness(0, 12, 0, 0)
         };
         ok.Classes.Add("dialog-primary");
         ok.Click += (_, _) => about.Close();
+        about.Opened += (_, _) => ok.Focus();
 
         about.Content = new StackPanel
         {
@@ -1346,8 +1349,33 @@ public partial class MainWindow : Window
         await about.ShowDialog(this);
     }
 
-    private async void OnLogClick(object? sender, RoutedEventArgs e)
+    // The log and help windows are tools: they do not block, and there is one copy of each.
+    private Window? _logWindow;
+    private Window? _helpWindow;
+
+    private static void CloseOnEscape(Window window)
     {
+        // The window takes the focus itself, so a key reaches it before anything in it is clicked.
+        window.Focusable = true;
+        window.Opened += (_, _) => window.Focus();
+        window.KeyDown += (_, e) =>
+        {
+            if (!e.Handled && e.Key == Avalonia.Input.Key.Escape)
+            {
+                e.Handled = true;
+                window.Close();
+            }
+        };
+    }
+
+    private void OnLogClick(object? sender, RoutedEventArgs e)
+    {
+        if (_logWindow != null)
+        {
+            _logWindow.Activate();
+            return;
+        }
+
         try
         {
             // No local Background/Foreground overrides here — same convention as every other
@@ -1359,7 +1387,8 @@ public partial class MainWindow : Window
             // to the hardcoded textbox (reported: "black on black").
             var logWindow = new Window
             {
-                Title = "Log Viewer",
+                Title = "Log - RetroCommander",
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 800,
                 Height = 500,
                 MinWidth = 600,
@@ -1399,7 +1428,10 @@ public partial class MainWindow : Window
             layout.Children.Add(scrollViewer);
 
             logWindow.Content = layout;
-            await logWindow.ShowDialog(this);
+            CloseOnEscape(logWindow);
+            _logWindow = logWindow;
+            logWindow.Closed += (_, _) => _logWindow = null;
+            logWindow.Show(this);
         }
         catch (Exception ex)
         {
@@ -2310,24 +2342,30 @@ public partial class MainWindow : Window
     // F-Key Handlers
     private void OnF1Help(object? sender, RoutedEventArgs? e)
     {
+        if (_helpWindow != null)
+        {
+            _helpWindow.Activate();
+            return;
+        }
+
         var helpText = @"RetroCommander - Midnight Commander Style
 
 F1  - Help (this screen)
-F2  - Create new NDFS disk image
+F2  - Create a new disk image
 F3  - View file (Text/Hex modes, Bit 7 clearing for NDFS)
+F4  - Edit file
 F5  - Copy files
 F6  - Move files
-F7  - Make directory
+F7  - New folder
 F8  - Delete files
 F9  - Mount filesystem
 F10 - Quit
 
 Tab        - Switch panels
-Enter      - Navigate into directory
-Backspace  - Go up one level
-Ctrl+C     - Copy
-Ctrl+X     - Cut/Move
-Delete     - Delete
+Enter      - Open the folder or disk image
+Ctrl+L     - Type a path in the active pane
+Ctrl+B     - Side panel: open, narrow strip, hidden
+Ctrl+,     - Settings
 
 File Viewer (F3):
 - Text mode with word wrap
@@ -2336,7 +2374,8 @@ File Viewer (F3):
 
         var helpWindow = new Window
         {
-            Title = "RetroCommander Help",
+            Title = "Help - RetroCommander",
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 500,
             Height = 400,
             Content = new ScrollViewer
@@ -2350,7 +2389,10 @@ File Viewer (F3):
                 }
             }
         };
-        helpWindow.Show();
+        CloseOnEscape(helpWindow);
+        _helpWindow = helpWindow;
+        helpWindow.Closed += (_, _) => _helpWindow = null;
+        helpWindow.Show(this);
     }
 
     /// <summary>
@@ -3164,7 +3206,7 @@ File Viewer (F3):
         };
         text.Classes.Add("fluent-text");
 
-        var close = new Button { Content = "Close", IsCancel = true };
+        var close = new Button { Content = "Close", IsDefault = true, IsCancel = true };
         close.Classes.Add("dialog-primary");
         close.Click += (_, _) => dialog.Close();
         var footer = new Border();
@@ -3207,7 +3249,7 @@ File Viewer (F3):
         var idBox = new TextBox { Text = "01", MaxLength = 2, Width = 70 };
         idBox.Classes.Add("fluent-textbox");
 
-        var createBtn = new Button { Content = "Create..." };
+        var createBtn = new Button { Content = "Create...", IsDefault = true };
         createBtn.Classes.Add("dialog-primary");
         var cancelBtn = new Button { Content = "Cancel", IsCancel = true };
         cancelBtn.Classes.Add("dialog-secondary");
@@ -3922,17 +3964,21 @@ File Viewer (F3):
         await RefreshRightPanelAsync();
     }
 
-    private async Task<bool> ShowConfirmationDialogAsync(string title, string message)
+    // A yes/no question. The main button says what it does (Enter), and the other one leaves things as they are (Esc);
+    // a main action that destroys something has the danger style.
+    private async Task<bool> ShowConfirmationDialogAsync(string title, string message, string action, bool danger)
     {
         var yesButton = new Button
         {
-            Content = "Yes",
+            Content = action,
+            IsDefault = true,
             Padding = new Avalonia.Thickness(20, 8),
             Margin = new Avalonia.Thickness(0, 0, 10, 0)
         };
         var noButton = new Button
         {
-            Content = "No",
+            Content = "Cancel",
+            IsCancel = true,
             Padding = new Avalonia.Thickness(20, 8)
         };
 
@@ -3945,6 +3991,11 @@ File Viewer (F3):
             CanResize = false
         };
 
+        if (danger)
+            yesButton.Classes.Add("danger");
+
+        // The first useful control has the focus when the question opens (UI style guide section 12).
+        dialog.Opened += (_, _) => yesButton.Focus();
         yesButton.Click += (s, e) => dialog.Close(true);
         noButton.Click += (s, e) => dialog.Close(false);
 
@@ -3988,12 +4039,14 @@ File Viewer (F3):
         var okButton = new Button
         {
             Content = "OK",
+            IsDefault = true,
             Padding = new Avalonia.Thickness(20, 8),
             Margin = new Avalonia.Thickness(0, 0, 10, 0)
         };
         var cancelButton = new Button
         {
             Content = "Cancel",
+            IsCancel = true,
             Padding = new Avalonia.Thickness(20, 8)
         };
 
