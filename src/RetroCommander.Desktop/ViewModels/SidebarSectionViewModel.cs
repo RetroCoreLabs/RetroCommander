@@ -125,7 +125,7 @@ namespace RetroCommander.Desktop.ViewModels
         }
 
         /// <summary>
-        /// Builds the empty "User Folders" section, expanded.
+        /// Builds the empty "Folders" section, expanded.
         /// </summary>
         /// <returns>
         /// The new section.
@@ -134,7 +134,7 @@ namespace RetroCommander.Desktop.ViewModels
         {
             return new SidebarSectionViewModel
             {
-                Title = "User Folders",
+                Title = "Folders",
                 Icon = "👤",
                 IsExpanded = true
             };

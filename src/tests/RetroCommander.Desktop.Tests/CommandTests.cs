@@ -13,6 +13,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NUnit.Framework;
 
 namespace RetroCommander.Desktop.Tests
@@ -79,6 +80,38 @@ namespace RetroCommander.Desktop.Tests
             MenuItem mount = (MenuItem)menu.Items[2]!;
             Assert.That(mount.Header, Does.StartWith("Game Disk 1"));
             Assert.That(((MenuItem)mount.Items[1]!).Header, Is.EqualTo("_Unmount"));
+        }
+
+        // View > Side panel > Narrow strip: each place shows its badge instead of its icon and name.
+        [AvaloniaTest]
+        public void NarrowStrip_ShowsBadges()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            Assert.That(Shown(host, "place-name"), Is.GreaterThan(0));
+            Assert.That(Shown(host, "place-badge"), Is.EqualTo(0), "open: no badges");
+
+            Assert.That(host.Window.RunCommand("ui.sidepanel.narrow"), Is.True);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Shown(host, "place-name"), Is.EqualTo(0), "strip: no names");
+            Assert.That(Shown(host, "place-icon"), Is.EqualTo(0), "strip: no icons");
+            Assert.That(Shown(host, "place-badge"), Is.GreaterThan(0), "strip: badges");
+            Assert.That(host.Window.NavigationSidebar.ViewModel.MountsSection.Items[0].Badge, Is.EqualTo("GA"));
+        }
+
+        // How many text blocks of a class are visible in the side panel.
+        private static int Shown(MainWindowTestHost host, string cls)
+        {
+            int n = 0;
+            using System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.NavigationSidebar.GetVisualDescendants().GetEnumerator();
+            while (e.MoveNext())
+            {
+                if (e.Current is TextBlock t && t.Classes.Contains(cls) && t.IsEffectivelyVisible)
+                    n++;
+            }
+
+            return n;
         }
 
         private static void CheckItems(ItemCollection items)

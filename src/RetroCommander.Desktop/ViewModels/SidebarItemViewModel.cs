@@ -36,8 +36,18 @@ namespace RetroCommander.Desktop.ViewModels
         public string Name
         {
             get => _name;
-            set => SetProperty(ref _name, value);
+            set
+            {
+                if (SetProperty(ref _name, value))
+                    OnPropertyChanged(nameof(Badge));
+            }
         }
+
+        /// <summary>
+        /// Gets the short badge shown for the item while the side panel is a narrow strip: the drive letter with its
+        /// colon for a drive, otherwise the first two letters of the name in capitals.
+        /// </summary>
+        public string Badge => _name.Length > 2 ? _name.Substring(0, 2).ToUpperInvariant() : _name.ToUpperInvariant();
 
         /// <summary>
         /// Gets or sets the path the item points at: a drive root, a folder path, or a mount URN.

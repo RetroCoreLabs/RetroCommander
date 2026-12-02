@@ -68,6 +68,14 @@ namespace RetroCommander.Desktop.Tests
             using var frame = host.Window.CaptureRenderedFrame();
             Assert.That(frame, Is.Not.Null);
             frame!.Save(Path.Combine(dir, name + ".png"));
+
+            // The same window with the side panel as a narrow strip.
+            host.Window.Frame.SidePanelState = RetroFrame.Avalonia.Controls.SidePanelState.Narrow;
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            using var strip = host.Window.CaptureRenderedFrame();
+            strip!.Save(Path.Combine(dir, name + "-strip.png"));
             host.Window.Close();
         }
     }

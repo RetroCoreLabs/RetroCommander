@@ -29,7 +29,7 @@ namespace RetroCommander.Desktop.ViewModels
         public SidebarSectionViewModel ThisPcSection { get; } = SidebarSectionViewModel.CreateThisPcSection();
 
         /// <summary>
-        /// Gets the "User Folders" section, filled at startup with Home, Desktop and Documents
+        /// Gets the "Folders" section, filled at startup with Home, Desktop and Documents
         /// when those folders exist.
         /// </summary>
         public SidebarSectionViewModel UserFoldersSection { get; } = SidebarSectionViewModel.CreateUserFoldersSection();

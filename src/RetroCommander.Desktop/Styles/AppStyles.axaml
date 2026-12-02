@@ -273,6 +273,46 @@
     <Setter Property="BorderThickness" Value="4,0,0,0"/>
   </Style>
 
+  <!-- Places in the side panel. Open: icon, name and type. Narrow strip (Border.side-panel.narrow, set by the frame):
+       only a two-letter badge per place, with the full name as tooltip (UI style guide section 3). -->
+  <Style Selector="Button.sidebar-item">
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="StackPanel.place-list">
+    <Setter Property="Margin" Value="16,4,0,0"/>
+  </Style>
+  <Style Selector="TextBlock.place-badge">
+    <Setter Property="IsVisible" Value="False"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow StackPanel.place-list">
+    <Setter Property="Margin" Value="0"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.place-badge">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.place-icon">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.place-name">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.place-title">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.place-chevron">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <!-- The type's own IsVisible is bound (empty types are hidden), so the strip takes its width away instead. -->
+  <Style Selector="Border.side-panel.narrow TextBlock.place-type">
+    <Setter Property="MaxWidth" Value="0"/>
+  </Style>
+
   <!-- Quick Access Styles -->
   <Style Selector="Border.quick-access-item">
     <Setter Property="Background" Value="Transparent"/>
