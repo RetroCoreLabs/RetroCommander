@@ -25,7 +25,7 @@ namespace RetroCommander.Desktop
     /// </remarks>
     public partial class SettingsPage : UserControl
     {
-        private static readonly string[] s_sections = { "Appearance", "File viewer", "Mounts", "File transfers", "File associations" };
+        private static readonly string[] s_sections = { "Appearance", "File viewer", "Mounts", "File transfers", "File associations", "About" };
 
         // Curated monospace choices for the file viewer. Tag is the actual font-family stack;
         // the leading family is preferred, with fallbacks so it always resolves to a mono font.
@@ -86,8 +86,9 @@ namespace RetroCommander.Desktop
             _writeCore = writeCore ?? core.Write;
             InitializeComponent();
             _populating = true;
-            // File links are a Windows thing; elsewhere that last section is left out.
-            SectionList.ItemsSource = OperatingSystem.IsWindows() ? s_sections : s_sections[..^1];
+            // File links are a Windows thing; elsewhere that section, the one before About, is left out.
+            SectionList.ItemsSource = OperatingSystem.IsWindows() ? s_sections : [.. s_sections[..^2], s_sections[^1]];
+            AboutLines.Text = "RetroCommander\n" + MainWindow.AboutText();
             _populating = false;
             PopulateFileAssociations(associations);
             Populate();
@@ -262,9 +263,9 @@ namespace RetroCommander.Desktop
         // Shows the chosen section only.
         private void OnSectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            Control[] sections = { AppearanceSection, FileViewerSection, MountsSection, FileTransfersSection, FileAssociationsSection };
+            Control[] sections = { AppearanceSection, FileViewerSection, MountsSection, FileTransfersSection, FileAssociationsSection, AboutSection };
             for (int i = 0; i < sections.Length; i++)
-                sections[i].IsVisible = i == SectionList.SelectedIndex;
+                sections[i].IsVisible = s_sections[i] == SectionList.SelectedItem as string;
         }
 
         private void OnThemeApplied(string themeId) => PopulateThemes();

@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rf="using:RetroFrame.Avalonia.Controls"
+        xmlns:controls="using:RetroCommander.Desktop.Controls"
         xmlns:fluentIcons="using:FluentIcons.Avalonia">
 
   <!--
@@ -290,6 +291,10 @@
   <Style Selector="TextBlock.place-type">
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Margin" Value="6,0,0,0"/>
+  </Style>
+  <!-- "Coloured icons" off: the section names are text only (UI style guide section 9). -->
+  <Style Selector="controls|NavigationSidebar.plain TextBlock.place-picture">
+    <Setter Property="IsVisible" Value="False"/>
   </Style>
   <Style Selector="rf|ItemTile.place-tile">
     <Setter Property="Margin" Value="0,0,8,0"/>

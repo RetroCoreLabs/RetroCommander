@@ -147,8 +147,16 @@ namespace RetroCommander.Desktop.Themes
         /// </summary>
         public static UiSettings Instance => s_instance ??= Load();
 
+        /// <summary>
+        /// Gets or sets the file the settings are read from and written to; null for the user's own. The tests set it
+        /// before the app starts, so they never touch the user's settings.
+        /// </summary>
+        internal static string? FileForTests { get; set; }
+
         private static string GetSettingsPath()
         {
+            if (FileForTests != null)
+                return FileForTests;
             string dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "RetroCommander");

@@ -317,17 +317,43 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(box, Is.Not.Null);
             Border tile = (Border)host.Window.FindControl<ItemTile>("SubjectTile")!.Children[0];
             Assert.That(tile.Background, Is.Not.Null);
+            Assert.That(Shown(host, "place-picture"), Is.EqualTo(6));
             try
             {
                 Assert.That(host.Window.RunCommand("ui.icons.coloured", "off"), Is.True);
                 Assert.That(tile.Background, Is.Null);
+                string real = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "RetroCommander", "ui-settings.json");
+                Assert.That(Themes.UiSettings.FileForTests, Is.Not.Null.And.Not.EqualTo(real));
+                Assert.That(System.IO.File.ReadAllText(Themes.UiSettings.FileForTests!), Does.Contain("PlainIcons"), "saved in the tests' own file");
+                Assert.That(Shown(host, "place-picture"), Is.EqualTo(0), "the section names are text only");
+                Assert.That(Shown(host, "place-title"), Is.EqualTo(6));
                 Assert.That(box!.IsChecked, Is.False);
                 box.IsChecked = true;
                 Assert.That(tile.Background, Is.Not.Null);
+                Assert.That(Shown(host, "place-picture"), Is.EqualTo(6));
             }
             finally
             {
                 RetroFrame.Avalonia.Themes.ThemeManager.Instance.SetColouredIcons(true, persist: false);
+            }
+        }
+
+        // About is the last section of the settings and shows the version, and nothing else is shown with it.
+        [AvaloniaTest]
+        public void Settings_LastSectionIsAbout()
+        {
+            SettingsPage page = new SettingsPage(new Themes.UiSettings(), () => { }, new RetroCommander.Core.Configuration.RetroCommanderSettings(), associations: null);
+            try
+            {
+                Assert.That(page.SectionList.Items[page.SectionList.Items.Count - 1], Is.EqualTo("About"));
+                page.SectionList.SelectedItem = "About";
+                Assert.That(page.AboutSection.IsVisible, Is.True);
+                Assert.That(page.FileAssociationsSection.IsVisible, Is.False);
+                Assert.That(page.AboutLines.Text, Does.Contain("Version " + RetroCommander.Core.BuildIdentity.Version));
+            }
+            finally
+            {
+                page.Release();
             }
         }
 

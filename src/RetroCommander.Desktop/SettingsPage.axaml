@@ -177,6 +177,14 @@
                     </StackPanel>
                 </Border>
 
+                <!-- About is the last section in every app (UI style guide section 4). -->
+                <Border Name="AboutSection" Classes="panel-border" Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="About" Classes="fluent-text-header"/>
+                        <SelectableTextBlock Name="AboutLines" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
         </Grid>

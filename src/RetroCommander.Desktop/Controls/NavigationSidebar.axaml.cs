@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using RetroCommander.Desktop.ViewModels;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop.Controls
 {
@@ -106,6 +107,26 @@ namespace RetroCommander.Desktop.Controls
             ViewModel = new NavigationSidebarViewModel();
             DataContext = ViewModel;
         }
+
+        /// <inheritdoc/>
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            ThemeManager.Instance.Applied += OnThemeApplied;
+            ShowPictures();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            ThemeManager.Instance.Applied -= OnThemeApplied;
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        private void OnThemeApplied(string themeId) => ShowPictures();
+
+        // The pictures before the section names go with "Coloured icons" (UI style guide section 9).
+        private void ShowPictures() => Classes.Set("plain", !ThemeManager.Instance.ColouredIcons);
 
         private void OnSectionHeaderClicked(object? sender, PointerPressedEventArgs e)
         {

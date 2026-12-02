@@ -47,7 +47,7 @@
                     Tag="ThisPC">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" 
-                          Text="{Binding ThisPcSection.Icon}"
+                          Text="{Binding ThisPcSection.Icon}" Classes="place-picture"
                           FontSize="16" 
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" 
@@ -109,7 +109,7 @@
                     Tag="UserFolders">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" 
-                          Text="{Binding UserFoldersSection.Icon}"
+                          Text="{Binding UserFoldersSection.Icon}" Classes="place-picture"
                           FontSize="16" 
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" 
@@ -165,7 +165,7 @@
                     Tag="Favorites">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0"
-                          Text="{Binding FavoritesSection.Icon}"
+                          Text="{Binding FavoritesSection.Icon}" Classes="place-picture"
                           FontSize="16"
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1"
@@ -227,7 +227,7 @@
                     Tag="Recents">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" 
-                          Text="{Binding RecentsSection.Icon}"
+                          Text="{Binding RecentsSection.Icon}" Classes="place-picture"
                           FontSize="16" 
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" 
@@ -289,7 +289,7 @@
                     Tag="Mounts">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" 
-                          Text="{Binding MountsSection.Icon}"
+                          Text="{Binding MountsSection.Icon}" Classes="place-picture"
                           FontSize="16" 
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" 
@@ -351,7 +351,7 @@
                     Tag="Servers">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" 
-                          Text="{Binding ServersSection.Icon}"
+                          Text="{Binding ServersSection.Icon}" Classes="place-picture"
                           FontSize="16" 
                           Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" 
