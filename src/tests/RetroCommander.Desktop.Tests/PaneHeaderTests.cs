@@ -55,7 +55,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(Same(host.Window.RightPanelPath.Text, sub), Is.True, host.Window.RightPanelPath.Text);
 
             // Back returns the right pane to the image's folder.
-            host.Window.BtnRightBack.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(host.Window.BtnRightBack)).Invoke();
             Assert.That(MainWindowTestHost.PollUntil(() => Same(host.Window.RightPanelPath.Text, host.Folder)), Is.True, host.Window.RightPanelPath.Text);
 
             // Ctrl+L: the cursor goes to the active pane's path box (the right one, used last).

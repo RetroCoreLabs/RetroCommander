@@ -6,9 +6,11 @@
 //
 
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using RetroCommander.Desktop.Services.Mcp;
 using RetroCommander.Desktop.Themes;
 using RetroFrame.Avalonia.Themes;
 
@@ -65,9 +67,29 @@ public partial class App : Application
             }
 
             desktop.MainWindow = window;
+            StartMcp(desktop, window);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // The MCP server lives as long as the window (UI style guide section 13). A port that is taken is said in the
+    // error strip, and the program runs on without the server.
+    private static async void StartMcp(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window)
+    {
+        CommanderMcpServer server;
+        try
+        {
+            server = await CommanderMcpServer.StartAsync(window, CommanderMcpServer.DefaultPort);
+        }
+        catch (InvalidOperationException ex)
+        {
+            window.ShowMcp("MCP off", ex.Message);
+            return;
+        }
+
+        window.ShowMcp("MCP 127.0.0.1:" + CommanderMcpServer.DefaultPort, null);
+        desktop.Exit += (_, _) => Task.Run(() => server.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(3));
     }
 
     // The theme picker applies and saves at once (UI style guide section 4).

@@ -30,7 +30,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(MainWindowTestHost.PollUntil(() => host.Status.StartsWith("Ready")), Is.True, host.Status);
 
             host.Window.LeftPanelPath.Focus();
-            host.Window.LeftPanelPath.Text = host.Folder + "\no such folder";
+            host.Window.LeftPanelPath.Text = host.Folder + "\\no such folder";
             host.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, "status: " + host.Status);
             Assert.That(host.Status, Is.EqualTo("Ready"), "the bottom row has no error in it");
@@ -110,7 +110,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(Shown(host, "place-name"), Is.GreaterThan(0));
             Assert.That(Shown(host, "place-badge"), Is.EqualTo(0), "open: no badges");
 
-            Assert.That(host.Window.RunCommand("ui.sidepanel.narrow"), Is.True);
+            Assert.That(host.Window.RunCommand("ui.sidepanel.set", "narrow"), Is.True);
             Dispatcher.UIThread.RunJobs();
             Assert.That(Shown(host, "place-name"), Is.EqualTo(0), "strip: no names");
             Assert.That(Shown(host, "place-icon"), Is.EqualTo(0), "strip: no icons");

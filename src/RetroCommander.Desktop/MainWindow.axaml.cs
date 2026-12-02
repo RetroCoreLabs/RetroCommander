@@ -422,10 +422,6 @@ public partial class MainWindow : Window
             : "Connect to " + connection.Name + " again");
     }
 
-    private void OnLeftConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(true);
-
-    private void OnRightConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(false);
-
     private async Task ToggleConnectionAsync(bool left)
     {
         ConnectedFileSource? connection = ((left ? _leftPanel : _rightPanel) as FileSourcePanel)?.Connection;
@@ -555,9 +551,13 @@ public partial class MainWindow : Window
 
         e.Handled = true;
         string path = box.Text?.Trim() ?? string.Empty;
-        if (path.Length == 0)
-            return;
+        if (path.Length > 0)
+            await GoToTypedPathAsync(path, left);
+    }
 
+    // Opens a typed folder in a pane.
+    private async Task GoToTypedPathAsync(string path, bool left)
+    {
         SetActivePanel(left);
         (left ? LeftPanel : RightPanel).Focus();
         try
@@ -1269,17 +1269,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
-    {
-        if (_leftPanelActive)
-            await RefreshLeftPanelAsync();
-        else
-            await RefreshRightPanelAsync();
-
-        UpdatePathBox(); // Update path after refresh
-        SetStatus("Refreshed");
-    }
-
     /// <summary>
     /// The lines under the title in Help, About: what the program is, its version, the commit it was
     /// built from (and whether the tree had uncommitted changes), the build date and time, and the
@@ -1590,16 +1579,6 @@ public partial class MainWindow : Window
             await TryBeginDragAsync(LeftPanel, _leftPanel, e);
     }
 
-    private async void OnLeftPropertiesClick(object? sender, RoutedEventArgs e)
-    {
-        await ShowPropertiesAsync(_leftPanel);
-    }
-
-    private async void OnRightPropertiesClick(object? sender, RoutedEventArgs e)
-    {
-        await ShowPropertiesAsync(_rightPanel);
-    }
-
     /// <summary>
     /// Right-click "Properties" (see MainWindow.axaml's DataGrid.ContextMenu). Uses the panel's
     /// selection directly rather than the multi-select GetSelection helper (see
@@ -1661,20 +1640,6 @@ public partial class MainWindow : Window
 
         return path.Replace('/', System.IO.Path.DirectorySeparatorChar);
     }
-
-    // Right-click "Open Read/Write" / "Open Read Only" — mount the selected disk image with an
-    // explicit mode, overriding the automount preference for this one mount.
-    private void OnLeftOpenReadWriteClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_leftPanel, MountMode.ReadWrite, true);
-
-    private void OnLeftOpenReadOnlyClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_leftPanel, MountMode.ReadOnly, true);
-
-    private void OnRightOpenReadWriteClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_rightPanel, MountMode.ReadWrite, false);
-
-    private void OnRightOpenReadOnlyClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_rightPanel, MountMode.ReadOnly, false);
 
     /// <summary>
     /// Mounts the panel's currently-selected disk image with an explicit <see cref="MountMode"/>,
@@ -1743,17 +1708,6 @@ public partial class MainWindow : Window
 
     // ---- Convert disk image (raw .img/.hdd <-> fixed VHD .vhd) ----------------------------------
 
-    // File menu: the selected file of the active panel when it is a file on the local disk,
-    // otherwise an empty dialog where the user picks the source.
-    private void OnConvertDiskImageClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_leftPanelActive ? _leftPanel : _rightPanel, SelectedLocalFile(_leftPanelActive ? _leftPanel : _rightPanel));
-
-    private void OnLeftConvertClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_leftPanel, SelectedLocalFile(_leftPanel));
-
-    private void OnRightConvertClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_rightPanel, SelectedLocalFile(_rightPanel));
-
     private void OnLeftContextMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         ShowConvertItems(_leftPanel, LeftConvertToVhdMenuItem, LeftConvertToImgMenuItem);
@@ -1765,12 +1719,6 @@ public partial class MainWindow : Window
         ShowConvertItems(_rightPanel, RightConvertToVhdMenuItem, RightConvertToImgMenuItem);
         RightLoginMenuItem.IsVisible = FolderLogin.FolderFor(_rightPanel, LoginPath(_rightPanel, RightPanel)) != null;
     }
-
-    private async void OnLeftLoginClick(object? sender, RoutedEventArgs e)
-        => await LogInAsAsync(_leftPanel, LeftPanel, true);
-
-    private async void OnRightLoginClick(object? sender, RoutedEventArgs e)
-        => await LogInAsAsync(_rightPanel, RightPanel, false);
 
     // The path a login is asked about: the folder chosen in the list, or else the folder shown.
     private static string LoginPath(IFileSystemPanel? panel, DataGrid grid)
@@ -1900,6 +1848,8 @@ public partial class MainWindow : Window
         return File.Exists(full) ? full : null;
     }
 
+    // File menu: the selected file of the active panel when it is a file on the local disk,
+    // otherwise an empty dialog where the user picks the source.
     private async Task ShowConvertDialogAsync(IFileSystemPanel? panel, string? sourcePath)
     {
         ConvertDiskImageDialog dialog = new ConvertDiskImageDialog(sourcePath);
@@ -1923,16 +1873,6 @@ public partial class MainWindow : Window
             }
         }
     }
-
-    // File menu → uses the active panel; context menu → the specific panel.
-    private void OnDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_leftPanel);
-
-    private void OnRightDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_rightPanel);
 
     /// <summary>
     /// Shows disk information for any mounted volume.
@@ -1979,15 +1919,6 @@ public partial class MainWindow : Window
             _logger?.LogError("Disk Info failed", ex);
         }
     }
-
-    private void OnNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_leftPanel);
-
-    private void OnRightNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_rightPanel);
 
     /// <summary>
     /// Opens the post-mount NDFS disk info window for a mounted NDFS panel. The window operates on
@@ -2221,15 +2152,6 @@ public partial class MainWindow : Window
             : null;
     }
 
-    private void OnListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_leftPanel);
-
-    private void OnRightListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_rightPanel);
-
     private async Task ShowListingAsync(IFileSystemPanel? panel)
     {
         IRawDirectoryNames? raw = DrawsNames(panel);
@@ -2281,10 +2203,6 @@ public partial class MainWindow : Window
         BtnRightBack.IsEnabled = _rightHistory.CanGoBack();
     }
 
-    private void OnLeftBackClick(object? sender, RoutedEventArgs e) => GoBack(left: true);
-
-    private void OnRightBackClick(object? sender, RoutedEventArgs e) => GoBack(left: false);
-
     private async void GoBack(bool left)
     {
         SetActivePanel(left);
@@ -2306,56 +2224,47 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnLeftDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void OnLeftDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         e.Handled = true; // Prevent event from bubbling up
-
-        if (_leftPanel == null || LeftPanel.SelectedItem is not FileEntryViewModel vm) return;
-
-        if (vm.IsParentDirectory)
-        {
-            await _leftPanel.NavigateUpAsync();
-            await RefreshLeftPanelAsync();
-        }
-        else if (vm.Entry != null && vm.Entry.IsDirectory)
-        {
-            await EnterFolderAsync(_leftPanel, vm.Entry);
-            await RefreshLeftPanelAsync();
-        }
-        else if (vm.Entry != null && !vm.Entry.IsDirectory)
-        {
-            // Check if it's a disk image - if so, mount it
-            if (IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, _leftPanelActive);
-            }
-        }
+        RunInPane("ui.pane.enter", left: true);
     }
 
-    private async void OnRightDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void OnRightDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         e.Handled = true; // Prevent event from bubbling up
+        RunInPane("ui.pane.enter", left: false);
+    }
 
-        if (_rightPanel == null || RightPanel.SelectedItem is not FileEntryViewModel vm) return;
+    private void RunInPane(string command, bool left) => _commands[command].Invoke(new string?[] { left ? "left" : "right" });
+
+    // Opens the selected row: the up row, a folder, or a disk image.
+    private async Task EnterSelectedAsync(bool left)
+    {
+        IFileSystemPanel? panel = PanelOf(left);
+        if (panel == null || (left ? LeftPanel : RightPanel).SelectedItem is not FileEntryViewModel vm)
+            return;
 
         if (vm.IsParentDirectory)
         {
-            await _rightPanel.NavigateUpAsync();
-            await RefreshRightPanelAsync();
+            await panel.NavigateUpAsync();
         }
         else if (vm.Entry != null && vm.Entry.IsDirectory)
         {
-            await EnterFolderAsync(_rightPanel, vm.Entry);
-            await RefreshRightPanelAsync();
+            await EnterFolderAsync(panel, vm.Entry);
         }
-        else if (vm.Entry != null && !vm.Entry.IsDirectory)
+        else
         {
             // Check if it's a disk image - if so, mount it
-            if (IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, !_leftPanelActive);
-            }
+            if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
+                await MountDiskImageAsync(vm.Entry, sourceIsLeft: left);
+            return;
         }
+
+        if (left)
+            await RefreshLeftPanelAsync();
+        else
+            await RefreshRightPanelAsync();
     }
 
     // F-Key Handlers
@@ -3899,46 +3808,16 @@ File Viewer (F3):
         // Panel row clicks are handled by OnRightDoubleClick - keep this for compatibility
     }
 
-    private async void OnLeftPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    private void OnLeftPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (e.Key == Avalonia.Input.Key.Enter && _leftPanel != null && LeftPanel.SelectedItem is FileEntryViewModel vm)
-        {
-            if (vm.IsParentDirectory)
-            {
-                await _leftPanel.NavigateUpAsync();
-                await RefreshLeftPanelAsync();
-            }
-            else if (vm.Entry != null && vm.Entry.IsDirectory)
-            {
-                await EnterFolderAsync(_leftPanel, vm.Entry);
-                await RefreshLeftPanelAsync();
-            }
-            else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, true);
-            }
-        }
+        if (e.Key == Avalonia.Input.Key.Enter)
+            RunInPane("ui.pane.enter", left: true);
     }
 
-    private async void OnRightPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    private void OnRightPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (e.Key == Avalonia.Input.Key.Enter && _rightPanel != null && RightPanel.SelectedItem is FileEntryViewModel vm)
-        {
-            if (vm.IsParentDirectory)
-            {
-                await _rightPanel.NavigateUpAsync();
-                await RefreshRightPanelAsync();
-            }
-            else if (vm.Entry != null && vm.Entry.IsDirectory)
-            {
-                await EnterFolderAsync(_rightPanel, vm.Entry);
-                await RefreshRightPanelAsync();
-            }
-            else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, false);
-            }
-        }
+        if (e.Key == Avalonia.Input.Key.Enter)
+            RunInPane("ui.pane.enter", left: false);
     }
 
     private async void OnLeftUpClick(object? sender, RoutedEventArgs e)
@@ -3971,16 +3850,6 @@ File Viewer (F3):
                 SetStatus("Already at root directory");
             }
         }
-    }
-
-    private async void OnLeftRefreshClick(object? sender, RoutedEventArgs e)
-    {
-        await RefreshLeftPanelAsync();
-    }
-
-    private async void OnRightRefreshClick(object? sender, RoutedEventArgs e)
-    {
-        await RefreshRightPanelAsync();
     }
 
     // A yes/no question. The main button says what it does (Enter), and the other one leaves things as they are (Esc);

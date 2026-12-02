@@ -11,35 +11,78 @@ using System.Windows.Input;
 namespace RetroCommander.Desktop;
 
 /// <summary>
-/// A named UI action that a button, a menu item and a key can all run (UI style guide section 13).
+/// A named UI action that a button, a menu item, a key and the MCP server all run (UI style guide section 13).
 /// </summary>
 /// <remarks>
-/// The name follows the guide's <c>ui.thing.verb</c> pattern, so the same action can later be offered to the in-app
-/// MCP server by name.
+/// The name follows the guide's <c>ui.thing.verb</c> pattern. A menu item or button gives the first argument in its
+/// CommandParameter.
 /// </remarks>
 internal sealed class UiCommand : ICommand
 {
-    private readonly Run _run;
+    private readonly Run? _run;
+    private readonly RunWithArguments? _runWith;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="UiCommand"/> class.
+    /// Initializes a new instance of the <see cref="UiCommand"/> class for an action without arguments.
     /// </summary>
     /// <param name="name">
     /// The command's name, for example <c>ui.settings.open</c>.
     /// </param>
+    /// <param name="description">
+    /// What it does, for an MCP client.
+    /// </param>
     /// <param name="run">
     /// What the command does.
     /// </param>
-    public UiCommand(string name, Run run)
+    public UiCommand(string name, string description, Run run)
     {
         Name = name;
+        Description = description;
         _run = run;
+        Arguments = Array.Empty<string>();
     }
 
     /// <summary>
-    /// What a command does when it runs.
+    /// Initializes a new instance of the <see cref="UiCommand"/> class for an action with arguments.
+    /// </summary>
+    /// <param name="name">
+    /// The command's name, for example <c>ui.pane.goto</c>.
+    /// </param>
+    /// <param name="description">
+    /// What it does and what its arguments are, for an MCP client.
+    /// </param>
+    /// <param name="arguments">
+    /// The arguments' names, in order. A name that ends in a question mark may be left out.
+    /// </param>
+    /// <param name="run">
+    /// What the command does.
+    /// </param>
+    public UiCommand(string name, string description, string[] arguments, RunWithArguments run)
+    {
+        Name = name;
+        Description = description;
+        _runWith = run;
+        Arguments = arguments;
+    }
+
+    /// <summary>
+    /// What a command without arguments does when it runs.
     /// </summary>
     public delegate void Run();
+
+    /// <summary>
+    /// What a command with arguments does when it runs.
+    /// </summary>
+    /// <param name="values">
+    /// One value for each argument; null for one that was left out.
+    /// </param>
+    /// <returns>
+    /// The answer, or null when there is nothing to say.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown, with a message fit to show, when a value is wrong.
+    /// </exception>
+    public delegate string? RunWithArguments(string?[] values);
 
     /// <inheritdoc/>
     public event EventHandler? CanExecuteChanged
@@ -53,9 +96,42 @@ internal sealed class UiCommand : ICommand
     /// </summary>
     public string Name { get; }
 
+    /// <summary>
+    /// Gets what the command does.
+    /// </summary>
+    public string Description { get; }
+
+    /// <summary>
+    /// Gets the arguments' names, in order; a name that ends in a question mark may be left out.
+    /// </summary>
+    public string[] Arguments { get; }
+
     /// <inheritdoc/>
     public bool CanExecute(object? parameter) => true;
 
     /// <inheritdoc/>
-    public void Execute(object? parameter) => _run();
+    public void Execute(object? parameter)
+    {
+        string?[] values = new string?[Arguments.Length];
+        if (values.Length > 0)
+            values[0] = parameter as string;
+        Invoke(values);
+    }
+
+    /// <summary>
+    /// Runs the command.
+    /// </summary>
+    /// <param name="values">
+    /// One value for each of <see cref="Arguments"/>.
+    /// </param>
+    /// <returns>
+    /// The answer, or null when there is nothing to say.
+    /// </returns>
+    public string? Invoke(string?[] values)
+    {
+        if (_runWith != null)
+            return _runWith(values);
+        _run!();
+        return null;
+    }
 }

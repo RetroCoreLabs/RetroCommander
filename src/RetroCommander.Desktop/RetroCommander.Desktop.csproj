@@ -27,6 +27,9 @@
     </PackageReference>
     <PackageReference Include="FluentIcons.Avalonia" />
     <PackageReference Include="RetroFrame.Avalonia" />
+    <!-- The MCP server inside the program (Services/Mcp): Kestrel on 127.0.0.1 plus the MCP SDK. -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>

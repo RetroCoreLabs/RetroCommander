@@ -52,7 +52,7 @@ it is wrong.
 
 | Window / dialog | What it does |
 |---|---|
-| **Main** | Two panes, navigation sidebar, quick-access bar |
+| **Main** | A menu, the side panel (open, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed |
 | **Mount** / **Generic Mount** | Mount an image or a provider |
 | **New Image** | Create a blank image |
 | **Create NDFS Image** | A blank NDFS pack, with initial users |
@@ -66,6 +66,20 @@ it is wrong.
 | **File Viewer** | Look inside a file |
 | **Edit File** | Change it |
 | **Settings** | Application settings |
+
+## The MCP server
+
+While RetroCommander runs it is also an MCP server on `http://127.0.0.1:5722/mcp`, on this computer only. There is
+nothing else to start, and several clients can be connected at once. If the port is taken, the program says so and
+runs on without the server; it never picks another port. The bottom row shows whether it runs.
+
+```powershell
+claude mcp add --transport http retrocommander http://127.0.0.1:5722/mcp
+```
+
+Each tool is one of the window's named commands, the same ones the menu, the buttons and the keys run. Read
+`ui_state` first. A command that asks a question opens it on screen, and it must be answered with `ui_dialog_answer`;
+no tool skips a question. Not reachable this way: the system's own file pickers, dragging, and sorting by a column.
 
 ## What it is built on
 

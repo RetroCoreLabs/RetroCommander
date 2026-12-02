@@ -9,6 +9,9 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using RetroCommander.Core;
+using RetroCommander.Core.Abstractions;
+using RetroCommander.Core.Providers;
 using RetroCommander.Desktop.Controls;
 using RetroCommander.Desktop.ViewModels;
 using RetroFrame.Avalonia.Controls;
@@ -28,55 +31,95 @@ public partial class MainWindow
     /// <param name="name">
     /// The command's name, for example <c>ui.file.copy</c>.
     /// </param>
+    /// <param name="argument">
+    /// The command's first argument, or null.
+    /// </param>
     /// <returns>
     /// True when the command exists and was run.
     /// </returns>
-    internal bool RunCommand(string name)
+    internal bool RunCommand(string name, string? argument = null)
     {
         if (!_commands.TryGetValue(name, out UiCommand? command))
             return false;
 
-        command.Execute(null);
+        command.Execute(argument);
         return true;
     }
 
-    private void AddCommand(string name, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, run));
+    private void AddCommand(string name, string description, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, description, run));
+
+    private void AddCommand(string name, string description, string[] arguments, UiCommand.RunWithArguments run)
+        => _commands.Add(name, new UiCommand(name, description, arguments, run));
+
+    // What a command does in one pane.
+    private delegate void InPane(bool left);
+
+    // A command that works on a pane: left, right, or the active one when it is not said.
+    private void AddPaneCommand(string name, string description, InPane run)
+        => AddCommand(name, description + " The pane is left or right; the active one when left out.", new[] { "pane?" }, v =>
+        {
+            run(IsLeft(v[0]));
+            return null;
+        });
+
+    private IFileSystemPanel? PanelOf(bool left) => left ? _leftPanel : _rightPanel;
 
     // Fills the command table and gives every menu item and F-key button its command.
     private void SetUpCommands()
     {
-        AddCommand("ui.help.open", () => OnF1Help(null, null));
-        AddCommand("ui.image.new", () => OnF2NewImage(null, null));
-        AddCommand("ui.file.view", () => OnF3View(null, null));
-        AddCommand("ui.file.edit", () => _ = OnF4EditAsync());
-        AddCommand("ui.file.copy", () => _ = OnF5CopyAsync());
-        AddCommand("ui.file.move", () => _ = OnF6MoveAsync());
-        AddCommand("ui.file.rename", () => OnRenameClick(null, new RoutedEventArgs()));
-        AddCommand("ui.folder.new", () => _ = OnF7MkdirAsync());
-        AddCommand("ui.file.delete", () => _ = OnF8DeleteAsync());
-        AddCommand("ui.mount.open", () => OnF9Mount(null, null));
-        AddCommand("ui.app.quit", () => OnF10Quit(null, null));
-        AddCommand("ui.settings.open", () => OnSettingsClick(null, new RoutedEventArgs()));
-        AddCommand("ui.image.convert", () => OnConvertDiskImageClick(null, new RoutedEventArgs()));
-        AddCommand("ui.disk.info", () => OnDiskInfoClick(null, new RoutedEventArgs()));
-        AddCommand("ui.disk.ndfsinfo", () => OnNdfsDiskInfoClick(null, new RoutedEventArgs()));
-        AddCommand("ui.disk.listing", () => OnListingClick(null, new RoutedEventArgs()));
-        AddCommand("ui.pane.refresh", () => OnRefreshClick(null, new RoutedEventArgs()));
-        AddCommand("ui.pane.back", () => GoBack(_leftPanelActive));
-        AddCommand("ui.pane.up", UpInActivePane);
-        AddCommand("ui.pane.switch", SwitchPane);
-        AddCommand("ui.path.edit", FocusActivePath);
-        AddCommand("ui.sidepanel.open", () => Frame.SidePanelState = SidePanelState.Open);
-        AddCommand("ui.sidepanel.narrow", () => Frame.SidePanelState = SidePanelState.Narrow);
-        AddCommand("ui.sidepanel.hide", () => Frame.SidePanelState = SidePanelState.Hidden);
-        AddCommand("ui.log.open", () => OnLogClick(null, new RoutedEventArgs()));
-        AddCommand("ui.formats.open", () => OnSupportedFormatsClick(null, new RoutedEventArgs()));
-        AddCommand("ui.about.open", () => OnAboutClick(null, new RoutedEventArgs()));
+        AddCommand("ui.help.open", "Opens the help window.", () => OnF1Help(null, null));
+        AddCommand("ui.image.new", "Opens the window that makes a new disk image.", () => OnF2NewImage(null, null));
+        AddCommand("ui.file.view", "Views the selected file.", () => OnF3View(null, null));
+        AddCommand("ui.file.edit", "Edits the selected file.", () => _ = OnF4EditAsync());
+        AddCommand("ui.file.copy", "Copies the selected entries to the other pane.", () => _ = OnF5CopyAsync());
+        AddCommand("ui.file.move", "Moves the selected entries to the other pane.", () => _ = OnF6MoveAsync());
+        AddCommand("ui.file.rename", "Renames the selected entry.", () => OnRenameClick(null, new RoutedEventArgs()));
+        AddCommand("ui.folder.new", "Makes a new folder.", () => _ = OnF7MkdirAsync());
+        AddCommand("ui.file.delete", "Deletes the selected entries, after asking.", () => _ = OnF8DeleteAsync());
+        AddCommand("ui.mount.open", "Opens the mount window.", () => OnF9Mount(null, null));
+        AddCommand("ui.app.quit", "Quits RetroCommander.", () => OnF10Quit(null, null));
+        AddCommand("ui.settings.open", "Opens the settings.", () => OnSettingsClick(null, new RoutedEventArgs()));
+        AddPaneCommand("ui.image.convert", "Converts the selected disk image.", left => _ = ShowConvertDialogAsync(PanelOf(left), SelectedLocalFile(PanelOf(left))));
+        AddPaneCommand("ui.disk.info", "Shows information about the disk in the pane.", left => _ = ShowDiskInfoAsync(PanelOf(left)));
+        AddPaneCommand("ui.disk.ndfsinfo", "Shows the NDFS information of the disk in the pane.", left => _ = ShowNdfsDiskInfoAsync(PanelOf(left)));
+        AddPaneCommand("ui.disk.listing", "Shows the directory listing drawn as the machine does.", left => _ = ShowListingAsync(PanelOf(left)));
+        AddPaneCommand("ui.pane.enter", "Opens the selected row: a folder, the up row or a disk image.", left => _ = EnterSelectedAsync(left));
 
-        AddCommand("ui.error.dismiss", () => Frame.ErrorMessage = null);
+        // "Open Read/Write" / "Open Read Only" mount the selected disk image with an explicit mode, overriding the
+        // automount preference for this one mount.
+        AddPaneCommand("ui.image.open.readwrite", "Opens the selected disk image for reading and writing.", left => _ = OpenSelectedWithModeAsync(PanelOf(left), MountMode.ReadWrite, left));
+        AddPaneCommand("ui.image.open.readonly", "Opens the selected disk image for reading only.", left => _ = OpenSelectedWithModeAsync(PanelOf(left), MountMode.ReadOnly, left));
+        AddPaneCommand("ui.file.properties", "Shows the properties of the selected entry.", left => _ = ShowPropertiesAsync(PanelOf(left)));
+        AddPaneCommand("ui.pane.login", "Logs in to the folder, where the source asks for a user.", left => _ = LogInAsAsync(PanelOf(left), left ? LeftPanel : RightPanel, left));
+        AddPaneCommand("ui.pane.connection", "Connects or disconnects the pane's server.", left => _ = ToggleConnectionAsync(left));
+        AddPaneCommand("ui.pane.refresh", "Reads the pane again.", RefreshPane);
+        AddPaneCommand("ui.pane.back", "Goes back to the previous folder of the pane.", GoBack);
+        AddPaneCommand("ui.pane.up", "Goes up one folder in the pane.", UpInPane);
+        AddCommand("ui.pane.switch", "Makes the other pane the active one.", SwitchPane);
+        AddCommand("ui.path.edit", "Puts the cursor in the active pane's path.", FocusActivePath);
+        AddCommand("ui.sidepanel.set", "Sets the side panel: open, narrow or hidden.", new[] { "state" }, v =>
+        {
+            if (!System.Enum.TryParse(v[0], true, out SidePanelState state) || !System.Enum.IsDefined(state))
+                throw new System.ArgumentException("The side panel is open, narrow or hidden.");
+            Frame.SidePanelState = state;
+            return null;
+        });
+        AddCommand("ui.log.open", "Opens the log window.", () => OnLogClick(null, new RoutedEventArgs()));
+        AddCommand("ui.formats.open", "Shows the supported formats.", () => OnSupportedFormatsClick(null, new RoutedEventArgs()));
+        AddCommand("ui.about.open", "Shows the About window.", () => OnAboutClick(null, new RoutedEventArgs()));
+
+        AddCommand("ui.error.dismiss", "Takes away the error strip.", () => Frame.ErrorMessage = null);
         Frame.DismissErrorCommand = _commands["ui.error.dismiss"];
 
+        SetUpMcpCommands();
+
         GiveCommands(AppMenu.Items);
+        GiveCommands(LeftPanel.ContextMenu!.Items);
+        GiveCommands(RightPanel.ContextMenu!.Items);
+        Button[] headers = { BtnLeftBack, BtnLeftUp, LeftConnectionButton, BtnLeftRefresh, BtnRightBack, BtnRightUp, RightConnectionButton, BtnRightRefresh };
+        for (int i = 0; i < headers.Length; i++)
+            headers[i].Command = _commands[(string)headers[i].Tag!];
+
         if (KeyGrid.Children is { } keys)
         {
             for (int i = 0; i < keys.Count; i++)
@@ -132,12 +175,23 @@ public partial class MainWindow
         }
     }
 
-    private void UpInActivePane()
+    private void UpInPane(bool left)
     {
-        if (_leftPanelActive)
+        if (left)
             OnLeftUpClick(null, new RoutedEventArgs());
         else
             OnRightUpClick(null, new RoutedEventArgs());
+    }
+
+    private async void RefreshPane(bool left)
+    {
+        if (left)
+            await RefreshLeftPanelAsync();
+        else
+            await RefreshRightPanelAsync();
+
+        UpdatePathBox(); // Update path after refresh
+        SetStatus("Refreshed");
     }
 
     private void SwitchPane()

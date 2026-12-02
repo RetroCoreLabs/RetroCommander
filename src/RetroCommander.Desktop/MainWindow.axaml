@@ -57,9 +57,9 @@
                         <MenuItem Header="_Other pane" Tag="ui.pane.switch" InputGesture="Tab"/>
                         <Separator/>
                         <MenuItem Header="_Side panel">
-                            <MenuItem Header="_Open" Tag="ui.sidepanel.open"/>
-                            <MenuItem Header="_Narrow strip" Tag="ui.sidepanel.narrow"/>
-                            <MenuItem Header="_Hidden" Tag="ui.sidepanel.hide"/>
+                            <MenuItem Header="_Open" Tag="ui.sidepanel.set" CommandParameter="open"/>
+                            <MenuItem Header="_Narrow strip" Tag="ui.sidepanel.set" CommandParameter="narrow"/>
+                            <MenuItem Header="_Hidden" Tag="ui.sidepanel.set" CommandParameter="hidden"/>
                         </MenuItem>
                     </MenuItem>
                     <!-- Below the separator: what is mounted now, filled when the menu opens (FillMountsMenu). -->
@@ -93,11 +93,11 @@
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                                 <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                        <Button Name="BtnLeftBack" Click="OnLeftBackClick"
+                                        <Button Name="BtnLeftBack" Tag="ui.pane.back" CommandParameter="left"
                                                 Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
                                             <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
                                         </Button>
-                                        <Button Name="BtnLeftUp" Click="OnLeftUpClick"
+                                        <Button Name="BtnLeftUp" Tag="ui.pane.up" CommandParameter="left"
                                                 Classes="icon" AutomationProperties.Name="Up one folder"
                                                 ToolTip.Tip="Go up one directory">
                                             <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
@@ -117,9 +117,9 @@
                                                  ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
                                     </DockPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                        <Button Name="LeftConnectionButton" Click="OnLeftConnectionClick" Height="22" Padding="6,0"
+                                        <Button Name="LeftConnectionButton" Tag="ui.pane.connection" CommandParameter="left" Height="22" Padding="6,0"
                                                 Classes="fluent-button" IsVisible="False"/>
-                                        <Button Name="BtnLeftRefresh" Click="OnLeftRefreshClick"
+                                        <Button Name="BtnLeftRefresh" Tag="ui.pane.refresh" CommandParameter="left"
                                                 Classes="icon" AutomationProperties.Name="Refresh"
                                                 ToolTip.Tip="Refresh left panel">
                                             <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
@@ -190,24 +190,24 @@
                                 </DataGrid.Columns>
                                 <DataGrid.ContextMenu>
                                     <ContextMenu Opening="OnLeftContextMenuOpening">
-                                        <MenuItem Header="Open Read/_Write" Click="OnLeftOpenReadWriteClick"/>
-                                        <MenuItem Header="Open Read _Only" Click="OnLeftOpenReadOnlyClick"/>
+                                        <MenuItem Header="Open Read/_Write" Tag="ui.image.open.readwrite" CommandParameter="left"/>
+                                        <MenuItem Header="Open Read _Only" Tag="ui.image.open.readonly" CommandParameter="left"/>
                                         <Separator/>
-                                        <MenuItem Header="Properties" Click="OnLeftPropertiesClick"/>
-                                        <MenuItem Header="Disk Info..." Click="OnLeftDiskInfoClick"/>
+                                        <MenuItem Header="Properties" Tag="ui.file.properties" CommandParameter="left"/>
+                                        <MenuItem Header="Disk Info..." Tag="ui.disk.info" CommandParameter="left"/>
                                         <!-- Shown by the Opening handler for a disk image on the local disk:
                                              one or the other, by what the file holds (VHD footer or not). -->
                                         <MenuItem Header="Convert to .vhd..." Name="LeftConvertToVhdMenuItem"
-                                                  Click="OnLeftConvertClick" IsVisible="False"/>
+                                                  Tag="ui.image.convert" CommandParameter="left" IsVisible="False"/>
                                         <MenuItem Header="Convert to .img..." Name="LeftConvertToImgMenuItem"
-                                                  Click="OnLeftConvertClick" IsVisible="False"/>
+                                                  Tag="ui.image.convert" CommandParameter="left" IsVisible="False"/>
                                         <MenuItem Header="NDFS Disk Info..." Name="LeftNdfsDiskInfoMenuItem"
-                                                  Click="OnLeftNdfsDiskInfoClick" IsVisible="False"/>
+                                                  Tag="ui.disk.ndfsinfo" CommandParameter="left" IsVisible="False"/>
                                         <MenuItem Header="Directory listing..." Name="LeftListingMenuItem"
-                                                  Click="OnLeftListingClick" IsVisible="False"/>
+                                                  Tag="ui.disk.listing" CommandParameter="left" IsVisible="False"/>
                                         <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
                                         <MenuItem Header="Log in as..." Name="LeftLoginMenuItem"
-                                                  Click="OnLeftLoginClick" IsVisible="False"/>
+                                                  Tag="ui.pane.login" CommandParameter="left" IsVisible="False"/>
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                             </DataGrid>
@@ -229,11 +229,11 @@
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                                 <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                        <Button Name="BtnRightBack" Click="OnRightBackClick"
+                                        <Button Name="BtnRightBack" Tag="ui.pane.back" CommandParameter="right"
                                                 Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
                                             <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
                                         </Button>
-                                        <Button Name="BtnRightUp" Click="OnRightUpClick"
+                                        <Button Name="BtnRightUp" Tag="ui.pane.up" CommandParameter="right"
                                                 Classes="icon" AutomationProperties.Name="Up one folder"
                                                 ToolTip.Tip="Go up one directory">
                                             <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
@@ -253,9 +253,9 @@
                                                  ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
                                     </DockPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                        <Button Name="RightConnectionButton" Click="OnRightConnectionClick" Height="22" Padding="6,0"
+                                        <Button Name="RightConnectionButton" Tag="ui.pane.connection" CommandParameter="right" Height="22" Padding="6,0"
                                                 Classes="fluent-button" IsVisible="False"/>
-                                        <Button Name="BtnRightRefresh" Click="OnRightRefreshClick"
+                                        <Button Name="BtnRightRefresh" Tag="ui.pane.refresh" CommandParameter="right"
                                                 Classes="icon" AutomationProperties.Name="Refresh"
                                                 ToolTip.Tip="Refresh right panel">
                                             <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
@@ -326,24 +326,24 @@
                                 </DataGrid.Columns>
                                 <DataGrid.ContextMenu>
                                     <ContextMenu Opening="OnRightContextMenuOpening">
-                                        <MenuItem Header="Open Read/_Write" Click="OnRightOpenReadWriteClick"/>
-                                        <MenuItem Header="Open Read _Only" Click="OnRightOpenReadOnlyClick"/>
+                                        <MenuItem Header="Open Read/_Write" Tag="ui.image.open.readwrite" CommandParameter="right"/>
+                                        <MenuItem Header="Open Read _Only" Tag="ui.image.open.readonly" CommandParameter="right"/>
                                         <Separator/>
-                                        <MenuItem Header="Properties" Click="OnRightPropertiesClick"/>
-                                        <MenuItem Header="Disk Info..." Click="OnRightDiskInfoClick"/>
+                                        <MenuItem Header="Properties" Tag="ui.file.properties" CommandParameter="right"/>
+                                        <MenuItem Header="Disk Info..." Tag="ui.disk.info" CommandParameter="right"/>
                                         <!-- Shown by the Opening handler for a disk image on the local disk:
                                              one or the other, by what the file holds (VHD footer or not). -->
                                         <MenuItem Header="Convert to .vhd..." Name="RightConvertToVhdMenuItem"
-                                                  Click="OnRightConvertClick" IsVisible="False"/>
+                                                  Tag="ui.image.convert" CommandParameter="right" IsVisible="False"/>
                                         <MenuItem Header="Convert to .img..." Name="RightConvertToImgMenuItem"
-                                                  Click="OnRightConvertClick" IsVisible="False"/>
+                                                  Tag="ui.image.convert" CommandParameter="right" IsVisible="False"/>
                                         <MenuItem Header="NDFS Disk Info..." Name="RightNdfsDiskInfoMenuItem"
-                                                  Click="OnRightNdfsDiskInfoClick" IsVisible="False"/>
+                                                  Tag="ui.disk.ndfsinfo" CommandParameter="right" IsVisible="False"/>
                                         <MenuItem Header="Directory listing..." Name="RightListingMenuItem"
-                                                  Click="OnRightListingClick" IsVisible="False"/>
+                                                  Tag="ui.disk.listing" CommandParameter="right" IsVisible="False"/>
                                         <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
                                         <MenuItem Header="Log in as..." Name="RightLoginMenuItem"
-                                                  Click="OnRightLoginClick" IsVisible="False"/>
+                                                  Tag="ui.pane.login" CommandParameter="right" IsVisible="False"/>
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                             </DataGrid>
@@ -441,6 +441,7 @@
         <frame:AppFrame.BottomRight>
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <TextBlock Name="MountCountText" Text="No mounts"/>
+                <TextBlock Name="McpText" Text="MCP off"/>
                 <TextBlock Name="VersionText"/>
             </StackPanel>
         </frame:AppFrame.BottomRight>

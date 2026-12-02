@@ -284,9 +284,13 @@ namespace RetroCommander.Desktop.Controls
         private void OnPinToFavorites(object? sender, RoutedEventArgs e)
         {
             var item = SelectedItem ?? ViewModel.SelectedItem;
-            if (item == null)
-                return;
+            if (item != null)
+                TogglePin(item);
+        }
 
+        // Pins a place to the favorites, or takes it off when it is pinned.
+        internal void TogglePin(SidebarItemViewModel item)
+        {
             // Toggle: if this exact target is already a favorite, un-pin it; otherwise add it.
             if (ViewModel.IsFavorite(item.Path))
             {
