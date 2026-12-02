@@ -99,6 +99,9 @@
                                 </Grid>
                             </Border>
 
+                            <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
+                            <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
+
                             <!-- Left Panel Content -->
                             <DataGrid Grid.Row="1" Name="LeftPanel"
                                       Classes="fluent-datagrid"
@@ -115,12 +118,21 @@
                                       GridLinesVisibility="Horizontal"
                                       Margin="2">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Name" 
-                                                       Binding="{Binding Name, Mode=OneWay}" 
-                                                       Width="*" 
-                                                       MinWidth="150"
-                                                       CanUserResize="True"
-                                                       CanUserReorder="True"/>
+                                                                        <!-- Name with an icon: up arrow for the ".." row, folder, or file. -->
+                                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="150" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="Name">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                            ToolTip.Tip="{Binding Name}">
+                                                    <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <!-- Right-aligned Size (numeric values read better flush-right) -->
                                     <DataGridTemplateColumn Header="Size"
                                                        Width="120"
@@ -129,7 +141,7 @@
                                                        CanUserReorder="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding SizeFormatted}"
+                                                <TextBlock Text="{Binding SizeFormatted}" Classes="mono"
                                                            HorizontalAlignment="Stretch"
                                                            TextAlignment="Right"
                                                            VerticalAlignment="Center"
@@ -137,12 +149,15 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Modified"
-                                                       Binding="{Binding ModifiedFormatted, Mode=OneWay}"
-                                                       Width="180"
-                                                       MinWidth="120"
-                                                       CanUserResize="True"
-                                                       CanUserReorder="True"/>
+                                    <DataGridTemplateColumn Header="Modified" Width="150" MinWidth="120" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="ModifiedFormatted">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <TextBlock Text="{Binding ModifiedFormatted}" Classes="mono" TextAlignment="Right"
+                                                           HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                                 <DataGrid.ContextMenu>
                                     <ContextMenu Opening="OnLeftContextMenuOpening">
@@ -220,6 +235,9 @@
                                 </Grid>
                             </Border>
 
+                            <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
+                            <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
+
                             <!-- Right Panel Content -->
                             <DataGrid Grid.Row="1" Name="RightPanel"
                                       Classes="fluent-datagrid"
@@ -236,12 +254,21 @@
                                       GridLinesVisibility="Horizontal"
                                       Margin="2">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Name" 
-                                                       Binding="{Binding Name, Mode=OneWay}" 
-                                                       Width="*" 
-                                                       MinWidth="150"
-                                                       CanUserResize="True"
-                                                       CanUserReorder="True"/>
+                                                                        <!-- Name with an icon: up arrow for the ".." row, folder, or file. -->
+                                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="150" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="Name">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                            ToolTip.Tip="{Binding Name}">
+                                                    <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <!-- Right-aligned Size (numeric values read better flush-right) -->
                                     <DataGridTemplateColumn Header="Size"
                                                        Width="120"
@@ -250,7 +277,7 @@
                                                        CanUserReorder="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding SizeFormatted}"
+                                                <TextBlock Text="{Binding SizeFormatted}" Classes="mono"
                                                            HorizontalAlignment="Stretch"
                                                            TextAlignment="Right"
                                                            VerticalAlignment="Center"
@@ -258,12 +285,15 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Modified"
-                                                       Binding="{Binding ModifiedFormatted, Mode=OneWay}"
-                                                       Width="180"
-                                                       MinWidth="120"
-                                                       CanUserResize="True"
-                                                       CanUserReorder="True"/>
+                                    <DataGridTemplateColumn Header="Modified" Width="150" MinWidth="120" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="ModifiedFormatted">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <TextBlock Text="{Binding ModifiedFormatted}" Classes="mono" TextAlignment="Right"
+                                                           HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                                 <DataGrid.ContextMenu>
                                     <ContextMenu Opening="OnRightContextMenuOpening">

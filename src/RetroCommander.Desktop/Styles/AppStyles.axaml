@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fluentIcons="using:FluentIcons.Avalonia">
 
   <!--
     RetroCommander's own styles: the two panes, the F-key bar, the sidebar, the toolbar and the
@@ -21,9 +22,30 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
   </Style>
 
+  <!-- The active pane is marked by an accent line along its top (Border.pane-line), not a thick outline. -->
   <Style Selector="Border.panel-active">
-    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
-    <Setter Property="BorderThickness" Value="2"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="Border.pane-line">
+    <Setter Property="Height" Value="2"/>
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Border.panel-active Border.pane-line">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <!-- File list rows: sizes and dates in the monospace font so digits line up; icons in the secondary colour,
+       folders in the accent colour. -->
+  <Style Selector="DataGrid TextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
+  </Style>
+  <Style Selector="fluentIcons|SymbolIcon.row-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+  <Style Selector="fluentIcons|SymbolIcon.row-icon.folder">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
   </Style>
 
   <Style Selector="Border.panel-inactive">

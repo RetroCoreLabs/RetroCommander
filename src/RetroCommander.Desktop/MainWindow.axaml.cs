@@ -4160,30 +4160,41 @@ public class FileEntryViewModel
     public bool IsParentDirectory => _parentDirName != null;
 
     /// <summary>
-    /// Gets the name shown in the grid: the parent-directory text for the "go up" row, the name in square brackets
-    /// for a directory, the plain name for a file, or an empty string when there is no entry.
+    /// Gets the name shown in the grid: the parent-directory text for the "go up" row, otherwise the entry's own
+    /// name, or an empty string when there is no entry.
     /// </summary>
+    /// <remarks>
+    /// A folder is told apart by its icon (<see cref="IsFolder"/>), not by brackets round its name.
+    /// </remarks>
     public string Name
     {
         get
         {
             if (_parentDirName != null) return _parentDirName;
-            if (_entry == null) return "";
-            return _entry.IsDirectory ? $"[{_entry.Name}]" : _entry.Name;
+            return _entry?.Name ?? "";
         }
     }
 
     /// <summary>
-    /// Gets the size column text: the size in bytes with thousands separators for a file, the word DIR in angle brackets
-    /// for a directory, the word UP in angle brackets for the "go up" row, or an empty string when there is no entry.
+    /// Gets whether the row is a folder, shown with a folder icon.
+    /// </summary>
+    public bool IsFolder => _parentDirName == null && _entry != null && _entry.IsDirectory;
+
+    /// <summary>
+    /// Gets whether the row is a file, shown with a file icon.
+    /// </summary>
+    public bool IsFile => _parentDirName == null && _entry != null && !_entry.IsDirectory;
+
+    /// <summary>
+    /// Gets the size column text: the size in bytes with thousands separators for a file, and an empty string for a
+    /// folder, the "go up" row, or a row with no entry.
     /// </summary>
     public string SizeFormatted
     {
         get
         {
-            if (_parentDirName != null) return "<UP>";
-            if (_entry == null) return "";
-            return _entry.IsDirectory ? "<DIR>" : $"{_entry.Size:N0}";
+            if (_parentDirName != null || _entry == null || _entry.IsDirectory) return "";
+            return $"{_entry.Size:N0}";
         }
     }
 

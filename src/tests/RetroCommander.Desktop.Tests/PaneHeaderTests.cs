@@ -9,6 +9,7 @@
 //  - the path is an edit box: Enter goes to the typed folder in THAT pane, Esc puts the folder back;
 //  - each pane has its own Back button, enabled once the pane has somewhere to go back to;
 //  - Ctrl+L puts the cursor in the active pane's path box.
+//  - file list rows: a folder shows its plain name with a folder icon and no size text.
 
 using System.IO;
 using Avalonia.Headless;
@@ -61,6 +62,34 @@ namespace RetroCommander.Desktop.Tests
             host.Window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
             Assert.That(host.Window.RightPanelPath.IsFocused, Is.True, "Ctrl+L focuses the active pane's path");
+        }
+
+        [AvaloniaTest]
+        public void FolderRow_PlainName_FolderIcon_NoSize()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            Directory.CreateDirectory(Path.Combine(host.Folder, "Sub folder"));
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+
+            FileEntryViewModel? folder = null;
+            FileEntryViewModel? up = null;
+            System.Collections.IEnumerable rows = host.Window.RightPanel.ItemsSource!;
+            foreach (object row in rows)
+            {
+                FileEntryViewModel vm = (FileEntryViewModel)row;
+                if (vm.IsParentDirectory) up = vm;
+                else if (vm.Entry != null && vm.Entry.IsDirectory) folder = vm;
+            }
+
+            Assert.That(folder, Is.Not.Null, "the sub folder is listed");
+            Assert.That(folder!.Name, Is.EqualTo("Sub folder"), "no brackets round a folder's name");
+            Assert.That(folder.IsFolder, Is.True);
+            Assert.That(folder.IsFile, Is.False);
+            Assert.That(folder.SizeFormatted, Is.Empty, "a folder has no size text");
+            Assert.That(up, Is.Not.Null);
+            Assert.That(up!.SizeFormatted, Is.Empty, "the up row has no size text");
+            Assert.That(up.IsFolder || up.IsFile, Is.False, "the up row has only the up icon");
         }
 
         private static bool Same(string? shown, string folder)
