@@ -21,6 +21,24 @@ namespace RetroCommander.Desktop.Tests
     [TestFixture]
     public class CommandTests
     {
+        // An error is shown in the red strip, not in the bottom row, and the named command takes it away.
+        [AvaloniaTest]
+        public void AnError_IsInTheStrip_UntilDismissed()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            host.Window.Show();
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Status.StartsWith("Ready")), Is.True, host.Status);
+
+            host.Window.LeftPanelPath.Focus();
+            host.Window.LeftPanelPath.Text = host.Folder + "\no such folder";
+            host.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, "status: " + host.Status);
+            Assert.That(host.Status, Is.EqualTo("Ready"), "the bottom row has no error in it");
+
+            Assert.That(host.Window.RunCommand("ui.error.dismiss"), Is.True);
+            Assert.That(host.Error, Is.Empty);
+        }
+
         // Every menu item that does something has its command, and every F-key button has the one its key runs.
         [AvaloniaTest]
         public void EveryMenuItemAndKeyButton_HasACommand()

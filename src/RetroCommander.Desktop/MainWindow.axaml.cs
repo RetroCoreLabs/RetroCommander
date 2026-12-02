@@ -223,7 +223,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException || ex is System.Text.Json.JsonException || ex is UnauthorizedAccessException)
         {
             _logger?.LogError("Could not read the saved connections", ex);
-            SetStatus("✗ Could not read the saved connections: " + ex.Message);
+            SetError("Could not read the saved connections: " + ex.Message);
         }
 
         NavigationSidebar.ViewModel.SetServers(rows);
@@ -234,7 +234,7 @@ public partial class MainWindow : Window
         MountDialog dialog = NewMountDialog();
         if (!dialog.SelectSaved(name))
         {
-            SetStatus("✗ The saved connection " + name + " is gone");
+            SetError("The saved connection " + name + " is gone");
             LoadSavedServers();
             return;
         }
@@ -392,7 +392,7 @@ public partial class MainWindow : Window
             UpdateConnectionUi(true);
             UpdateConnectionUi(false);
             if (state == ConnectionState.Disconnected)
-                SetStatus("✗ Lost the connection to " + source.Name + (reason == null ? string.Empty : ": " + reason) + ". Press Reconnect to try again.");
+                SetError("Lost the connection to " + source.Name + (reason == null ? string.Empty : ": " + reason) + ". Press Reconnect to try again.");
         });
     }
 
@@ -452,7 +452,7 @@ public partial class MainWindow : Window
         }
         catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
         {
-            SetStatus("✗ Could not connect to " + connection.Name + ": " + ex.Message);
+            SetError("Could not connect to " + connection.Name + ": " + ex.Message);
         }
 
         UpdateConnectionUi(left);
@@ -568,7 +568,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _logger?.LogError($"Address navigation failed: {ex.Message}", ex);
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
 
         UpdatePathBox();
@@ -608,7 +608,7 @@ public partial class MainWindow : Window
             string fullPath = Path.GetFullPath(imagePath.Trim('"'));
             if (!File.Exists(fullPath))
             {
-                SetStatus($"✗ File not found: {fullPath}");
+                SetError($"File not found: {fullPath}");
                 _logger?.LogWarning($"Startup image not found: {fullPath}");
                 return;
             }
@@ -616,7 +616,7 @@ public partial class MainWindow : Window
             string? folder = Path.GetDirectoryName(fullPath);
             if (string.IsNullOrEmpty(folder))
             {
-                SetStatus($"✗ Invalid path: {fullPath}");
+                SetError($"Invalid path: {fullPath}");
                 return;
             }
 
@@ -627,7 +627,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error opening {imagePath}: {ex.Message}");
+            SetError($"Error opening {imagePath}: {ex.Message}");
             _logger?.LogError($"Opening startup image {imagePath} failed", ex);
         }
     }
@@ -669,7 +669,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error initializing: {ex.Message}");
+            SetError($"Error initializing: {ex.Message}");
             _logger?.LogError($"InitializeDefaultPanels failed", ex);
         }
     }
@@ -763,7 +763,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error refreshing left: {ex.Message}");
+            SetError($"Error refreshing left: {ex.Message}");
             _logger?.LogError($"RefreshLeftPanel failed: {ex.Message}", ex);
             _leftHistory.NavigationCompleted();
         }
@@ -812,7 +812,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error refreshing right: {ex.Message}");
+            SetError($"Error refreshing right: {ex.Message}");
             _logger?.LogError($"RefreshRightPanel failed: {ex.Message}", ex);
             _rightHistory.NavigationCompleted();
         }
@@ -821,6 +821,25 @@ public partial class MainWindow : Window
     private void SetStatus(string message)
     {
         Frame.StatusText = message;
+    }
+
+    // An error goes in the red strip at the top of the window, where it stays until it is dismissed or replaced by a
+    // newer one (UI style guide section 7); the bottom row is for normal status only, and stops saying "Copying...".
+    private void SetError(string message)
+    {
+        Frame.ErrorMessage = message;
+        Frame.StatusText = "Ready";
+        _logger?.LogWarning("Shown to the user: " + message);
+    }
+
+    // A batch that did everything is normal status; one that left something undone is an error.
+    private void ShowBatchResult(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
+    {
+        string text = FormatBatchStatus(verb, result, selection);
+        if (result.AllSucceeded)
+            SetStatus(text);
+        else
+            SetError(text);
     }
 
     // Event Handlers
@@ -1062,11 +1081,11 @@ public partial class MainWindow : Window
             var result = await _fileOps.CopyManyAsync(toProcess, targetPanel, options);
 
             await (ReferenceEquals(targetPanel, _rightPanel) ? RefreshRightPanelAsync() : RefreshLeftPanelAsync());
-            SetStatus(FormatBatchStatus("Copied", result, toProcess));
+            ShowBatchResult("Copied", result, toProcess);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1096,14 +1115,14 @@ public partial class MainWindow : Window
         // Check if source filesystem is read-only (need to delete from source)
         if (sourcePanel.IsReadOnly)
         {
-            SetStatus("Cannot move: source filesystem is read-only");
+            SetError("Cannot move: source filesystem is read-only");
             return;
         }
 
         // Check if target filesystem is read-only
         if (targetPanel.IsReadOnly)
         {
-            SetStatus("Cannot move: target filesystem is read-only");
+            SetError("Cannot move: target filesystem is read-only");
             return;
         }
 
@@ -1142,11 +1161,11 @@ public partial class MainWindow : Window
             // Refresh both panels since files moved from source to target
             await RefreshLeftPanelAsync();
             await RefreshRightPanelAsync();
-            SetStatus(FormatBatchStatus("Moved", result, toProcess));
+            ShowBatchResult("Moved", result, toProcess);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1166,7 +1185,7 @@ public partial class MainWindow : Window
         // Check if filesystem is read-only
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot delete: filesystem is read-only");
+            SetError("Cannot delete: filesystem is read-only");
             return;
         }
 
@@ -1190,11 +1209,11 @@ public partial class MainWindow : Window
             var result = await _fileOps.DeleteManyAsync(selection, activePanel);
 
             await (_leftPanelActive ? RefreshLeftPanelAsync() : RefreshRightPanelAsync());
-            SetStatus(FormatBatchStatus("Deleted", result, selection));
+            ShowBatchResult("Deleted", result, selection);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1213,7 +1232,7 @@ public partial class MainWindow : Window
         // Check if filesystem is read-only
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot rename: filesystem is read-only");
+            SetError("Cannot rename: filesystem is read-only");
             return;
         }
 
@@ -1241,12 +1260,12 @@ public partial class MainWindow : Window
             }
             else
             {
-                SetStatus($"Rename failed: {result.ErrorMessage}");
+                SetError($"Rename failed: {result.ErrorMessage}");
             }
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1435,7 +1454,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to open log: {ex.Message}");
+            SetError($"Failed to open log: {ex.Message}");
         }
     }
 
@@ -1685,7 +1704,7 @@ public partial class MainWindow : Window
             string fullPath = Path.GetFullPath(Path.Combine(panel.CurrentPath, entry.Name));
             if (!File.Exists(fullPath))
             {
-                SetStatus($"Cannot open: '{fullPath}' not found.");
+                SetError($"Cannot open: '{fullPath}' not found.");
                 return;
             }
 
@@ -1712,12 +1731,12 @@ public partial class MainWindow : Window
         catch (IOException ex)
         {
             // MountMode.ReadWrite could not obtain write access — say so instead of degrading.
-            SetStatus($"✗ Cannot mount {modeLabel}: {ex.Message}");
+            SetError($"Cannot mount {modeLabel}: {ex.Message}");
             _logger?.LogError($"Open {modeLabel} failed for '{entry.Name}'", ex);
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Open {modeLabel} failed: {ex.Message}");
+            SetError($"Open {modeLabel} failed: {ex.Message}");
             _logger?.LogError($"Open {modeLabel} failed for '{entry.Name}'", ex);
         }
     }
@@ -1790,7 +1809,7 @@ public partial class MainWindow : Window
         }
         catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
         {
-            SetStatus("✗ " + ex.Message);
+            SetError("" + ex.Message);
         }
 
         if (left)
@@ -1819,7 +1838,7 @@ public partial class MainWindow : Window
                 LoginChoice? choice = await dialog.ShowDialog<LoginChoice?>(this);
                 if (choice == null)
                 {
-                    SetStatus("✗ Not logged in for " + folder);
+                    SetError("Not logged in for " + folder);
                     return;
                 }
 
@@ -1827,7 +1846,7 @@ public partial class MainWindow : Window
             }
             catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
             {
-                SetStatus("✗ " + ex.Message);
+                SetError("" + ex.Message);
                 return;
             }
         }
@@ -1928,7 +1947,7 @@ public partial class MainWindow : Window
     {
         if (panel == null)
         {
-            SetStatus("Disk Info: no active panel.");
+            SetError("Disk Info: no active panel.");
             return;
         }
 
@@ -1941,7 +1960,7 @@ public partial class MainWindow : Window
 
         if (panel is not DriverAdapterFileSystemPanel adapter || adapter.Driver == null)
         {
-            SetStatus($"Disk Info: '{panel.FileSystemType}' panels do not expose a disk image.");
+            SetError($"Disk Info: '{panel.FileSystemType}' panels do not expose a disk image.");
             return;
         }
 
@@ -1956,7 +1975,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Disk Info failed: {ex.Message}");
+            SetError($"Disk Info failed: {ex.Message}");
             _logger?.LogError("Disk Info failed", ex);
         }
     }
@@ -1983,7 +2002,7 @@ public partial class MainWindow : Window
 
         if (!string.Equals(panel.FileSystemType, "NDFS", StringComparison.OrdinalIgnoreCase))
         {
-            SetStatus("NDFS Disk Info: the active panel is not an NDFS volume.");
+            SetError("NDFS Disk Info: the active panel is not an NDFS volume.");
             return;
         }
 
@@ -1991,14 +2010,14 @@ public partial class MainWindow : Window
         if (panel is not DriverAdapterFileSystemPanel adapter ||
             adapter.Driver is not NdfsDriver ndfsDriver)
         {
-            SetStatus("NDFS Disk Info: could not reach the live NDFS driver for this panel.");
+            SetError("NDFS Disk Info: could not reach the live NDFS driver for this panel.");
             return;
         }
 
         var ndfs = ndfsDriver.GetFileSystem();
         if (ndfs == null)
         {
-            SetStatus("NDFS Disk Info: filesystem is not mounted.");
+            SetError("NDFS Disk Info: filesystem is not mounted.");
             return;
         }
 
@@ -2022,7 +2041,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"NDFS Disk Info failed: {ex.Message}");
+            SetError($"NDFS Disk Info failed: {ex.Message}");
             _logger?.LogError("NDFS Disk Info failed", ex);
         }
     }
@@ -2216,7 +2235,7 @@ public partial class MainWindow : Window
         IRawDirectoryNames? raw = DrawsNames(panel);
         if (raw == null)
         {
-            SetStatus("Directory listing: this disk's driver does not draw its names.");
+            SetError("Directory listing: this disk's driver does not draw its names.");
             return;
         }
 
@@ -2232,7 +2251,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Directory listing failed: " + ex.Message);
+            SetError("Directory listing failed: " + ex.Message);
         }
     }
 
@@ -2280,7 +2299,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                SetStatus($"✗ Failed to navigate back: {ex.Message}");
+                SetError($"Failed to navigate back: {ex.Message}");
                 _logger?.LogError($"Failed to navigate back", ex);
                 history.NavigationCompleted();
             }
@@ -2431,7 +2450,7 @@ File Viewer (F3):
             // list and the toolbar dropdown - same as mounting an existing image.
             if (!mountResult.HasValue)
             {
-                SetStatus($"✗ Failed to mount: {System.IO.Path.GetFileName(createdFilePath)}");
+                SetError($"Failed to mount: {System.IO.Path.GetFileName(createdFilePath)}");
                 return;
             }
 
@@ -2455,7 +2474,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to mount: {ex.Message}");
+            SetError($"Failed to mount: {ex.Message}");
         }
     }
 
@@ -2488,7 +2507,7 @@ File Viewer (F3):
             const long maxSize = 10 * 1024 * 1024;
             if (entry.Size > maxSize)
             {
-                SetStatus($"File too large to view ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
+                SetError($"File too large to view ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
                 return;
             }
 
@@ -2509,7 +2528,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"Error viewing file: {ex.Message}");
+            SetError($"Error viewing file: {ex.Message}");
             _logger.LogError($"Error viewing file {entry.Name}", ex);
         }
     }
@@ -2541,7 +2560,7 @@ File Viewer (F3):
         var window = NdfsUserInfoWindow.ForUserName(ndfs, entry.Name, panel.IsReadOnly);
         if (window == null)
         {
-            SetStatus($"NDFS: '{entry.Name}' is not a user.");
+            SetError($"NDFS: '{entry.Name}' is not a user.");
             return true;   // still an NDFS top-level directory — don't fall through to file viewing
         }
 
@@ -2552,7 +2571,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"NDFS user info failed: {ex.Message}");
+            SetError($"NDFS user info failed: {ex.Message}");
             _logger?.LogError($"NDFS user info failed for '{entry.Name}'", ex);
         }
         return true;
@@ -2569,7 +2588,7 @@ File Viewer (F3):
 
         if (panel.IsReadOnly)
         {
-            SetStatus("Cannot edit: filesystem is read-only");
+            SetError("Cannot edit: filesystem is read-only");
             return;
         }
 
@@ -2579,7 +2598,7 @@ File Viewer (F3):
         const long maxSize = 10 * 1024 * 1024;
         if (entry.Size > maxSize)
         {
-            SetStatus($"File too large to edit ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
+            SetError($"File too large to edit ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
             return;
         }
 
@@ -2600,7 +2619,7 @@ File Viewer (F3):
             // text is far more likely to corrupt it by accident than to make an intended change.
             if (FileViewerDialog.IsBinaryData(data))
             {
-                SetStatus($"'{entry.Name}' looks like binary data — use F3 View instead of editing it as text");
+                SetError($"'{entry.Name}' looks like binary data — use F3 View instead of editing it as text");
                 return;
             }
 
@@ -2623,7 +2642,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"Error editing file: {ex.Message}");
+            SetError($"Error editing file: {ex.Message}");
             _logger.LogError($"Error editing file {entry.Name}", ex);
         }
     }
@@ -2648,7 +2667,7 @@ File Viewer (F3):
 
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot create directory: filesystem is read-only");
+            SetError("Cannot create directory: filesystem is read-only");
             return;
         }
 
@@ -2677,11 +2696,11 @@ File Viewer (F3):
         }
         catch (NotSupportedException)
         {
-            SetStatus($"Cannot create directory: {activePanel.FileSystemType} does not support it");
+            SetError($"Cannot create directory: {activePanel.FileSystemType} does not support it");
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Create failed: {ex.Message}");
+            SetError($"Create failed: {ex.Message}");
             _logger?.LogError($"F7 Mkdir failed for '{name}'", ex);
         }
     }
@@ -2735,12 +2754,12 @@ File Viewer (F3):
                 }
                 catch (Exception ex)
                 {
-                    SetStatus($"Error: {ex.Message}");
+                    SetError($"Error: {ex.Message}");
                 }
             }
             else
             {
-                SetStatus($"Command not recognized: {command}");
+                SetError($"Command not recognized: {command}");
                 CommandLine.Text = "";
             }
 
@@ -2871,13 +2890,13 @@ File Viewer (F3):
             }
 
             // Mount failed - show generic dialog to allow retry with different settings
-            SetStatus($"✗ Mount failed: Could not mount {fileName}");
+            SetError($"Mount failed: Could not mount {fileName}");
             _logger?.LogError($"MountManager.MountAsync returned null for {urn}");
             await RetryMountWithDialogAsync(fullPath, detectionConfidences, toLeft);
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Mount failed: {ex.Message}");
+            SetError($"Mount failed: {ex.Message}");
             _logger?.LogError($"Failed to mount {fileName}", ex);
 
             // On mount failure, show generic dialog to allow retry
@@ -3336,7 +3355,7 @@ File Viewer (F3):
         catch (Exception ex)
         {
             _logger?.LogError($"Create Commodore disk failed: {ex.Message}", ex);
-            SetStatus($"Error creating disk: {ex.Message}");
+            SetError($"Error creating disk: {ex.Message}");
         }
     }
 
@@ -3359,7 +3378,7 @@ File Viewer (F3):
         catch (Exception ex)
         {
             _logger?.LogError($"Quick access navigation failed: {ex.Message}");
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -3415,7 +3434,7 @@ File Viewer (F3):
         {
             if (string.IsNullOrEmpty(path))
             {
-                SetStatus("✗ Invalid path");
+                SetError("Invalid path");
                 return;
             }
 
@@ -3447,7 +3466,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Navigation failed: {ex.Message}");
+            SetError($"Navigation failed: {ex.Message}");
             _logger?.LogError($"Failed to navigate to {path}", ex);
             throw; // Re-throw so caller can handle it
         }
@@ -3530,7 +3549,7 @@ File Viewer (F3):
                 var result = await _mountManager.MountAsync(urn, new MountOptions { AutoNavigateToPath = false });
                 if (!result.HasValue)
                 {
-                    SetStatus($"✗ Failed to mount favorite: {favorite.Name}");
+                    SetError($"Failed to mount favorite: {favorite.Name}");
                     return;
                 }
 
@@ -3555,7 +3574,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to open favorite: {ex.Message}");
+            SetError($"Failed to open favorite: {ex.Message}");
             _logger?.LogError($"OpenFavoriteMount failed for {favorite.Name}", ex);
         }
     }
@@ -3694,14 +3713,14 @@ File Viewer (F3):
                     else
                     {
                         _logger?.LogError($"Failed to get panel for mount {mountPoint.Id} even after MountManager request");
-                        SetStatus($"✗ Failed to access mount: {e.Item.Name}");
+                        SetError($"Failed to access mount: {e.Item.Name}");
                         return; // Don't try to remount
                     }
                 }
                 else
                 {
                     _logger?.LogWarning($"Mount point not found for {e.Item.Path}, but item is marked as Mount type");
-                    SetStatus($"✗ Mount not found: {e.Item.Name}. It may have been unmounted.");
+                    SetError($"Mount not found: {e.Item.Name}. It may have been unmounted.");
                     return; // Don't try to remount - the mount should already exist
                 }
             }
@@ -3760,7 +3779,7 @@ File Viewer (F3):
             if (!Path.IsPathRooted(actualPath))
             {
                 _logger?.LogError($"Path is not absolute after extraction: {actualPath} (original: {e.Item.Path})");
-                SetStatus($"✗ Invalid path: {actualPath}");
+                SetError($"Invalid path: {actualPath}");
                 return;
             }
 
@@ -3798,7 +3817,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Navigation failed: {ex.Message}");
+            SetError($"Navigation failed: {ex.Message}");
             _logger?.LogError($"Error navigating to {e.Item.Path}: {ex.Message}", ex);
         }
     }
@@ -3853,19 +3872,19 @@ File Viewer (F3):
                 }
                 else
                 {
-                    SetStatus($"✗ Failed to unmount {e.Item.Name}");
+                    SetError($"Failed to unmount {e.Item.Name}");
                     _logger?.LogError($"Unmount failed for {e.Item.Name}");
                 }
             }
             else
             {
-                SetStatus($"✗ Mount point not found: {e.Item.Name}");
+                SetError($"Mount point not found: {e.Item.Name}");
                 _logger?.LogWarning($"Mount point not found in MountManager: {e.Item.Path}");
             }
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Unmount failed: {ex.Message}");
+            SetError($"Unmount failed: {ex.Message}");
             _logger?.LogError($"Error unmounting {e.Item.Name}: {ex.Message}", ex);
         }
     }

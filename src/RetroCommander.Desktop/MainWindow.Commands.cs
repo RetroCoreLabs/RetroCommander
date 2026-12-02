@@ -73,6 +73,9 @@ public partial class MainWindow
         AddCommand("ui.formats.open", () => OnSupportedFormatsClick(null, new RoutedEventArgs()));
         AddCommand("ui.about.open", () => OnAboutClick(null, new RoutedEventArgs()));
 
+        AddCommand("ui.error.dismiss", () => Frame.ErrorMessage = null);
+        Frame.DismissErrorCommand = _commands["ui.error.dismiss"];
+
         GiveCommands(AppMenu.Items);
         if (KeyGrid.Children is { } keys)
         {

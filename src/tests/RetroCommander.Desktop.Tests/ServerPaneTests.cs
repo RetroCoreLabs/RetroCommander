@@ -120,7 +120,7 @@ namespace RetroCommander.Desktop.Tests
             bool shown = MainWindowTestHost.PollUntil(() => Text(host.Window, "LeftConnectionText").Text == "○ Remote, connection lost");
             Assert.That(shown, Is.True, "header: " + Text(host.Window, "LeftConnectionText").Text);
             Assert.That(ButtonOf(host.Window, "LeftConnectionButton").Content, Is.EqualTo("Reconnect"));
-            Assert.That(host.Status, Does.StartWith("✗ Lost the connection to test://lab box").And.Contain("Press Reconnect"));
+            Assert.That(host.Error, Does.StartWith("Lost the connection to test://lab box").And.Contain("Press Reconnect"));
             Assert.That(opens, Is.EqualTo(2), "it tried to open it again exactly once");
         }
 
@@ -162,8 +162,8 @@ namespace RetroCommander.Desktop.Tests
                 // the folder holds exactly the test image and the log when it is counted.
                 Assert.That(MainWindowTestHost.PollUntil(() => File.Exists(Path.Combine(host.Folder, "test.log"))), Is.True, "the window's log is written");
                 host.Window.OnSidebarItemSelected(null, new SidebarItemSelectedEventArgs(item));
-                bool opened = MainWindowTestHost.PollUntil(() => host.Status == "✓ Opened My folder" || host.Status.StartsWith("✗"));
-                Assert.That(opened, Is.True, "status: " + host.Status);
+                bool opened = MainWindowTestHost.PollUntil(() => host.Status == "✓ Opened My folder" || host.Error.Length > 0);
+                Assert.That(opened, Is.True, "status: " + host.Status + " error: " + host.Error);
                 Assert.That(host.Status, Is.EqualTo("✓ Opened My folder"));
                 Assert.That(Text(host.Window, "LeftPanelStatus").Text, Does.StartWith("Left: 2 - ").And.Contain(" free of "), "the folder holds the test image and the window's log, and its disk tells its space");
             }

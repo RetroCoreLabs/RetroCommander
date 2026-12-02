@@ -77,6 +77,11 @@ namespace RetroCommander.Desktop.Tests
         public string Status => Window.Frame.StatusText ?? string.Empty;
 
         /// <summary>
+        /// Gets the text of the red error strip, or an empty string when it is not shown.
+        /// </summary>
+        public string Error => Window.Frame.ErrorMessage ?? string.Empty;
+
+        /// <summary>
         /// Runs the UI thread's queued work until the condition holds or 30 seconds pass. This is a
         /// poll on the asserted state, not a fixed sleep.
         /// </summary>
@@ -105,15 +110,16 @@ namespace RetroCommander.Desktop.Tests
 
         /// <summary>
         /// Waits until the status line shows <paramref name="expected"/>, or fails the test with the
-        /// status it shows instead (a mount failure starts with a cross).
+        /// status or the error it shows instead.
         /// </summary>
         /// <param name="expected">
         /// The exact status text
         /// </param>
         public void WaitForStatus(string expected)
         {
-            bool reached = PollUntil(() => Status == expected || Status.StartsWith("✗"));
+            bool reached = PollUntil(() => Status == expected || Error.Length > 0);
             Assert.That(reached, Is.True, "timed out; status: " + Status);
+            Assert.That(Error, Is.Empty, "the error strip");
             Assert.That(Status, Is.EqualTo(expected));
         }
 
