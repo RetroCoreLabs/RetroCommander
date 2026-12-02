@@ -1239,7 +1239,7 @@ public partial class MainWindow : Window
         var entry = activePanel.SelectedEntry;
 
         // Show rename dialog
-        var newName = await ShowInputDialogAsync("Rename", $"Enter new name for '{entry.Name}':", entry.Name);
+        var newName = await ShowInputDialogAsync("Rename", $"Enter new name for '{entry.Name}':", "Rename", entry.Name);
 
         if (string.IsNullOrWhiteSpace(newName) || newName == entry.Name)
         {
@@ -2588,7 +2588,7 @@ File Viewer (F3):
             ? "Enter the name of the new NDFS user:"
             : "Enter the name of the new directory:";
 
-        var name = await ShowInputDialogAsync(title, message, "");
+        var name = await ShowInputDialogAsync(title, message, "Create", "");
         if (string.IsNullOrWhiteSpace(name))
         {
             SetStatus("Create cancelled");
@@ -3916,7 +3916,7 @@ File Viewer (F3):
         return await dialog.ShowDialog<bool>(this);
     }
 
-    private async Task<string?> ShowInputDialogAsync(string title, string message, string defaultValue = "")
+    private async Task<string?> ShowInputDialogAsync(string title, string message, string action, string defaultValue)
     {
         var textBox = new TextBox
         {
@@ -3926,7 +3926,8 @@ File Viewer (F3):
 
         var okButton = new Button
         {
-            Content = "OK",
+            Content = action,
+            MinWidth = 80,
             IsDefault = true,
             Padding = new Avalonia.Thickness(20, 8),
             Margin = new Avalonia.Thickness(0, 0, 10, 0)

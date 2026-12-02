@@ -86,7 +86,7 @@ namespace RetroCommander.Desktop.Tests
             await Until(async () => (await Call(client, "ui_state")).Contains("\"TextBox1\""));
             CallToolResult set = await client.CallToolAsync("ui_dialog_set", new Dictionary<string, object?> { ["field"] = "TextBox1", ["value"] = "From MCP" });
             Assert.That(set.IsError, Is.Not.True);
-            await Call(client, "ui_dialog_answer", "button", "OK");
+            await Call(client, "ui_dialog_answer", "button", "Create");
             await Until(() => Task.FromResult(Directory.Exists(Path.Combine(host.Folder, "From MCP"))));
         }
 
