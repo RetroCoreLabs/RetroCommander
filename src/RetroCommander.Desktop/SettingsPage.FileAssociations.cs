@@ -19,9 +19,9 @@ namespace RetroCommander.Desktop
 {
     // Settings > File associations: one tick box per disk image extension the drivers know.
     // A tick links the extension to this RetroCommander.exe for the current Windows user, an
-    // untick removes RetroCommander's link. Every change is written at once, like the rest of
-    // this dialog (an earlier Apply button lost ticks made without pressing it).
-    public partial class SettingsDialog
+    // untick removes RetroCommander's link. The changes are written by Save; leaving the tab with
+    // unsaved ticks asks first (an earlier Apply button lost ticks made without pressing it).
+    public partial class SettingsPage
     {
         // One tick box per known extension, in KnownDiskImageTypes.Extensions order; Tag holds
         // the extension (".d64"). Built once; only IsChecked changes afterwards.
@@ -31,8 +31,11 @@ namespace RetroCommander.Desktop
         private FileAssociationService? _associations;
 
         // True while tick boxes are set from code (showing the registry, Tick all/none), so the
-        // change handler does not write the registry once per box.
+        // change handler does not count it as a change by the user.
         private bool _settingAssociationChecks;
+
+        // True when a tick was changed since the registry was read; Save writes the links only then.
+        private bool _associationsChanged;
 
         /// <summary>
         /// Gets or sets the log that file link changes and failures are written to. Optional.
@@ -62,7 +65,6 @@ namespace RetroCommander.Desktop
             }
 
             _associations = injected;
-            Closed += OnClosedDisposeAssociations;
             FileAssociationExePath.Text = "Files will open with: " + _associations.ExePath;
             BuildAssociationChecks();
             ShowRegistryState();
@@ -101,6 +103,7 @@ namespace RetroCommander.Desktop
         {
             int linked = 0;
             int linkedToOtherCopy = 0;
+            _associationsChanged = false;
             _settingAssociationChecks = true;
             try
             {
@@ -132,12 +135,13 @@ namespace RetroCommander.Desktop
             return linked;
         }
 
-        // A tick box changed: write the links at once.
+        // A tick box changed.
         private void OnAssociationCheckChanged(object? sender, RoutedEventArgs e)
         {
             if (!_settingAssociationChecks)
             {
-                ApplyAssociations();
+                _associationsChanged = true;
+                HasChanges = true;
             }
         }
 
@@ -151,7 +155,7 @@ namespace RetroCommander.Desktop
             SetAllAssociationChecks(false);
         }
 
-        // Sets every box, then writes the registry once.
+        // Sets every box.
         private void SetAllAssociationChecks(bool value)
         {
             _settingAssociationChecks = true;
@@ -167,14 +171,15 @@ namespace RetroCommander.Desktop
                 _settingAssociationChecks = false;
             }
 
-            ApplyAssociations();
+            _associationsChanged = true;
+            HasChanges = true;
         }
 
         // Link every ticked extension to this exe, remove RetroCommander's link from every
         // unticked one, then show what the registry now holds.
         private void ApplyAssociations()
         {
-            if (_associations == null || !OperatingSystem.IsWindows())
+            if (_associations == null || !_associationsChanged || !OperatingSystem.IsWindows())
             {
                 return;
             }
@@ -187,35 +192,26 @@ namespace RetroCommander.Desktop
                 target.Add(ExtensionOf(_associationChecks[i]));
             }
 
-            try
-            {
-                _associations.Apply(CollectionsMarshal.AsSpan(toLink), CollectionsMarshal.AsSpan(toUnlink));
-                int linked = ShowRegistryState();
+            _associations.Apply(CollectionsMarshal.AsSpan(toLink), CollectionsMarshal.AsSpan(toUnlink));
+            int linked = ShowRegistryState();
 
-                Logger?.LogInfo($"File associations: {linked} type(s) open with {_associations.ExePath}: {string.Join(" ", toLink)}");
-                if (linked != toLink.Count)
-                {
-                    Logger?.LogWarning($"File associations: {toLink.Count} ticked but {linked} linked in the registry");
-                    FileAssociationStatus.Text = $"Only {linked} of the {toLink.Count} ticked type(s) are linked. See the log.";
-                }
-                else
-                {
-                    FileAssociationStatus.Text = linked == 0
-                        ? "No disk image types open in RetroCommander now."
-                        : $"{linked} type(s) now open in RetroCommander. If Windows asks which program to use the first time, pick RetroCommander.";
-                }
-            }
-            catch (Exception ex)
+            Logger?.LogInfo($"File associations: {linked} type(s) open with {_associations.ExePath}: {string.Join(" ", toLink)}");
+            if (linked != toLink.Count)
             {
-                Logger?.LogError("Changing the file associations failed", ex);
-                FileAssociationStatus.Text = "Could not change the file links: " + ex.Message;
-                ShowRegistryState();
+                Logger?.LogWarning($"File associations: {toLink.Count} ticked but {linked} linked in the registry");
+                FileAssociationStatus.Text = $"Only {linked} of the {toLink.Count} ticked type(s) are linked. See the log.";
+            }
+            else
+            {
+                FileAssociationStatus.Text = linked == 0
+                    ? "No disk image types open in RetroCommander now."
+                    : $"{linked} type(s) now open in RetroCommander. If Windows asks which program to use the first time, pick RetroCommander.";
             }
         }
 
-        // Closes the registry key the service opened. Only hooked up on Windows.
+        // Closes the registry key the service opened.
         [SupportedOSPlatform("windows")]
-        private void OnClosedDisposeAssociations(object? sender, EventArgs e)
+        private void DisposeAssociations()
         {
             _associations?.Dispose();
             _associations = null;

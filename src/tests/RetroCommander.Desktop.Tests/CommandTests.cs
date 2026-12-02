@@ -100,6 +100,43 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(((MenuItem)mount.Items[1]!).Header, Is.EqualTo("_Unmount"));
         }
 
+        // A click on a place opens it once. The XAML and the code both name the handler, but the XAML one attaches to a
+        // routed event nothing raises; the one in the code does the work.
+        [AvaloniaTest]
+        public void ClickOnAPlace_OpensItOnce()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            string log = System.IO.Path.Combine(host.Folder, "test.log");
+            Button? place = null;
+            using (System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.NavigationSidebar.GetVisualDescendants().GetEnumerator())
+            {
+                while (e.MoveNext() && place == null)
+                {
+                    if (e.Current is Button { Tag: ViewModels.SidebarItemViewModel { ItemType: ViewModels.SidebarItemType.Mount } } button)
+                        place = button;
+                }
+            }
+
+            Assert.That(place, Is.Not.Null);
+            ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(place!)).Invoke();
+
+            // A line written after the click, so that everything the click logged is in the file before it is counted.
+            host.Window.ShowMcp("MCP off", "end of the click");
+            string text = string.Empty;
+            Assert.That(
+                MainWindowTestHost.PollUntil(() =>
+                {
+                    using System.IO.FileStream file = new System.IO.FileStream(log, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite);
+                    using System.IO.StreamReader reader = new System.IO.StreamReader(file);
+                    text = reader.ReadToEnd();
+                    return text.Contains("end of the click");
+                }),
+                Is.True);
+            Assert.That(text.Split("Sidebar item selected").Length - 1, Is.EqualTo(1));
+        }
+
         // View > Side panel > Narrow strip: each place shows its badge instead of its icon and name.
         [AvaloniaTest]
         public void NarrowStrip_ShowsBadges()

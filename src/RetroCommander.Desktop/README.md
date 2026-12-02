@@ -65,7 +65,7 @@ it is wrong.
 | **Properties** | File properties, including filesystem-specific ones |
 | **File Viewer** | Look inside a file |
 | **Edit File** | Change it |
-| **Settings** | Application settings |
+| **Settings** | A tab beside the files, with its sections on the left. The theme and the viewer font size apply at once; everything else is written by Save, and leaving with unsaved changes asks first |
 
 ## The MCP server
 

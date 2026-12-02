@@ -46,10 +46,10 @@ public partial class MainWindow
         return true;
     }
 
-    private void AddCommand(string name, string description, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, description, run));
+    private void AddCommand(string name, string description, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, description, run) { Refused = Refusal(name) });
 
     private void AddCommand(string name, string description, string[] arguments, UiCommand.RunWithArguments run)
-        => _commands.Add(name, new UiCommand(name, description, arguments, run));
+        => _commands.Add(name, new UiCommand(name, description, arguments, run) { Refused = Refusal(name) });
 
     // What a command does in one pane.
     private delegate void InPane(bool left);
@@ -78,7 +78,7 @@ public partial class MainWindow
         AddCommand("ui.file.delete", "Deletes the selected entries, after asking.", () => _ = OnF8DeleteAsync());
         AddCommand("ui.mount.open", "Opens the mount window.", () => OnF9Mount(null, null));
         AddCommand("ui.app.quit", "Quits RetroCommander.", () => OnF10Quit(null, null));
-        AddCommand("ui.settings.open", "Opens the settings.", () => OnSettingsClick(null, new RoutedEventArgs()));
+        AddCommand("ui.settings.open", "Opens the settings.", OpenSettings);
         AddPaneCommand("ui.image.convert", "Converts the selected disk image.", left => _ = ShowConvertDialogAsync(PanelOf(left), SelectedLocalFile(PanelOf(left))));
         AddPaneCommand("ui.disk.info", "Shows information about the disk in the pane.", left => _ = ShowDiskInfoAsync(PanelOf(left)));
         AddPaneCommand("ui.disk.ndfsinfo", "Shows the NDFS information of the disk in the pane.", left => _ = ShowNdfsDiskInfoAsync(PanelOf(left)));
@@ -242,7 +242,10 @@ public partial class MainWindow
     // Midnight Commander style keyboard shortcuts
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        // With the settings showing, Tab moves between their fields and the file keys do nothing.
         string? name = CommandForKey(e.Key, e.KeyModifiers);
+        if (name != null && NeedsFiles(name) && Tabs.SelectedKey != FilesTab)
+            return;
         if (name != null && RunCommand(name))
             e.Handled = true;
     }

@@ -151,19 +151,28 @@ namespace RetroCommander.Desktop.Themes
         {
             try
             {
-                string file = GetSettingsPath();
-                string? dir = Path.GetDirectoryName(file);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                string json = JsonSerializer.Serialize(this,
-                    new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(file, json);
+                Write();
             }
             catch (Exception)
             {
                 // Persisting a preference is best-effort; ignore IO/permission failures.
             }
+        }
+
+        /// <summary>
+        /// Writes the current settings to disk, and throws when it cannot. The settings page uses this, because its
+        /// Save has to say when it failed.
+        /// </summary>
+        public void Write()
+        {
+            string file = GetSettingsPath();
+            string? dir = Path.GetDirectoryName(file);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
+            string json = JsonSerializer.Serialize(this,
+                new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(file, json);
         }
     }
 }

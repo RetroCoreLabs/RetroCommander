@@ -84,6 +84,19 @@ internal sealed class UiCommand : ICommand
     /// </exception>
     public delegate string? RunWithArguments(string?[] values);
 
+    /// <summary>
+    /// Says why a command cannot run now.
+    /// </summary>
+    /// <returns>
+    /// The reason, or null when it can.
+    /// </returns>
+    public delegate string? WhyNot();
+
+    /// <summary>
+    /// Gets or sets what says why the command cannot run now; null when it always can.
+    /// </summary>
+    public WhyNot? Refused { get; set; }
+
     /// <inheritdoc/>
     public event EventHandler? CanExecuteChanged
     {
@@ -112,6 +125,8 @@ internal sealed class UiCommand : ICommand
     /// <inheritdoc/>
     public void Execute(object? parameter)
     {
+        if (Refused?.Invoke() != null)
+            return;
         string?[] values = new string?[Arguments.Length];
         if (values.Length > 0)
             values[0] = parameter as string;
@@ -127,8 +142,14 @@ internal sealed class UiCommand : ICommand
     /// <returns>
     /// The answer, or null when there is nothing to say.
     /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the command cannot run now or a value is wrong.
+    /// </exception>
     public string? Invoke(string?[] values)
     {
+        string? whyNot = Refused?.Invoke();
+        if (whyNot != null)
+            throw new ArgumentException(whyNot);
         if (_runWith != null)
             return _runWith(values);
         _run!();

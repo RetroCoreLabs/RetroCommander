@@ -11,7 +11,8 @@
 // touched.
 //
 // Regression: ticking .d64 and .d71, closing Settings and opening it again showed them unticked,
-// because ticks were only written by an Apply button. Ticks are now written at once.
+// because ticks were only written by an Apply button. Save now writes them, and leaving the settings
+// tab with unsaved ticks asks first (SettingsTabTests).
 
 using System;
 using System.Runtime.Versioning;
@@ -20,7 +21,9 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Microsoft.Win32;
 using NUnit.Framework;
+using RetroCommander.Core.Configuration;
 using RetroCommander.Core.Services;
+using RetroCommander.Desktop.Themes;
 using RetroCommander.Tests.Shared;
 
 namespace RetroCommander.Desktop.Tests
@@ -33,23 +36,24 @@ namespace RetroCommander.Desktop.Tests
         private const string ExePath = @"C:\Apps\RetroCommander\RetroCommander.exe";
 
         [AvaloniaTest]
-        public void Tick_WritesAtOnce_AndSurvivesClosingAndReopening()
+        public void Tick_IsWrittenBySave_AndSurvivesClosingAndReopening()
         {
             TestRegistry.WithThrowAwayClassesKey(classes =>
             {
-                SettingsDialog first = Open(classes);
+                SettingsPage first = Open(classes);
                 FindCheck(first, ".d64").IsChecked = true;
                 FindCheck(first, ".d71").IsChecked = true;
-                first.Close();
+                Assert.That(Service(classes).GetState(".d64"), Is.EqualTo(FileAssociationState.NotLinked), "nothing before Save");
+                SaveAndClose(first);
 
                 Assert.That(Service(classes).GetState(".d64"), Is.EqualTo(FileAssociationState.Linked));
                 Assert.That(Service(classes).GetState(".d71"), Is.EqualTo(FileAssociationState.Linked));
 
-                SettingsDialog second = Open(classes);
+                SettingsPage second = Open(classes);
                 Assert.That(FindCheck(second, ".d64").IsChecked, Is.True);
                 Assert.That(FindCheck(second, ".d71").IsChecked, Is.True);
                 Assert.That(FindCheck(second, ".d81").IsChecked, Is.False);
-                second.Close();
+                second.Release();
             });
         }
 
@@ -58,10 +62,11 @@ namespace RetroCommander.Desktop.Tests
         {
             TestRegistry.WithThrowAwayClassesKey(classes =>
             {
-                SettingsDialog dialog = Open(classes);
+                SettingsPage dialog = Open(classes);
                 FindCheck(dialog, ".d64").IsChecked = true;
+                Assert.That(dialog.TrySave(), Is.True);
                 FindCheck(dialog, ".d64").IsChecked = false;
-                dialog.Close();
+                SaveAndClose(dialog);
 
                 Assert.That(Service(classes).GetState(".d64"), Is.EqualTo(FileAssociationState.NotLinked));
                 Assert.That(classes.SubKeyCount, Is.EqualTo(0), string.Join(", ", classes.GetSubKeyNames()));
@@ -73,8 +78,9 @@ namespace RetroCommander.Desktop.Tests
         {
             TestRegistry.WithThrowAwayClassesKey(classes =>
             {
-                SettingsDialog dialog = Open(classes);
+                SettingsPage dialog = Open(classes);
                 dialog.AssociationTickAllButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.That(dialog.TrySave(), Is.True);
 
                 for (int i = 0; i < KnownDiskImageTypes.Extensions.Count; i++)
                 {
@@ -83,7 +89,7 @@ namespace RetroCommander.Desktop.Tests
                 }
 
                 dialog.AssociationTickNoneButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                dialog.Close();
+                SaveAndClose(dialog);
 
                 Assert.That(classes.SubKeyCount, Is.EqualTo(0), string.Join(", ", classes.GetSubKeyNames()));
             });
@@ -94,7 +100,7 @@ namespace RetroCommander.Desktop.Tests
         {
             TestRegistry.WithThrowAwayClassesKey(classes =>
             {
-                SettingsDialog dialog = Open(classes);
+                SettingsPage dialog = Open(classes);
                 CheckBox before = FindCheck(dialog, ".d81");
                 int count = dialog.FileAssociationList.Children.Count;
 
@@ -103,7 +109,7 @@ namespace RetroCommander.Desktop.Tests
                 Assert.That(FindCheck(dialog, ".d81"), Is.SameAs(before));
                 Assert.That(dialog.FileAssociationList.Children.Count, Is.EqualTo(count));
                 Assert.That(count, Is.EqualTo(KnownDiskImageTypes.Extensions.Count));
-                dialog.Close();
+                dialog.Release();
             });
         }
 
@@ -115,12 +121,12 @@ namespace RetroCommander.Desktop.Tests
                 new FileAssociationService(classes, @"D:\Old\RetroCommander.exe", notifyShell: false)
                     .Apply(new[] { ".d64" }, ReadOnlySpan<string>.Empty);
 
-                SettingsDialog dialog = Open(classes);
+                SettingsPage dialog = Open(classes);
                 Assert.That(FindCheck(dialog, ".d64").IsChecked, Is.True);
                 Assert.That(dialog.FileAssociationStatus.Text, Does.Contain(@"D:\Old\RetroCommander.exe"));
 
                 FindCheck(dialog, ".d71").IsChecked = true;
-                dialog.Close();
+                SaveAndClose(dialog);
 
                 Assert.That(Service(classes).GetState(".d64"), Is.EqualTo(FileAssociationState.Linked));
                 Assert.That(Service(classes).GetState(".d71"), Is.EqualTo(FileAssociationState.Linked));
@@ -132,10 +138,11 @@ namespace RetroCommander.Desktop.Tests
         {
             TestRegistry.WithThrowAwayClassesKey(classes =>
             {
-                SettingsDialog dialog = Open(classes);
+                SettingsPage dialog = Open(classes);
                 Assert.That(dialog.FileAssociationExePath.Text, Does.Contain(ExePath));
+                dialog.SectionList.SelectedItem = "File associations";
                 Assert.That(dialog.FileAssociationsSection.IsVisible, Is.True);
-                dialog.Close();
+                dialog.Release();
             });
         }
 
@@ -144,15 +151,19 @@ namespace RetroCommander.Desktop.Tests
             return new FileAssociationService(classes, ExePath, notifyShell: false);
         }
 
-        private static SettingsDialog Open(RegistryKey classes)
+        private static SettingsPage Open(RegistryKey classes)
         {
-            SettingsDialog dialog = new SettingsDialog(Service(classes));
-            // Show it, so Close() raises Closed as it does for the user.
-            dialog.Show();
+            SettingsPage dialog = new SettingsPage(new UiSettings(), () => { }, new RetroCommanderSettings(), Service(classes), () => { });
             return dialog;
         }
 
-        private static CheckBox FindCheck(SettingsDialog dialog, string extension)
+        private static void SaveAndClose(SettingsPage page)
+        {
+            Assert.That(page.TrySave(), Is.True, page.SaveErrorText.Text);
+            page.Release();
+        }
+
+        private static CheckBox FindCheck(SettingsPage dialog, string extension)
         {
             Avalonia.Controls.Controls children = dialog.FileAssociationList.Children;
             for (int i = 0; i < children.Count; i++)

@@ -82,8 +82,9 @@
                                            ItemSelected="OnSidebarItemSelected"/>
         </frame:AppFrame.SidePanel>
 
+        <!-- The two panes are the pinned Files tab; the settings open as a tab beside it (MainWindow.Tabs.cs). -->
         <frame:AppFrame.Work>
-            <Grid>
+            <Grid Name="FilesPage">
                 <!-- Dual Panel Layout -->
                 <Grid ColumnDefinitions="*,5,*">
                     <!-- Left Panel -->

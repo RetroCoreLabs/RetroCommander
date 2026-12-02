@@ -1,39 +1,44 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="RetroCommander.Desktop.SettingsDialog"
-        Title="Settings"
-        Width="560" Height="640"
-        WindowStartupLocation="CenterOwner"
-        CanResize="False"
-        Background="{DynamicResource UiWindowBrush}">
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RetroCommander.Desktop.SettingsPage">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+    <!-- The settings as a tab (UI style guide section 4): the sections on the left, the chosen one on the right, and
+         Save and Cancel below. Theme and font size apply at once; everything else waits for Save. -->
+    <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
-            <TextBlock Text="Settings" Classes="fluent-text-header" Margin="0,0,0,4"/>
-            <TextBlock Text="Customize the look and feel of RetroCommander."
-                       Classes="fluent-text-secondary"/>
+        <!-- What went wrong with a Save; the changes are kept. -->
+        <StackPanel Grid.Row="0">
+        <!-- A change that needs a restart is said here (UI style guide section 4). -->
+        <Border Name="RestartBar" Classes="warning-strip" IsVisible="False" Margin="0,0,0,12">
+            <TextBlock Text="Restart RetroCommander to use the new way of opening disk images." TextWrapping="Wrap"/>
+        </Border>
+        <Border Name="SaveError" Classes="error-strip" IsVisible="False" Margin="0,0,0,12">
+            <TextBlock Name="SaveErrorText" Classes="fault-text" TextWrapping="Wrap"/>
+        </Border>
         </StackPanel>
 
-        <!-- Body -->
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Spacing="16">
+        <Grid Grid.Row="1" ColumnDefinitions="180,*" ColumnSpacing="16">
+        <ListBox Grid.Column="0" Name="SectionList" SelectionChanged="OnSectionChanged" AutomationProperties.Name="Settings sections"/>
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
 
                 <!-- Appearance section -->
-                <Border Classes="panel-border" Padding="16">
+                <Border Name="AppearanceSection" Classes="panel-border" Padding="16">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Appearance" Classes="fluent-text-header"/>
 
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <TextBlock Grid.Column="0" Text="Theme:"
-                                       Classes="fluent-text"
-                                       VerticalAlignment="Center"/>
-                            <ComboBox Grid.Column="1"
-                                      x:Name="ThemeCombo"
-                                      Classes="fluent-combobox"
-                                      HorizontalAlignment="Stretch"
-                                      SelectionChanged="OnThemeSelectionChanged"/>
+                        <!-- The same mode choice and the same two lists as the theme picker in the bottom row. -->
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <RadioButton Name="ModeLight" Content="Light" GroupName="ThemeMode" IsCheckedChanged="OnModeChanged"/>
+                            <RadioButton Name="ModeDark" Content="Dark" GroupName="ThemeMode" IsCheckedChanged="OnModeChanged"/>
+                            <RadioButton Name="ModeFollowWindows" Content="Follow Windows" GroupName="ThemeMode" IsCheckedChanged="OnModeChanged"/>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+                            <TextBlock Grid.Column="0" Text="Light theme" Classes="fluent-text-secondary"/>
+                            <TextBlock Grid.Column="1" Text="Dark theme" Classes="fluent-text-secondary"/>
+                            <ListBox Grid.Row="1" Grid.Column="0" Name="LightThemes" SelectionChanged="OnThemeSelectionChanged"/>
+                            <ListBox Grid.Row="1" Grid.Column="1" Name="DarkThemes" SelectionChanged="OnThemeSelectionChanged"/>
                         </Grid>
 
                         <TextBlock Text="The theme changes immediately and is remembered next time you launch the app."
@@ -43,7 +48,7 @@
                 </Border>
 
                 <!-- File Viewer section -->
-                <Border Classes="panel-border" Padding="16">
+                <Border Name="FileViewerSection" Classes="panel-border" Padding="16">
                     <StackPanel Spacing="12">
                         <TextBlock Text="File Viewer" Classes="fluent-text-header"/>
 
@@ -77,20 +82,20 @@
                                        Text="00000000  48 65 6C 6C 6F 20 52 65  74 72 6F 21 0A 00 FF 7F  Hello Retro!...&#x2022;"/>
                         </Border>
 
-                        <TextBlock Text="Used by the file viewer (F3) for text and hex dumps. Applied the next time you open a file."
+                        <TextBlock Text="Used by the file viewer (F3) for text and hex dumps. Applied the next time you open a file. The size is saved at once, the font with Save."
                                    Classes="fluent-text-secondary"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Mounts section -->
-                <Border Classes="panel-border" Padding="16">
+                <Border Name="MountsSection" Classes="panel-border" Padding="16">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Mounts" Classes="fluent-text-header"/>
 
                         <CheckBox x:Name="AutoUnmountCheck"
                                   Content="Auto-unmount disks when no panel is viewing them"
-                                  IsCheckedChanged="OnAutoUnmountChanged"/>
+                                  IsCheckedChanged="OnTickChanged"/>
 
                         <TextBlock Text="When enabled, a mounted disk image is unmounted automatically once neither panel is showing it (its root or any subdirectory), so the Mounts list does not grow forever. Pinned favourites and disks you are currently browsing are kept."
                                    Classes="fluent-text-secondary"
@@ -117,13 +122,13 @@
                 </Border>
 
                 <!-- File Transfers section -->
-                <Border Classes="panel-border" Padding="16">
+                <Border Name="FileTransfersSection" Classes="panel-border" Padding="16">
                     <StackPanel Spacing="12">
                         <TextBlock Text="File Transfers" Classes="fluent-text-header"/>
 
                         <CheckBox x:Name="PreserveNdfsMetadataCheck"
                                   Content="Save NDFS details when exporting files"
-                                  IsCheckedChanged="OnPreserveNdfsMetadataChanged"/>
+                                  IsCheckedChanged="OnTickChanged"/>
 
                         <TextBlock Text="Keeps NDFS-specific info (owner, dates, access, layout) in a companion .xat file when you copy files out to another filesystem. Copies between two NDFS images always keep this automatically."
                                    Classes="fluent-text-secondary"
@@ -131,7 +136,7 @@
 
                         <CheckBox x:Name="UseXatMetadataOnImportCheck"
                                   Content="Use NDFS details (.xat) when importing files"
-                                  IsCheckedChanged="OnUseXatMetadataOnImportChanged"/>
+                                  IsCheckedChanged="OnTickChanged"/>
 
                         <TextBlock Text="Restores NDFS-specific info from a companion .xat file when you copy files into an NDFS image, if one sits next to the source (usually from a previous export). The .xat file itself is used only as metadata for its paired file — it is not copied into the NDFS image on its own."
                                    Classes="fluent-text-secondary"
@@ -144,7 +149,7 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="File associations" Classes="fluent-text-header"/>
 
-                        <TextBlock Text="Tick the disk image types that should open in RetroCommander when you double-click them in Explorer. Each tick takes effect at once. The image is mounted in the left panel and the right panel opens its folder. This is for your Windows user only and needs no administrator rights."
+                        <TextBlock Text="Tick the disk image types that should open in RetroCommander when you double-click them in Explorer. The ticks take effect when you press Save. The image is mounted in the left panel and the right panel opens its folder. This is for your Windows user only and needs no administrator rights."
                                    Classes="fluent-text-secondary"
                                    TextWrapping="Wrap"/>
 
@@ -171,13 +176,13 @@
 
             </StackPanel>
         </ScrollViewer>
+        </Grid>
 
-        <!-- Footer -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"
-                    Spacing="12" Margin="0,16,0,0">
-            <Button Content="Close" Classes="dialog-primary"
-                    Click="OnCloseClick" IsDefault="True" IsCancel="True"/>
+        <!-- Main action first, right-aligned (UI style guide section 6). -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+            <Button Name="SaveButton" Content="Save" MinWidth="80" Classes="dialog-primary" IsDefault="True" Tag="ui.settings.save"/>
+            <Button Name="CancelButton" Content="Cancel" MinWidth="80" IsCancel="True" Tag="ui.settings.cancel"/>
         </StackPanel>
 
     </Grid>
-</Window>
+</UserControl>

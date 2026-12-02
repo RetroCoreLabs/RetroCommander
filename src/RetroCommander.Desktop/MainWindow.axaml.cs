@@ -167,6 +167,8 @@ public partial class MainWindow : Window
         LeftPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
         RightPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
 
+        SetUpTabs();
+
         // The named commands behind the menu, the F-key row, the keys and the Settings gear.
         SetUpCommands();
 
@@ -845,6 +847,8 @@ public partial class MainWindow : Window
     // Event Handlers
     private async void OnMountClick(object? sender, RoutedEventArgs? e)
     {
+        Tabs.Show(FilesTab);
+
         // The window lists RetroIO's kinds and connects itself (MountDialog); a disk image file
         // goes the same way as a double-click on one, with detection and the layout choice.
         MountDialog dialog = NewMountDialog();
@@ -3155,13 +3159,6 @@ File Viewer (F3):
         await dialog.ShowDialog(this);
     }
 
-    // Opens the Settings/Preferences dialog (theme picker lives here).
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
-    {
-        var dialog = new SettingsDialog { Logger = _logger };
-        await dialog.ShowDialog(this);
-    }
-
     // Creates a blank Commodore disk image (D64/D71/D81) via CbmImageFactory.
     private async void OnNewCbmDisk(object? sender, RoutedEventArgs e)
     {
@@ -3492,6 +3489,7 @@ File Viewer (F3):
     // Internal so headless tests can drive a sidebar click; only the sidebar calls it otherwise.
     internal async void OnSidebarItemSelected(object? sender, SidebarItemSelectedEventArgs e)
     {
+        Tabs.Show(FilesTab);
         try
         {
             _logger?.LogInfo($"Sidebar item selected: {e.Item.Name} -> {e.Item.Path}");

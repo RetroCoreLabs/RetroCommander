@@ -177,7 +177,8 @@ public partial class MainWindow
         });
         AddCommand("ui.dialog.set", "Sets a field of the window opened last: a text, true or false for a check box, or the text of a choice. ui_state lists the fields.", new[] { "field", "value" }, v =>
         {
-            SetField(v[0]!, v[1]!);
+            Window top = TopOrRefuse();
+            SetField(top, "The window '" + top.Title + "'", v[0]!, v[1]!);
             return null;
         });
     }
@@ -290,6 +291,8 @@ public partial class MainWindow
             ["activePane"] = _leftPanelActive ? "left" : "right",
             ["left"] = PaneState(true),
             ["right"] = PaneState(false),
+            ["tab"] = Tabs.SelectedKey,
+            ["settings"] = _settingsPage == null || Tabs.SelectedKey != SettingsTab ? null : Describe(_settingsPage),
             ["sidePanel"] = Frame.SidePanelState.ToString(),
             ["places"] = places,
             ["theme"] = new JsonObject { ["mode"] = themes.Mode.ToString(), ["active"] = themes.ActiveThemeId, ["all"] = ids },
@@ -337,30 +340,39 @@ public partial class MainWindow
         for (int i = 0; i < owner.OwnedWindows.Count; i++)
         {
             Window window = owner.OwnedWindows[i];
-            JsonArray texts = new JsonArray();
-            JsonArray buttons = new JsonArray();
-            JsonObject fields = new JsonObject();
-            List<Control> controls = VisibleControls(window);
-            for (int c = 0; c < controls.Count; c++)
-            {
-                Control control = controls[c];
-                if (control is Button button && control is not ToggleButton)
-                    buttons.Add(ButtonText(button));
-                else if (IsField(control))
-                    fields[FieldName(controls, c)] = FieldValue(control);
-                else if (control is TextBlock { Text: { Length: > 0 } text })
-                    texts.Add(text);
-            }
-
-            windows.Add(new JsonObject { ["title"] = window.Title, ["blocking"] = window.IsDialog, ["texts"] = texts, ["fields"] = fields, ["buttons"] = buttons });
+            JsonObject shown = Describe(window);
+            shown["title"] = window.Title;
+            shown["blocking"] = window.IsDialog;
+            windows.Add(shown);
             AddWindows(window, windows);
         }
     }
 
-    private static List<Control> VisibleControls(Window window)
+    // The texts, fields and buttons on screen in a window or page.
+    private static JsonObject Describe(Visual root)
+    {
+        JsonArray texts = new JsonArray();
+        JsonArray buttons = new JsonArray();
+        JsonObject fields = new JsonObject();
+        List<Control> controls = VisibleControls(root);
+        for (int c = 0; c < controls.Count; c++)
+        {
+            Control control = controls[c];
+            if (control is Button button && control is not ToggleButton)
+                buttons.Add(ButtonText(button));
+            else if (IsField(control))
+                fields[FieldName(controls, c)] = FieldValue(control);
+            else if (control is TextBlock { Text: { Length: > 0 } text })
+                texts.Add(text);
+        }
+
+        return new JsonObject { ["texts"] = texts, ["fields"] = fields, ["buttons"] = buttons };
+    }
+
+    private static List<Control> VisibleControls(Visual root)
     {
         List<Control> controls = new List<Control>();
-        using IEnumerator<Visual> e = window.GetVisualDescendants().GetEnumerator();
+        using IEnumerator<Visual> e = root.GetVisualDescendants().GetEnumerator();
         while (e.MoveNext())
         {
             if (e.Current is Control { IsEffectivelyVisible: true } control)
@@ -461,10 +473,9 @@ public partial class MainWindow
         throw new ArgumentException("The window '" + top.Title + "' has no button " + text + ".");
     }
 
-    private void SetField(string field, string value)
+    private static void SetField(Visual root, string where, string field, string value)
     {
-        Window top = TopOrRefuse();
-        List<Control> controls = VisibleControls(top);
+        List<Control> controls = VisibleControls(root);
         for (int i = 0; i < controls.Count; i++)
         {
             Control control = controls[i];
@@ -500,6 +511,6 @@ public partial class MainWindow
             return;
         }
 
-        throw new ArgumentException("The window '" + top.Title + "' has no field " + field + ".");
+        throw new ArgumentException(where + " has no field " + field + ".");
     }
 }

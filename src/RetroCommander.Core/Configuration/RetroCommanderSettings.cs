@@ -114,23 +114,29 @@ namespace RetroCommander.Core.Configuration
         /// </summary>
         public void Save()
         {
-            string path = GetSettingsPath();
-
             try
             {
-                var options = new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                };
-
-                string json = JsonSerializer.Serialize(this, options);
-                File.WriteAllText(path, json);
+                Write();
             }
             catch (Exception ex)
             {
                 // Log error but don't throw - settings save failures shouldn't crash app
                 Console.WriteLine($"Warning: Failed to save settings: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Saves settings to disk, and throws when it cannot.
+        /// </summary>
+        public void Write()
+        {
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true
+            };
+
+            string json = JsonSerializer.Serialize(this, options);
+            File.WriteAllText(GetSettingsPath(), json);
         }
     }
 }
