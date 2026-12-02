@@ -338,23 +338,34 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
-        // About is the last section of the settings and shows the version, and nothing else is shown with it.
+        // About is the last section of the settings and shows the version.
         [AvaloniaTest]
         public void Settings_LastSectionIsAbout()
         {
-            SettingsPage page = new SettingsPage(new Themes.UiSettings(), () => { }, new RetroCommander.Core.Configuration.RetroCommanderSettings(), associations: null);
-            try
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            host.Window.Show();
+            Assert.That(host.Window.RunCommand("ui.settings.open"), Is.True);
+            Dispatcher.UIThread.RunJobs();
+            host.Window.UpdateLayout();
+            ListBox? list = null;
+            using (System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.Settings!.GetVisualDescendants().GetEnumerator())
             {
-                Assert.That(page.SectionList.Items[page.SectionList.Items.Count - 1], Is.EqualTo("About"));
-                page.SectionList.SelectedItem = "About";
-                Assert.That(page.AboutSection.IsVisible, Is.True);
-                Assert.That(page.FileAssociationsSection.IsVisible, Is.False);
-                Assert.That(page.AboutLines.Text, Does.Contain("Version " + RetroCommander.Core.BuildIdentity.Version));
+                while (e.MoveNext())
+                    list = e.Current as ListBox ?? list;
             }
-            finally
+
+            list!.SelectedIndex = list.Items.Count - 1;
+            Assert.That(host.Window.Settings!.Tab.SelectedSection, Is.EqualTo("About"));
+            Dispatcher.UIThread.RunJobs();
+            host.Window.UpdateLayout();
+            string shown = string.Empty;
+            using (System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.Settings!.GetVisualDescendants().GetEnumerator())
             {
-                page.Release();
+                while (e.MoveNext())
+                    shown += (e.Current as TextBlock)?.Text + "\n";
             }
+
+            Assert.That(shown, Does.Contain("Version " + RetroCommander.Core.BuildIdentity.Version));
         }
 
         // How many controls of a class are visible in the side panel.

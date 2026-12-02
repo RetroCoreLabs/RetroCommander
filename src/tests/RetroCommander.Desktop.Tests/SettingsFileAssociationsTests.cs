@@ -140,8 +140,7 @@ namespace RetroCommander.Desktop.Tests
             {
                 SettingsPage dialog = Open(classes);
                 Assert.That(dialog.FileAssociationExePath.Text, Does.Contain(ExePath));
-                dialog.SectionList.SelectedItem = "File associations";
-                Assert.That(dialog.FileAssociationsSection.IsVisible, Is.True);
+                Assert.That(dialog.Tab.Sections[dialog.Tab.Sections.Count - 1].Title, Is.EqualTo("File associations"));
                 dialog.Release();
             });
         }
@@ -159,7 +158,7 @@ namespace RetroCommander.Desktop.Tests
 
         private static void SaveAndClose(SettingsPage page)
         {
-            Assert.That(page.TrySave(), Is.True, page.SaveErrorText.Text);
+            Assert.That(page.TrySave(), Is.True, page.Tab.ErrorMessage);
             page.Release();
         }
 

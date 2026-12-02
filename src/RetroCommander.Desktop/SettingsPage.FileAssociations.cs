@@ -47,7 +47,6 @@ namespace RetroCommander.Desktop
         {
             if (!OperatingSystem.IsWindows())
             {
-                FileAssociationsSection.IsVisible = false;
                 return;
             }
 

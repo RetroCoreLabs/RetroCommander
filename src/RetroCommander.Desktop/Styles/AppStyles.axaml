@@ -326,6 +326,7 @@
   <!-- The type's own IsVisible is bound (empty types are hidden), so the strip takes its width away instead. -->
   <Style Selector="Border.side-panel.narrow TextBlock.place-type">
     <Setter Property="MaxWidth" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
   </Style>
 
   <!-- Quick Access Styles -->

@@ -85,8 +85,8 @@ public partial class MainWindow
             _settingsPage = SettingsMaker();
             _settingsPage.Logger = _logger;
             _settingsPage.SetModeInUse(_factory.DefaultMountMode);
-            _settingsPage.SaveButton.Command = _commands["ui.settings.save"];
-            _settingsPage.CancelButton.Command = _commands["ui.settings.cancel"];
+            _settingsPage.Tab.SaveCommand = _commands["ui.settings.save"];
+            _settingsPage.Tab.CancelCommand = _commands["ui.settings.cancel"];
             _leaveSettings = false;
         }
 

@@ -12,10 +12,12 @@
 
 using System;
 using System.IO;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Win32;
 using NUnit.Framework;
 using RetroCommander.Core.Configuration;
@@ -78,8 +80,7 @@ namespace RetroCommander.Desktop.Tests
                 _failCore = true;
                 host.Window.RunCommand("ui.settings.save");
                 Assert.That(_ui.AutoUnmountIdleDisks, Is.False, "put back");
-                Assert.That(page.SaveError.IsVisible, Is.True);
-                Assert.That(page.SaveErrorText.Text, Does.Contain("disk is full"));
+                Assert.That(page.Tab.ErrorMessage, Does.Contain("disk is full"));
                 Assert.That(page.AutoUnmountCheck.IsChecked, Is.True, "the change is kept");
                 Assert.That(host.Window.Settings, Is.SameAs(page), "the tab stays open");
                 _failCore = false;
@@ -120,9 +121,9 @@ namespace RetroCommander.Desktop.Tests
                 host.Window.KeyPressQwerty(PhysicalKey.F7, RawInputModifiers.None);
                 Dispatcher.UIThread.RunJobs();
                 Assert.That(host.Window.OwnedWindows.Count, Is.EqualTo(0), "F7 does nothing here");
-                host.Window.Settings!.SaveButton.Focus();
+                ButtonNamed(host, "SettingsSave").Focus();
                 host.Window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
-                Assert.That(host.Window.Settings.CancelButton.IsFocused, Is.True, "Tab moves between the fields");
+                Assert.That(ButtonNamed(host, "SettingsCancel").IsFocused, Is.True, "Tab moves between the fields");
                 Assert.That(host.Status, Does.StartWith("Ready"), "and the keys do not fill the status line with refusals");
                 Assert.Throws<ArgumentException>(() => host.Window.RunForMcp("ui_file_delete", null));
                 host.Window.RunCommand("ui.tab.show", "files");
@@ -139,11 +140,11 @@ namespace RetroCommander.Desktop.Tests
             {
                 SettingsPage page = Open(host);
                 page.SetModeInUse(RetroCommander.Core.Providers.MountMode.Auto);
-                Assert.That(page.RestartBar.IsVisible, Is.False);
+                Assert.That(page.Tab.RestartMessage, Is.Null);
                 page.MountModeCombo.SelectedIndex = 2;
-                Assert.That(page.RestartBar.IsVisible, Is.True);
+                Assert.That(page.Tab.RestartMessage, Does.StartWith("Restart"));
                 page.MountModeCombo.SelectedIndex = 0;
-                Assert.That(page.RestartBar.IsVisible, Is.False);
+                Assert.That(page.Tab.RestartMessage, Is.Null);
             });
         }
 
@@ -154,8 +155,10 @@ namespace RetroCommander.Desktop.Tests
             WithWindow(host =>
             {
                 SettingsPage page = Open(host);
-                host.Window.RunForMcp("ui_settings_set", Arguments("SectionList", "Mounts"));
-                Assert.That(page.MountsSection.IsVisible, Is.True);
+                host.Window.RunForMcp("ui_settings_set", Arguments("SettingsSections", "Mounts"));
+                Assert.That(page.Tab.SelectedSection, Is.EqualTo("Mounts"));
+                Dispatcher.UIThread.RunJobs();
+                host.Window.UpdateLayout();
                 host.Window.RunForMcp("ui_settings_set", Arguments("AutoUnmountCheck", "true"));
                 Assert.That(page.AutoUnmountCheck.IsChecked, Is.True);
                 Assert.That(host.Window.RunForMcp("ui_state", null), Does.Contain("\"tab\": \"settings\"").And.Contain("AutoUnmountCheck"));
@@ -203,6 +206,18 @@ namespace RetroCommander.Desktop.Tests
             Dispatcher.UIThread.RunJobs();
             Assert.That(host.Window.Tabs.SelectedKey, Is.EqualTo("settings"));
             return host.Window.Settings!;
+        }
+
+        private static Button ButtonNamed(MainWindowTestHost host, string name)
+        {
+            using System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.Settings!.GetVisualDescendants().GetEnumerator();
+            while (e.MoveNext())
+            {
+                if (e.Current is Button button && button.Name == name)
+                    return button;
+            }
+
+            throw new InvalidOperationException("No button " + name);
         }
 
         private static void Answer(MainWindowTestHost host, PhysicalKey key)

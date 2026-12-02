@@ -12,7 +12,6 @@ using Avalonia.Media;
 using RetroCommander.Core.Configuration;
 using RetroCommander.Core.Services;
 using RetroCommander.Desktop.Themes;
-using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop
 {
@@ -20,13 +19,11 @@ namespace RetroCommander.Desktop
     /// The settings, shown as a tab: the sections on the left, the chosen one on the right, Save and Cancel below.
     /// </summary>
     /// <remarks>
-    /// Theme and viewer font size apply and are saved at once (UI style guide section 4). Everything else is written
+    /// Theme, coloured icons and viewer font size apply and are saved at once (UI style guide section 4). Everything else is written
     /// by <see cref="TrySave"/>: all of it or none.
     /// </remarks>
     public partial class SettingsPage : UserControl
     {
-        private static readonly string[] s_sections = { "Appearance", "File viewer", "Mounts", "File transfers", "File associations", "About" };
-
         // Curated monospace choices for the file viewer. Tag is the actual font-family stack;
         // the leading family is preferred, with fallbacks so it always resolves to a mono font.
         private static readonly (string Label, string Family)[] s_viewerFonts =
@@ -85,15 +82,12 @@ namespace RetroCommander.Desktop
             _writeUi = writeUi;
             _writeCore = writeCore ?? core.Write;
             InitializeComponent();
-            _populating = true;
-            // File links are a Windows thing; elsewhere that section, the one before About, is left out.
-            SectionList.ItemsSource = OperatingSystem.IsWindows() ? s_sections : [.. s_sections[..^2], s_sections[^1]];
-            AboutLines.Text = "RetroCommander\n" + MainWindow.AboutText();
-            _populating = false;
+            // File links are a Windows thing; elsewhere that section, the last of the app's own, is left out.
+            if (!OperatingSystem.IsWindows())
+                Tab.Sections.RemoveAt(Tab.Sections.Count - 1);
+            Tab.About = "RetroCommander\n" + MainWindow.AboutText();
             PopulateFileAssociations(associations);
             Populate();
-            SectionList.SelectedIndex = 0;
-            ThemeManager.Instance.Applied += OnThemeApplied;
         }
 
         /// <summary>
@@ -159,12 +153,11 @@ namespace RetroCommander.Desktop
                 _core.DefaultMountMode = mode;
                 string left = PutBack();
                 Logger?.LogError("Saving the settings failed", ex);
-                SaveErrorText.Text = "The settings were not saved: " + ex.Message + left;
-                SaveError.IsVisible = true;
+                Tab.ErrorMessage = "The settings were not saved: " + ex.Message + left;
                 return false;
             }
 
-            SaveError.IsVisible = false;
+            Tab.ErrorMessage = null;
             HasChanges = false;
             return true;
         }
@@ -174,7 +167,7 @@ namespace RetroCommander.Desktop
         /// </summary>
         internal void Discard()
         {
-            SaveError.IsVisible = false;
+            Tab.ErrorMessage = null;
             Populate();
         }
 
@@ -183,7 +176,6 @@ namespace RetroCommander.Desktop
         /// </summary>
         internal void Release()
         {
-            ThemeManager.Instance.Applied -= OnThemeApplied;
             if (OperatingSystem.IsWindows())
                 DisposeAssociations();
         }
@@ -224,7 +216,6 @@ namespace RetroCommander.Desktop
                 _populating = false;
             }
 
-            PopulateThemes();
             PopulateViewerFont();
             if (_associations != null && OperatingSystem.IsWindows())
                 ShowRegistryState();
@@ -242,8 +233,9 @@ namespace RetroCommander.Desktop
         // The mount mode is read when the program starts.
         private void ShowRestartBar()
         {
-            if (RestartBar != null)
-                RestartBar.IsVisible = _modeInUse != null && ChosenMode() != _modeInUse;
+            Tab.RestartMessage = _modeInUse != null && ChosenMode() != _modeInUse
+                ? "Restart RetroCommander to use the new way of opening disk images."
+                : null;
         }
 
         // 0 = Auto, 1 = ReadOnly, 2 = ReadWrite (matches the ComboBox order).
@@ -258,61 +250,6 @@ namespace RetroCommander.Desktop
         {
             if (!_populating)
                 HasChanges = true;
-        }
-
-        // Shows the chosen section only.
-        private void OnSectionChanged(object? sender, SelectionChangedEventArgs e)
-        {
-            Control[] sections = { AppearanceSection, FileViewerSection, MountsSection, FileTransfersSection, FileAssociationsSection, AboutSection };
-            for (int i = 0; i < sections.Length; i++)
-                sections[i].IsVisible = s_sections[i] == SectionList.SelectedItem as string;
-        }
-
-        private void OnThemeApplied(string themeId) => PopulateThemes();
-
-        // The mode and the two lists, with the themes in use selected.
-        private void PopulateThemes()
-        {
-            _populating = true;
-            try
-            {
-                ThemeManager themes = ThemeManager.Instance;
-                ModeLight.IsChecked = themes.Mode == ThemeMode.Light;
-                ModeDark.IsChecked = themes.Mode == ThemeMode.Dark;
-                ModeFollowWindows.IsChecked = themes.Mode == ThemeMode.FollowWindows;
-                LightThemes.Items.Clear();
-                DarkThemes.Items.Clear();
-                for (int i = 0; i < themes.Themes.Count; i++)
-                {
-                    // Tag carries the stable id; Content shows the friendly name.
-                    ThemeDefinition theme = themes.Themes[i];
-                    ListBox list = theme.IsLight ? LightThemes : DarkThemes;
-                    list.Items.Add(new ListBoxItem { Content = theme.DisplayName, Tag = theme.Id });
-                    if (theme.Id == (theme.IsLight ? themes.LightThemeId : themes.DarkThemeId))
-                        list.SelectedIndex = list.Items.Count - 1;
-                }
-            }
-            finally
-            {
-                _populating = false;
-            }
-        }
-
-        // Theme and mode apply immediately and are saved by RetroFrame's ThemeManager.
-        private void OnModeChanged(object? sender, RoutedEventArgs e)
-        {
-            if (_populating || sender is not RadioButton { IsChecked: true })
-                return;
-            ThemeManager.Instance.SetMode(sender == ModeLight ? ThemeMode.Light : sender == ModeDark ? ThemeMode.Dark : ThemeMode.FollowWindows);
-        }
-
-        private void OnThemeSelectionChanged(object? sender, SelectionChangedEventArgs e)
-        {
-            if (!_populating && sender is ListBox { SelectedItem: ListBoxItem { Tag: string themeId } })
-            {
-                // After this event: the lists are filled again when the theme is applied.
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => ThemeManager.Instance.SetTheme(themeId));
-            }
         }
 
         // Fill the viewer font + size combos and select the persisted choices.
@@ -389,8 +326,7 @@ namespace RetroCommander.Desktop
                 {
                     _ui.ViewerFontSize = old;
                     Logger?.LogError("Saving the font size failed", ex);
-                    SaveErrorText.Text = "The font size was not saved: " + ex.Message;
-                    SaveError.IsVisible = true;
+                    Tab.ErrorMessage = "The font size was not saved: " + ex.Message;
                 }
 
                 UpdatePreview();

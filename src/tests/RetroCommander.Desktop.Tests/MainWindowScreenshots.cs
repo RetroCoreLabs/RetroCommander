@@ -76,6 +76,21 @@ namespace RetroCommander.Desktop.Tests
             Dispatcher.UIThread.RunJobs();
             using var strip = host.Window.CaptureRenderedFrame();
             strip!.Save(Path.Combine(dir, name + "-strip.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+
+            // And the settings, with two of their sections.
+            host.Window.Frame.SidePanelState = RetroFrame.Avalonia.Controls.SidePanelState.Open;
+            host.Window.RunCommand("ui.settings.open");
+            string[] sections = { "Mounts", "About" };
+            for (int i = 0; i < sections.Length; i++)
+            {
+                host.Window.Settings!.Tab.SelectedSection = sections[i];
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
+                using var settings = host.Window.CaptureRenderedFrame();
+                settings!.Save(Path.Combine(dir, name + "-settings-" + sections[i].ToLowerInvariant() + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            }
+
             host.Window.Close();
         }
     }
