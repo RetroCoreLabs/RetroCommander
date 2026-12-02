@@ -16,6 +16,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
+using RetroIO.Storage.Core.FileSources;
 
 namespace RetroCommander.Desktop.Tests
 {
@@ -44,6 +45,7 @@ namespace RetroCommander.Desktop.Tests
             // Its stores are in a temporary folder that is never made, so the user's saved connections are not read.
             string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "RetroCommander MinimumSizeTests " + System.Guid.NewGuid().ToString("N"));
             Check(new MountDialog(new FileSourceConnections(), new SharedSettingsStore(System.IO.Path.Combine(dir, "s.json")), new SavedConnectionStore(System.IO.Path.Combine(dir, "c.json"))));
+            Check(new SharedSettingsDialog((ISharedSettingsKind)new FileSourceConnections().Find("cosmos")!, new SharedSettingsStore(System.IO.Path.Combine(dir, "s.json"))));
             Assert.That(System.IO.Directory.Exists(dir), Is.False);
             Check(new NdfsDiskInfoWindow());
             Check(new NdfsInfoDialog());

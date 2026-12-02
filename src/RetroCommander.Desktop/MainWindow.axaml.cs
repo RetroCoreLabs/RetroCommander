@@ -1365,6 +1365,23 @@ public partial class MainWindow : Window
     private Window? _logWindow;
     private Window? _helpWindow;
 
+    /// <summary>
+    /// Gives a tool window the size and place it had last time, and keeps them when it closes.
+    /// </summary>
+    /// <param name="window">
+    /// The window, not shown yet.
+    /// </param>
+    /// <param name="name">
+    /// The tool's name.
+    /// </param>
+    internal delegate void PlaceTool(Window window, string name);
+
+    /// <summary>
+    /// Gets or sets what places the tool windows. The program sets it (App.axaml.cs); a test that does not never reads
+    /// or writes the user's settings.
+    /// </summary>
+    internal PlaceTool? ToolPlacer { get; set; }
+
     private static void CloseOnEscape(Window window)
     {
         // The window takes the focus itself, so a key reaches it before anything in it is clicked.
@@ -1443,6 +1460,7 @@ public partial class MainWindow : Window
             CloseOnEscape(logWindow);
             _logWindow = logWindow;
             logWindow.Closed += (_, _) => _logWindow = null;
+            ToolPlacer?.Invoke(logWindow, "log");
             logWindow.Show(this);
         }
         catch (Exception ex)
@@ -2310,6 +2328,8 @@ File Viewer (F3):
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 500,
             Height = 400,
+            MinWidth = 400,
+            MinHeight = 300,
             Content = new ScrollViewer
             {
                 Content = new TextBlock
@@ -2324,6 +2344,7 @@ File Viewer (F3):
         CloseOnEscape(helpWindow);
         _helpWindow = helpWindow;
         helpWindow.Closed += (_, _) => _helpWindow = null;
+        ToolPlacer?.Invoke(helpWindow, "help");
         helpWindow.Show(this);
     }
 

@@ -100,6 +100,35 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(((MenuItem)mount.Items[1]!).Header, Is.EqualTo("_Unmount"));
         }
 
+        // The tool windows come back with the size they had (UI style guide section 8). The settings are the test's own.
+        [AvaloniaTest]
+        public void LogAndHelp_RememberTheirSize()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            Themes.UiSettings settings = new Themes.UiSettings();
+            int saved = 0;
+            host.Window.ToolPlacer = (tool, name) => settings.PlaceTool(tool, name, _ => saved++);
+            host.Window.Show();
+            string[] commands = { "ui.log.open", "ui.help.open" };
+            for (int i = 0; i < commands.Length; i++)
+            {
+                host.Window.RunCommand(commands[i]);
+                Avalonia.Controls.Window first = host.Window.OwnedWindows[0];
+                first.Width = 777;
+                first.Height = 444;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                first.Close();
+                Assert.That(saved, Is.EqualTo(i + 1));
+                host.Window.RunCommand(commands[i]);
+                Avalonia.Controls.Window second = host.Window.OwnedWindows[0];
+                Assert.That(second, Is.Not.SameAs(first));
+                Assert.That(second.Width, Is.EqualTo(777), commands[i]);
+                Assert.That(second.Height, Is.EqualTo(444), commands[i]);
+                second.Close();
+                saved = i + 1;
+            }
+        }
+
         // A click on a place opens it once. The XAML and the code both name the handler, but the XAML one attaches to a
         // routed event nothing raises; the one in the code does the work.
         [AvaloniaTest]

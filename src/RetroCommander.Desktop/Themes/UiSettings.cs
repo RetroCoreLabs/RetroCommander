@@ -90,6 +90,39 @@ namespace RetroCommander.Desktop.Themes
         public RetroFrame.Avalonia.Controls.WindowPlacement MainWindow { get; set; } = new();
 
         /// <summary>
+        /// The tool windows' last sizes and places, by the tool's name (log, help).
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, RetroFrame.Avalonia.Controls.WindowPlacement> Tools { get; set; } = new();
+
+        /// <summary>
+        /// Puts a tool window where it was last time, and keeps its size and place when it closes.
+        /// </summary>
+        /// <param name="window">
+        /// The window, not shown yet.
+        /// </param>
+        /// <param name="name">
+        /// The tool's name.
+        /// </param>
+        /// <param name="save">
+        /// Saves these settings.
+        /// </param>
+        internal void PlaceTool(Avalonia.Controls.Window window, string name, RetroFrame.Avalonia.Controls.WindowPlacement.PlacementChanged save)
+        {
+            if (!Tools.TryGetValue(name, out RetroFrame.Avalonia.Controls.WindowPlacement? placement))
+            {
+                placement = new RetroFrame.Avalonia.Controls.WindowPlacement();
+                Tools.Add(name, placement);
+            }
+
+            bool first = placement.Width <= 0;
+            placement.Track(window, save);
+
+            // The first time a tool opens centred on the main window.
+            if (first)
+                window.WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner;
+        }
+
+        /// <summary>
         /// The side panel's last state: open, narrow strip or hidden.
         /// </summary>
         public RetroFrame.Avalonia.Controls.SidePanelState SidePanel { get; set; }

@@ -116,6 +116,37 @@ public partial class MainWindow
             SelectRows(v[0]!, IsLeft(v[1]));
             return null;
         });
+        AddCommand("ui.pane.sort", "Sorts a pane (left or right) by a column that can be sorted, named as its heading; the direction is up or down, up when left out.", new[] { "column", "direction?", "pane?" }, v =>
+        {
+            if (v[1] != null && v[1] != "up" && v[1] != "down")
+                throw new ArgumentException("The direction is up or down.");
+            DataGrid grid = IsLeft(v[2]) ? LeftPanel : RightPanel;
+            for (int i = 0; i < grid.Columns.Count; i++)
+            {
+                DataGridColumn column = grid.Columns[i];
+                if (column.Header as string != v[0] || string.IsNullOrEmpty(column.SortMemberPath))
+                    continue;
+                column.Sort(v[1] == "down" ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending);
+                return null;
+            }
+
+            throw new ArgumentException("There is no column " + v[0] + " to sort by.");
+        });
+        AddCommand("ui.place.section", "Opens or folds a section of the side panel, named as its heading; the state is open or folded.", new[] { "section", "state" }, v =>
+        {
+            if (v[1] != "open" && v[1] != "folded")
+                throw new ArgumentException("A section is open or folded.");
+            SidebarSectionViewModel[] sections = Sections();
+            for (int i = 0; i < sections.Length; i++)
+            {
+                if (sections[i].Title != v[0])
+                    continue;
+                sections[i].IsExpanded = v[1] == "open";
+                return null;
+            }
+
+            throw new ArgumentException("There is no section " + v[0] + ".");
+        });
         AddCommand("ui.place.open", "Opens a place of the side panel, by its name, in a pane (left or right).", new[] { "place", "pane?" }, v =>
         {
             OnSidebarItemSelected(null, new Controls.SidebarItemSelectedEventArgs(Place(v[0]!), IsLeft(v[1])));
@@ -224,11 +255,13 @@ public partial class MainWindow
     private string Rows(bool left)
     {
         JsonArray rows = new JsonArray();
-        if ((left ? LeftPanel : RightPanel).ItemsSource is IList list)
+        // The grid's own view: the rows in the order they are on screen, also after a sort.
+        if ((left ? LeftPanel : RightPanel).CollectionView is IEnumerable list)
         {
-            for (int i = 0; i < list.Count; i++)
+            IEnumerator e = list.GetEnumerator();
+            while (e.MoveNext())
             {
-                if (list[i] is FileEntryViewModel row)
+                if (e.Current is FileEntryViewModel row)
                     rows.Add(new JsonObject { ["name"] = row.Name, ["kind"] = row.IsParentDirectory ? "up" : row.IsFolder ? "folder" : "file", ["size"] = row.Entry?.Size ?? 0 });
             }
         }
@@ -272,6 +305,7 @@ public partial class MainWindow
             ids.Add(themes.Themes[i].Id);
 
         JsonObject places = new JsonObject();
+        JsonArray folded = new JsonArray();
         SidebarSectionViewModel[] sections = Sections();
         for (int i = 0; i < sections.Length; i++)
         {
@@ -279,6 +313,8 @@ public partial class MainWindow
             for (int n = 0; n < sections[i].Items.Count; n++)
                 names.Add(sections[i].Items[n].Name);
             places[sections[i].Title] = names;
+            if (!sections[i].IsExpanded)
+                folded.Add(sections[i].Title);
         }
 
         JsonArray windows = new JsonArray();
@@ -295,6 +331,7 @@ public partial class MainWindow
             ["settings"] = _settingsPage == null || Tabs.SelectedKey != SettingsTab ? null : Describe(_settingsPage),
             ["sidePanel"] = Frame.SidePanelState.ToString(),
             ["places"] = places,
+            ["foldedPlaces"] = folded,
             ["theme"] = new JsonObject { ["mode"] = themes.Mode.ToString(), ["active"] = themes.ActiveThemeId, ["all"] = ids },
             ["status"] = Frame.StatusText,
             ["error"] = Frame.ErrorMessage,

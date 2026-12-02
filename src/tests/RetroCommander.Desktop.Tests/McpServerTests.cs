@@ -110,6 +110,37 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(host.Window.NavigationSidebar.ViewModel.MountsSection.Items[0].Name, Does.StartWith("Game Disk 1"));
         }
 
+        // Sorting a pane and folding a section of the side panel, which were clicks only.
+        [AvaloniaTest]
+        public async Task SortAndFold_AreCommands()
+        {
+            using MainWindowTestHost host = Started();
+            File.WriteAllText(Path.Combine(host.Folder, "aaa.txt"), "x");
+            File.WriteAllText(Path.Combine(host.Folder, "zzz.txt"), "x");
+            await using CommanderMcpServer server = await CommanderMcpServer.StartAsync(host.Window, FreePort());
+            await using McpClient client = await Connect(server);
+            await Call(client, "ui_pane_activate", "pane", "right");
+            await Call(client, "ui_pane_refresh");
+            await Until(async () => (await Call(client, "ui_pane_read")).Contains("zzz.txt"));
+
+            CallToolResult sorted = await client.CallToolAsync("ui_pane_sort", new Dictionary<string, object?> { ["column"] = "Name", ["direction"] = "down" });
+            Assert.That(sorted.IsError, Is.Not.True);
+            string rows = await Call(client, "ui_pane_read");
+            Assert.That(rows.IndexOf("zzz.txt", StringComparison.Ordinal), Is.LessThan(rows.IndexOf("aaa.txt", StringComparison.Ordinal)));
+            await Call(client, "ui_pane_sort", "column", "Name");
+            rows = await Call(client, "ui_pane_read");
+            Assert.That(rows.IndexOf("zzz.txt", StringComparison.Ordinal), Is.GreaterThan(rows.IndexOf("aaa.txt", StringComparison.Ordinal)));
+
+            CallToolResult none = await client.CallToolAsync("ui_pane_sort", new Dictionary<string, object?> { ["column"] = "Colour" });
+            Assert.That(none.IsError, Is.True);
+
+            string section = host.Window.NavigationSidebar.ViewModel.MountsSection.Title;
+            await client.CallToolAsync("ui_place_section", new Dictionary<string, object?> { ["section"] = section, ["state"] = "folded" });
+            Assert.That(host.Window.NavigationSidebar.ViewModel.MountsSection.IsExpanded, Is.False);
+            string state = await Call(client, "ui_state");
+            Assert.That(state.Substring(state.IndexOf("foldedPlaces", StringComparison.Ordinal)), Does.Contain(section));
+        }
+
         [AvaloniaTest]
         public async Task TakenPort_IsSaid()
         {
