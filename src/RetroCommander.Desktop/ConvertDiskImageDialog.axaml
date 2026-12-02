@@ -22,7 +22,7 @@
             <TextBlock Text="Disk image to convert:" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox Name="SourceInput" x:FieldModifier="internal" Grid.Column="0" Classes="fluent-textbox"
-                         Watermark="Select a disk image..."/>
+                         PlaceholderText="Select a disk image..."/>
                 <Button Grid.Column="1" Content="Browse..." Click="OnBrowseSourceClick"
                         Classes="fluent-button" Margin="5,0,0,0" Padding="15,5"/>
             </Grid>
@@ -32,7 +32,7 @@
             <TextBlock Text="New file:" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox Name="TargetInput" x:FieldModifier="internal" Grid.Column="0" Classes="fluent-textbox"
-                         Watermark="Where to write the new image..."/>
+                         PlaceholderText="Where to write the new image..."/>
                 <Button Grid.Column="1" Content="Browse..." Click="OnBrowseTargetClick"
                         Classes="fluent-button" Margin="5,0,0,0" Padding="15,5"/>
             </Grid>

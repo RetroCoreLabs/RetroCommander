@@ -32,7 +32,7 @@
                 <Grid Name="SettingsGrid" ColumnDefinitions="Auto,*,Auto" RowSpacing="8" ColumnSpacing="12"/>
                 <!-- Saving the connection; not shown for a disk image file. -->
                 <StackPanel Name="SavePanel" Spacing="6">
-                    <TextBox Name="SaveNameBox" Watermark="Save as (a name; leave empty not to save)"/>
+                    <TextBox Name="SaveNameBox" PlaceholderText="Save as (a name; leave empty not to save)"/>
                     <CheckBox Name="KeepPasswordCheck" Content="Keep the password" IsCheckedChanged="OnKeepPasswordChanged"/>
                     <TextBlock Name="KeepPasswordWarning" Classes="fluent-text-secondary" TextWrapping="Wrap" IsVisible="False"
                                Text="Not secure: the password is kept encrypted in the RetroCommander settings folder, but anyone who can read your files there can get it back. Leave this off to be asked for the password at every connect."/>

@@ -87,7 +87,7 @@
                     <!-- 4. File name -->
                     <Grid ColumnSpacing="10" Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Output file:" Classes="Label"/>
-                        <TextBox Grid.Column="1" Name="OutputPath" Watermark="Choose where to save..."
+                        <TextBox Grid.Column="1" Name="OutputPath" PlaceholderText="Choose where to save..."
                                  TextChanged="OnInputChanged"/>
                         <Button Grid.Column="2" Content="Browse..." Click="OnBrowseClick"/>
                     </Grid>

@@ -99,7 +99,7 @@
                                VerticalAlignment="Center"/>
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="5,2,0,2">
                         <TextBox Name="DefaultAccessBox" Width="170" FontFamily="Consolas,Menlo,monospace"
-                                 Watermark="R,RWA,RWACD"/>
+                                 PlaceholderText="R,RWA,RWACD"/>
                         <Button Name="SetDefaultAccessButton" Content="Set" Click="OnSetDefaultAccessClick"
                                 Classes="dialog-secondary"/>
                     </StackPanel>
@@ -133,7 +133,7 @@
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Rights:" Classes="Label"
                                VerticalAlignment="Center"/>
                     <TextBox Grid.Row="1" Grid.Column="1" Name="FriendRightsBox" Width="170" Margin="5,2,0,2"
-                             HorizontalAlignment="Left" FontFamily="Consolas,Menlo,monospace" Watermark="RWA"/>
+                             HorizontalAlignment="Left" FontFamily="Consolas,Menlo,monospace" PlaceholderText="RWA"/>
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="5,4,0,2">
                         <Button Name="AddFriendButton" Content="Add" Click="OnAddFriendClick" Classes="dialog-secondary"/>
                         <Button Name="SetFriendButton" Content="Change rights" Click="OnSetFriendClick" Classes="dialog-secondary"/>

@@ -192,7 +192,7 @@
                              VerticalAlignment="Stretch"
                              MinHeight="180"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             Watermark="ENTER-DIR,,DI-75-1,0&#10;SET-AVAIL&#10;CC READY"/>
+                             PlaceholderText="ENTER-DIR,,DI-75-1,0&#10;SET-AVAIL&#10;CC READY"/>
 
                     <!-- Message shown when there is no locatable buffer -->
                     <Border Grid.Row="2" Name="InitCmdUnavailablePanel" IsVisible="False"
@@ -274,9 +274,9 @@
                         <TextBlock Text="Change" Classes="SectionHeader"/>
                         <Grid ColumnDefinitions="200,160,*" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,4">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="New CPU number (decimal):" Classes="Label" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="0" Grid.Column="1" Name="CpuIdNumberBox" Watermark="0..65535" Margin="5,1,0,1"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" Name="CpuIdNumberBox" PlaceholderText="0..65535" Margin="5,1,0,1"/>
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="New CPU type (decimal):" Classes="Label" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" Name="CpuIdTypeBox" Watermark="blank = keep" Margin="5,1,0,1"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Name="CpuIdTypeBox" PlaceholderText="blank = keep" Margin="5,1,0,1"/>
                             <CheckBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="CpuIdKeepStampBox" Margin="5,2,0,0"
                                       Content="Keep the 'entered by system N' stamp (default clears it)"/>
                         </Grid>
@@ -314,7 +314,7 @@
                     <TextBlock Grid.Column="0" Text="Rename volume:" VerticalAlignment="Center"
                                Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                     <TextBox Grid.Column="1" Name="RenameTextBox" MaxLength="16"
-                             Watermark="New directory name (max 16 chars)"/>
+                             PlaceholderText="New directory name (max 16 chars)"/>
                     <Button Grid.Column="2" Name="RenameButton" Content="Rename" Click="OnRenameClick"
                             Classes="dialog-secondary"/>
                 </Grid>

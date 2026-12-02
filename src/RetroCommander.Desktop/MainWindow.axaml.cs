@@ -81,7 +81,36 @@ public partial class MainWindow : Window
     private Avalonia.Point _dragStartPoint;
     private bool _dragInProgress;
     private const double DragStartThreshold = 6.0;
-    private const string DragEntriesFormat = "RetroCommander.SelectedEntries";
+    // Only inside this program: the payload is the live panel and its entries.
+    private static readonly Avalonia.Input.DataFormat<DragPayload> s_dragEntriesFormat =
+        Avalonia.Input.DataFormat.CreateInProcessFormat<DragPayload>("RetroCommander.SelectedEntries");
+
+    /// <summary>
+    /// Starts a drag.
+    /// </summary>
+    /// <param name="press">
+    /// The press it starts from.
+    /// </param>
+    /// <param name="data">
+    /// What is dragged.
+    /// </param>
+    /// <param name="effects">
+    /// What a drop may do.
+    /// </param>
+    /// <returns>
+    /// What the drop did.
+    /// </returns>
+    internal delegate Task<Avalonia.Input.DragDropEffects> StartDrag(
+        Avalonia.Input.PointerPressedEventArgs press, Avalonia.Input.IDataTransfer data, Avalonia.Input.DragDropEffects effects);
+
+    /// <summary>
+    /// Gets or sets what starts a drag. The headless test platform has no drag source, so a test takes the data here
+    /// and drops it itself.
+    /// </summary>
+    internal StartDrag DragStarter { get; set; } = Avalonia.Input.DragDrop.DoDragDropAsync;
+
+    // The press a drag starts from; Avalonia needs the event itself.
+    private Avalonia.Input.PointerPressedEventArgs? _dragPress;
 
     // Snapshot of SelectedEntries taken just before a click, via a Tunnel-phase PointerPressed
     // handler that is guaranteed to run before the DataGrid's own click-to-select logic (Tunnel
@@ -1576,6 +1605,7 @@ public partial class MainWindow : Window
     {
         var panel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : ReferenceEquals(sender, RightPanel) ? _rightPanel : null;
 
+        _dragPress = e;
         _preClickSelection.Clear();
         if (panel != null)
         {
@@ -2018,11 +2048,11 @@ public partial class MainWindow : Window
     /// Manually starts an Avalonia drag gesture once the pointer has moved past a small threshold
     /// while its button is still held over a grid with an active selection. Avalonia's DataGrid
     /// has no built-in "drag a selected row" gesture, so this is the trigger that makes
-    /// DragDrop.DoDragDrop fire; OnPanelDrop on the other panel completes the operation.
+    /// DragDrop.DoDragDropAsync fire; OnPanelDrop on the other panel completes the operation.
     /// </summary>
     private async Task TryBeginDragAsync(DataGrid grid, IFileSystemPanel panel, Avalonia.Input.PointerEventArgs e)
     {
-        if (_dragInProgress) return;
+        if (_dragInProgress || _dragPress == null) return;
         if (!e.GetCurrentPoint(grid).Properties.IsLeftButtonPressed) return;
 
         var current = e.GetPosition(grid);
@@ -2056,10 +2086,10 @@ public partial class MainWindow : Window
         _dragInProgress = true;
         try
         {
-            var data = new Avalonia.Input.DataObject();
-            data.Set(DragEntriesFormat, new DragPayload(panel, selection));
-            await Avalonia.Input.DragDrop.DoDragDrop(
-                e, data, Avalonia.Input.DragDropEffects.Copy | Avalonia.Input.DragDropEffects.Move);
+            var data = new Avalonia.Input.DataTransfer();
+            data.Add(Avalonia.Input.DataTransferItem.Create(s_dragEntriesFormat, new DragPayload(panel, selection)));
+            await DragStarter(
+                _dragPress, data, Avalonia.Input.DragDropEffects.Copy | Avalonia.Input.DragDropEffects.Move);
         }
         finally
         {
@@ -2074,7 +2104,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnPanelDragOver(object? sender, Avalonia.Input.DragEventArgs e)
     {
-        var payload = e.Data.Get(DragEntriesFormat) as DragPayload;
+        var payload = Avalonia.Input.DataTransferExtensions.TryGetValue(e.DataTransfer, s_dragEntriesFormat);
         var targetPanel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : _rightPanel;
 
         if (payload == null || targetPanel == null || ReferenceEquals(payload.SourcePanel, targetPanel))
@@ -2090,7 +2120,7 @@ public partial class MainWindow : Window
 
     private async void OnPanelDrop(object? sender, Avalonia.Input.DragEventArgs e)
     {
-        var payload = e.Data.Get(DragEntriesFormat) as DragPayload;
+        var payload = Avalonia.Input.DataTransferExtensions.TryGetValue(e.DataTransfer, s_dragEntriesFormat);
         var targetPanel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : _rightPanel;
 
         if (payload == null || targetPanel == null || ReferenceEquals(payload.SourcePanel, targetPanel))
@@ -3199,7 +3229,7 @@ File Viewer (F3):
         typeCombo.Items.Add(new ComboBoxItem { Content = "D71 — 1571 (340 KB)" });
         typeCombo.Items.Add(new ComboBoxItem { Content = "D81 — 1581 (800 KB)" });
 
-        var nameBox = new TextBox { Text = "BLANK", MaxLength = 16, Watermark = "Disk name (max 16)" };
+        var nameBox = new TextBox { Text = "BLANK", MaxLength = 16, PlaceholderText = "Disk name (max 16)" };
         nameBox.Classes.Add("fluent-textbox");
         var idBox = new TextBox { Text = "01", MaxLength = 2, Width = 70 };
         idBox.Classes.Add("fluent-textbox");

@@ -59,7 +59,7 @@ namespace RetroCommander.Desktop
                     TextBox box = new TextBox
                     {
                         Text = d.Secret ? string.Empty : value,
-                        Watermark = d.Secret && secretWatermark != null ? secretWatermark : d.Hint,
+                        PlaceholderText = d.Secret && secretWatermark != null ? secretWatermark : d.Hint,
                         MinWidth = 200,
                     };
                     if (d.Secret)

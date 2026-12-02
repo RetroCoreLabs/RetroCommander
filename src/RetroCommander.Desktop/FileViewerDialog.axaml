@@ -71,15 +71,13 @@
                     <CheckBox Name="ClearBit7CheckBox"
                               Content="Clear Bit 7 (NDFS parity)"
                               IsChecked="False"
-                              Checked="OnClearBit7Changed"
-                              Unchecked="OnClearBit7Changed"
+                              IsCheckedChanged="OnClearBit7Changed"
                               ToolTip.Tip="Strip high bit from each byte - useful for NDFS files with parity"/>
                     <CheckBox Name="WordWrapCheckBox"
                               Content="Word Wrap"
                               IsChecked="True"
                               Margin="15,0,0,0"
-                              Checked="OnWordWrapChanged"
-                              Unchecked="OnWordWrapChanged"/>
+                              IsCheckedChanged="OnWordWrapChanged"/>
                 </StackPanel>
 
                 <!-- File Info -->

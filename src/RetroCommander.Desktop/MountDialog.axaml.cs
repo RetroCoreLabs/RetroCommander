@@ -176,7 +176,7 @@ public partial class MountDialog : Window
         {
             SharedButton.IsVisible = false;
             KindDescriptionText.Text = "A disk image file on this computer. Its format is found from its contents.";
-            _imagePathBox = new TextBox { Watermark = "Path to the image file", MinWidth = 200 };
+            _imagePathBox = new TextBox { PlaceholderText = "Path to the image file", MinWidth = 200 };
             _form.AddPlain("File:", _imagePathBox, BrowseButton(_imagePathBox));
             return;
         }

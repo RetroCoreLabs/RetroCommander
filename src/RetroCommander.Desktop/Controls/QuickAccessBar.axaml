@@ -33,7 +33,7 @@
       <TextBox Grid.Column="1"
                x:Name="AddressBox"
                Classes="fluent-textbox"
-               Watermark="Path — type and press Enter to navigate"
+               PlaceholderText="Path — type and press Enter to navigate"
                VerticalAlignment="Center"
                Margin="8,0"
                KeyDown="OnAddressKeyDown"/>

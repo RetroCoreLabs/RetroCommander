@@ -8,6 +8,7 @@
 // RetroCommander.Desktop.Tests -- the main window's named commands (UI style guide section 13): the menu, the F-key
 // row and the keyboard run the same command.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -146,6 +147,55 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(host.Window.MountCountText.IsVisible, Is.False);
             host.Window.RunCommand("ui.sidepanel.set", "open");
             Assert.That(host.Window.MountCountText.IsVisible, Is.True);
+        }
+
+        // A file dragged from one pane to the other is copied there; dropped on its own pane nothing happens.
+        [AvaloniaTest]
+        public void DragToTheOtherPane_Copies()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(host.Folder, "dragged.txt"), "x");
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            Avalonia.Controls.TextBlock? row = null;
+            Assert.That(
+                MainWindowTestHost.PollUntil(() =>
+                {
+                    using System.Collections.Generic.IEnumerator<Avalonia.Visual> v = host.Window.RightPanel.GetVisualDescendants().GetEnumerator();
+                    while (v.MoveNext())
+                    {
+                        if (v.Current is Avalonia.Controls.TextBlock { Text: "dragged.txt", IsEffectivelyVisible: true } t)
+                            row = t;
+                    }
+
+                    return row != null;
+                }),
+                Is.True);
+            Avalonia.Point from = row!.TranslatePoint(new Avalonia.Point(5, 5), host.Window)!.Value;
+            Avalonia.Point to = host.Window.LeftPanel.TranslatePoint(new Avalonia.Point(80, 120), host.Window)!.Value;
+            Avalonia.Input.IDataTransfer? dragged = null;
+            host.Window.DragStarter = (_, data, _) =>
+            {
+                dragged = data;
+                return System.Threading.Tasks.Task.FromResult(Avalonia.Input.DragDropEffects.Copy);
+            };
+            host.Window.MouseDown(from, Avalonia.Input.MouseButton.Left);
+            host.Window.MouseMove(from + new Avalonia.Point(20, 0), RawInputModifiers.LeftMouseButton);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            host.Window.MouseUp(from + new Avalonia.Point(20, 0), Avalonia.Input.MouseButton.Left);
+            Assert.That(dragged, Is.Not.Null, "moving with the button down starts the drag");
+            Avalonia.Input.DragDropEffects both = Avalonia.Input.DragDropEffects.Copy | Avalonia.Input.DragDropEffects.Move;
+
+            // Back on its own pane nothing happens.
+            host.Window.DragDrop(from, Avalonia.Input.Raw.RawDragEventType.DragEnter, dragged!, both, RawInputModifiers.None);
+            host.Window.DragDrop(from, Avalonia.Input.Raw.RawDragEventType.Drop, dragged!, both, RawInputModifiers.None);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.That(host.Window.OwnedWindows.Count, Is.EqualTo(0));
+
+            host.Window.DragDrop(to, Avalonia.Input.Raw.RawDragEventType.DragEnter, dragged!, both, RawInputModifiers.None);
+            host.Window.DragDrop(to, Avalonia.Input.Raw.RawDragEventType.DragOver, dragged!, both, RawInputModifiers.None);
+            host.Window.DragDrop(to, Avalonia.Input.Raw.RawDragEventType.Drop, dragged!, both, RawInputModifiers.None);
+            host.WaitForStatus("✓ Copied dragged.txt");
         }
 
         // A click on a place opens it once. The XAML and the code both name the handler, but the XAML one attaches to a
