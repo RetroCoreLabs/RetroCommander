@@ -167,8 +167,10 @@ public partial class MainWindow : Window
         LeftPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
         RightPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
 
-        // Bottom row: the Settings gear runs the same action as File > Settings; the version on the right.
-        Frame.SettingsCommand = new UiCommand("ui.settings.open", () => OnSettingsClick(this, new RoutedEventArgs()));
+        // The named commands behind the menu, the F-key row, the keys and the Settings gear.
+        SetUpCommands();
+
+        // Bottom row: the version on the right.
         VersionText.Text = "v" + BuildIdentity.Version;
 
         // Set ItemsSource when window is fully loaded
@@ -2305,62 +2307,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // Midnight Commander style keyboard shortcuts
-    private async void OnWindowKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
-    {
-        if (e.Key == Avalonia.Input.Key.L && e.KeyModifiers == Avalonia.Input.KeyModifiers.Control)
-        {
-            FocusActivePath();
-            e.Handled = true;
-            return;
-        }
-
-        switch (e.Key)
-        {
-            case Avalonia.Input.Key.F1:
-                OnF1Help(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F2:
-                OnF2NewImage(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F3:
-                OnF3View(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F5:
-                await OnF5CopyAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F6:
-                await OnF6MoveAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F8:
-                await OnF8DeleteAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F9:
-                OnF9Mount(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F10:
-                OnF10Quit(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.Tab:
-                // Switch active panel
-                SetActivePanel(!_leftPanelActive);
-                if (_leftPanelActive)
-                    LeftPanel.Focus();
-                else
-                    RightPanel.Focus();
-                e.Handled = true;
-                break;
-        }
-    }
-
     // F-Key Handlers
     private void OnF1Help(object? sender, RoutedEventArgs? e)
     {
@@ -2570,11 +2516,6 @@ File Viewer (F3):
         return true;
     }
 
-    private void OnF4Edit(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF4EditAsync();
-    }
-
     private async Task OnF4EditAsync()
     {
         var panel = _leftPanelActive ? _leftPanel : _rightPanel;
@@ -2645,31 +2586,16 @@ File Viewer (F3):
         }
     }
 
-    private void OnF5Copy(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF5CopyAsync();
-    }
-
     private async Task OnF5CopyAsync()
     {
         OnCopyClick(null, null);
         await Task.CompletedTask;
     }
 
-    private void OnF6Move(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF6MoveAsync();
-    }
-
     private async Task OnF6MoveAsync()
     {
         OnMoveClick(null, null);
         await Task.CompletedTask;
-    }
-
-    private void OnF7Mkdir(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF7MkdirAsync();
     }
 
     private async Task OnF7MkdirAsync()
@@ -2716,11 +2642,6 @@ File Viewer (F3):
             SetStatus($"✗ Create failed: {ex.Message}");
             _logger?.LogError($"F7 Mkdir failed for '{name}'", ex);
         }
-    }
-
-    private void OnF8Delete(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF8DeleteAsync();
     }
 
     private async Task OnF8DeleteAsync()

@@ -75,10 +75,10 @@ namespace RetroCommander.Desktop.Tests
 
             FileEntryViewModel? folder = null;
             FileEntryViewModel? up = null;
-            System.Collections.IEnumerable rows = host.Window.RightPanel.ItemsSource!;
-            foreach (object row in rows)
+            System.Collections.IList rows = (System.Collections.IList)host.Window.RightPanel.ItemsSource!;
+            for (int i = 0; i < rows.Count; i++)
             {
-                FileEntryViewModel vm = (FileEntryViewModel)row;
+                FileEntryViewModel vm = (FileEntryViewModel)rows[i]!;
                 if (vm.IsParentDirectory) up = vm;
                 else if (vm.Entry != null && vm.Entry.IsDirectory) folder = vm;
             }

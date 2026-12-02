@@ -18,31 +18,60 @@
          the two panes, the F-key row and the bottom row. -->
     <frame:AppFrame Name="Frame" AppName="RetroCommander" WorkMargin="12" StatusText="Ready">
         <frame:AppFrame.TitleMenu>
+                <!-- Every item names its command in Tag (MainWindow.Commands.cs); keys and F-key buttons run the same one. -->
                 <Menu Name="AppMenu">
                     <MenuItem Header="_File">
-                        <MenuItem Header="_Mount" Click="OnF9Mount" InputGesture="F9"/>
                         <!-- ONE entry point for creating any image format (NDFS / PC / Commodore).
                              The old separate "New Commodore Disk..." item is now a format in this dialog. -->
-                        <MenuItem Header="_New Image..." Click="OnF2NewImage" InputGesture="F2"/>
+                        <MenuItem Header="_New image..." Tag="ui.image.new" InputGesture="F2"/>
+                        <MenuItem Header="_View" Tag="ui.file.view" InputGesture="F3"/>
+                        <MenuItem Header="_Edit" Tag="ui.file.edit" InputGesture="F4"/>
+                        <Separator/>
                         <!-- Raw (.img/.hdd) <-> fixed VHD (.vhd); always writes a new file. -->
-                        <MenuItem Header="_Convert disk image..." Click="OnConvertDiskImageClick"/>
+                        <MenuItem Header="_Convert disk image..." Tag="ui.image.convert"/>
                         <!-- Disk Info is always available: NDFS panels get the rich NDFS window,
                              every other filesystem gets the generic VolumeInfo window. -->
-                        <MenuItem Header="Disk _Info..." Click="OnDiskInfoClick"/>
-                        <MenuItem Header="NDFS Disk _Info..." Name="NdfsDiskInfoMenuItem"
-                                  Click="OnNdfsDiskInfoClick" IsVisible="False"/>
+                        <MenuItem Header="Disk _info..." Tag="ui.disk.info"/>
+                        <MenuItem Header="N_DFS disk info..." Name="NdfsDiskInfoMenuItem"
+                                  Tag="ui.disk.ndfsinfo" IsVisible="False"/>
                         <MenuItem Header="Directory _listing..." Name="ListingMenuItem"
-                                  Click="OnListingClick" IsVisible="False"/>
+                                  Tag="ui.disk.listing" IsVisible="False"/>
                         <Separator/>
-                        <MenuItem Header="_Settings..." Click="OnSettingsClick"/>
+                        <MenuItem Header="_Settings..." Tag="ui.settings.open" InputGesture="Ctrl+OemComma"/>
                         <Separator/>
-                        <MenuItem Header="E_xit" Click="OnF10Quit" InputGesture="F10"/>
+                        <MenuItem Header="E_xit" Tag="ui.app.quit" InputGesture="F10"/>
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem Header="_Copy" Tag="ui.file.copy" InputGesture="F5"/>
+                        <MenuItem Header="_Move" Tag="ui.file.move" InputGesture="F6"/>
+                        <MenuItem Header="_Rename..." Tag="ui.file.rename"/>
+                        <MenuItem Header="New _folder..." Tag="ui.folder.new" InputGesture="F7"/>
+                        <Separator/>
+                        <MenuItem Header="_Delete" Tag="ui.file.delete" InputGesture="F8"/>
+                    </MenuItem>
+                    <MenuItem Header="_View">
+                        <MenuItem Header="_Back" Tag="ui.pane.back"/>
+                        <MenuItem Header="_Up one folder" Tag="ui.pane.up"/>
+                        <MenuItem Header="_Refresh" Tag="ui.pane.refresh"/>
+                        <MenuItem Header="_Type a path" Tag="ui.path.edit" InputGesture="Ctrl+L"/>
+                        <MenuItem Header="_Other pane" Tag="ui.pane.switch" InputGesture="Tab"/>
+                        <Separator/>
+                        <MenuItem Header="_Side panel">
+                            <MenuItem Header="_Open" Tag="ui.sidepanel.open"/>
+                            <MenuItem Header="_Narrow strip" Tag="ui.sidepanel.narrow"/>
+                            <MenuItem Header="_Hidden" Tag="ui.sidepanel.hide"/>
+                        </MenuItem>
+                    </MenuItem>
+                    <!-- Below the separator: what is mounted now, filled when the menu opens (FillMountsMenu). -->
+                    <MenuItem Header="_Mounts" Name="MountsMenu">
+                        <MenuItem Header="_Mount..." Tag="ui.mount.open" InputGesture="F9"/>
+                        <Separator/>
                     </MenuItem>
                     <MenuItem Header="_Help">
-                        <MenuItem Header="_Help" Click="OnF1Help" InputGesture="F1"/>
-                        <MenuItem Header="_Log" Click="OnLogClick"/>
-                        <MenuItem Header="Supported _formats..." Click="OnSupportedFormatsClick"/>
-                        <MenuItem Header="_About" Click="OnAboutClick"/>
+                        <MenuItem Header="_Help" Tag="ui.help.open" InputGesture="F1"/>
+                        <MenuItem Header="_Log" Tag="ui.log.open"/>
+                        <MenuItem Header="Supported _formats..." Tag="ui.formats.open"/>
+                        <MenuItem Header="_About" Tag="ui.about.open"/>
                     </MenuItem>
                 </Menu>
         </frame:AppFrame.TitleMenu>
@@ -333,71 +362,71 @@
              in the fault colour. Clicking a key does the same as pressing it. -->
         <frame:AppFrame.KeyRow>
             <Border Classes="key-row">
-                <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*">
-                    <Button Grid.Column="0" Name="KeyF1" Classes="key-command" Click="OnF1Help" ToolTip.Tip="Help"
+                <Grid Name="KeyGrid" ColumnDefinitions="*,*,*,*,*,*,*,*,*,*">
+                    <Button Grid.Column="0" Name="KeyF1" Classes="key-command" Tag="ui.help.open" ToolTip.Tip="Help"
                             AutomationProperties.Name="F1 Help">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F1"/></Border>
                             <TextBlock Classes="key-label" Text="Help"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="1" Name="KeyF2" Classes="key-command" Click="OnF2NewImage" ToolTip.Tip="Create a new disk image"
+                    <Button Grid.Column="1" Name="KeyF2" Classes="key-command" Tag="ui.image.new" ToolTip.Tip="Create a new disk image"
                             AutomationProperties.Name="F2 New image">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F2"/></Border>
                             <TextBlock Classes="key-label" Text="New image"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Name="KeyF3" Classes="key-command" Click="OnF3View" ToolTip.Tip="View the selected file"
+                    <Button Grid.Column="2" Name="KeyF3" Classes="key-command" Tag="ui.file.view" ToolTip.Tip="View the selected file"
                             AutomationProperties.Name="F3 View">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F3"/></Border>
                             <TextBlock Classes="key-label" Text="View"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="3" Name="KeyF4" Classes="key-command" Click="OnF4Edit" ToolTip.Tip="Edit the selected file"
+                    <Button Grid.Column="3" Name="KeyF4" Classes="key-command" Tag="ui.file.edit" ToolTip.Tip="Edit the selected file"
                             AutomationProperties.Name="F4 Edit">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F4"/></Border>
                             <TextBlock Classes="key-label" Text="Edit"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="4" Name="KeyF5" Classes="key-command" Click="OnF5Copy" ToolTip.Tip="Copy to the other pane"
+                    <Button Grid.Column="4" Name="KeyF5" Classes="key-command" Tag="ui.file.copy" ToolTip.Tip="Copy to the other pane"
                             AutomationProperties.Name="F5 Copy">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F5"/></Border>
                             <TextBlock Classes="key-label" Text="Copy"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="5" Name="KeyF6" Classes="key-command" Click="OnF6Move" ToolTip.Tip="Move to the other pane, or rename"
+                    <Button Grid.Column="5" Name="KeyF6" Classes="key-command" Tag="ui.file.move" ToolTip.Tip="Move to the other pane, or rename"
                             AutomationProperties.Name="F6 Move">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F6"/></Border>
                             <TextBlock Classes="key-label" Text="Move"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="6" Name="KeyF7" Classes="key-command" Click="OnF7Mkdir" ToolTip.Tip="Make a new folder"
+                    <Button Grid.Column="6" Name="KeyF7" Classes="key-command" Tag="ui.folder.new" ToolTip.Tip="Make a new folder"
                             AutomationProperties.Name="F7 New folder">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F7"/></Border>
                             <TextBlock Classes="key-label" Text="New folder"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="7" Name="KeyF8" Classes="key-command danger" Click="OnF8Delete" ToolTip.Tip="Delete the selected files"
+                    <Button Grid.Column="7" Name="KeyF8" Classes="key-command danger" Tag="ui.file.delete" ToolTip.Tip="Delete the selected files"
                             AutomationProperties.Name="F8 Delete">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F8"/></Border>
                             <TextBlock Classes="key-label" Text="Delete"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="8" Name="KeyF9" Classes="key-command" Click="OnF9Mount" ToolTip.Tip="Mount a disk image or a server"
+                    <Button Grid.Column="8" Name="KeyF9" Classes="key-command" Tag="ui.mount.open" ToolTip.Tip="Mount a disk image or a server"
                             AutomationProperties.Name="F9 Mount">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F9"/></Border>
                             <TextBlock Classes="key-label" Text="Mount"/>
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="9" Name="KeyF10" Classes="key-command" Click="OnF10Quit" ToolTip.Tip="Quit RetroCommander"
+                    <Button Grid.Column="9" Name="KeyF10" Classes="key-command" Tag="ui.app.quit" ToolTip.Tip="Quit RetroCommander"
                             AutomationProperties.Name="F10 Quit">
                         <StackPanel Orientation="Horizontal">
                             <Border Classes="key-cap"><TextBlock Text="F10"/></Border>
