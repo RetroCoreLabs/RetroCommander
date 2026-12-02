@@ -390,57 +390,6 @@
   </Style>
 
   <!-- ============================================================
-       Function-key bar (the bottom "toolbar"): a modern take on the
-       classic Norton/Midnight-Commander F-key strip. Each entry is an
-       accent "key cap" (F1..F10) followed by its action label.
-       ============================================================ -->
-  <Style Selector="Border.fkey-bar">
-    <Setter Property="Background" Value="{DynamicResource UiRaisedBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
-    <Setter Property="BorderThickness" Value="0,1,0,0"/>
-  </Style>
-
-  <!-- One clickable function-key cell -->
-  <Style Selector="Button.fkey">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
-    <Setter Property="Padding" Value="6,3"/>
-    <Setter Property="Margin" Value="2"/>
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-    <Setter Property="HorizontalContentAlignment" Value="Left"/>
-    <Setter Property="VerticalContentAlignment" Value="Center"/>
-    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
-  </Style>
-  <Style Selector="Button.fkey:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
-  </Style>
-  <Style Selector="Button.fkey:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
-  </Style>
-
-  <!-- The accent "key cap" badge holding F1..F10 -->
-  <Style Selector="Border.fkey-cap">
-    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
-    <Setter Property="CornerRadius" Value="3"/>
-    <Setter Property="Padding" Value="5,1"/>
-    <Setter Property="VerticalAlignment" Value="Center"/>
-    <Setter Property="MinWidth" Value="24"/>
-  </Style>
-  <Style Selector="Border.fkey-cap TextBlock">
-    <Setter Property="Foreground" Value="White"/>
-    <Setter Property="FontSize" Value="10"/>
-    <Setter Property="FontWeight" Value="Bold"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-  </Style>
-  <Style Selector="Button.fkey TextBlock.fkey-label">
-    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
-    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
-    <Setter Property="VerticalAlignment" Value="Center"/>
-    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-  </Style>
-
-  <!-- ============================================================
        Top application toolbar: flat, modern (no boxed buttons).
        Buttons are borderless with a subtle rounded hover highlight,
        separated into groups by thin dividers.

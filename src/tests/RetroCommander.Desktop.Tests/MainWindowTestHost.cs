@@ -74,7 +74,7 @@ namespace RetroCommander.Desktop.Tests
         /// <summary>
         /// Gets the status line text.
         /// </summary>
-        public string Status => Window.StatusText.Text ?? string.Empty;
+        public string Status => Window.Frame.StatusText ?? string.Empty;
 
         /// <summary>
         /// Runs the UI thread's queued work until the condition holds or 30 seconds pass. This is a

@@ -163,6 +163,10 @@ public partial class MainWindow : Window
         // Keyboard shortcuts
         KeyDown += OnWindowKeyDown;
 
+        // Bottom row: the Settings gear runs the same action as File > Settings; the version on the right.
+        Frame.SettingsCommand = new UiCommand("ui.settings.open", () => OnSettingsClick(this, new RoutedEventArgs()));
+        VersionText.Text = "v" + BuildIdentity.Version;
+
         // Set ItemsSource when window is fully loaded
         Loaded += (s, e) =>
         {
@@ -769,7 +773,7 @@ public partial class MainWindow : Window
 
     private void SetStatus(string message)
     {
-        StatusText.Text = message;
+        Frame.StatusText = message;
     }
 
     // Event Handlers
@@ -3437,6 +3441,7 @@ File Viewer (F3):
     {
         NavigationSidebar.ViewModel.AddMount(name, urn, fileSystemType);
         QuickAccess.ViewModel.AddMount(name, urn, fileSystemType);
+        ShowMountCount();
     }
 
     // Removes a mount from both the sidebar and the toolbar dropdown.
@@ -3444,6 +3449,14 @@ File Viewer (F3):
     {
         NavigationSidebar.ViewModel.RemoveMount(path);
         QuickAccess.ViewModel.RemoveMount(path);
+        ShowMountCount();
+    }
+
+    // The mount count at the right of the bottom row, from the sidebar's Mounts section.
+    private void ShowMountCount()
+    {
+        int n = NavigationSidebar.ViewModel.MountsSection.Items.Count;
+        MountCountText.Text = n == 0 ? "No mounts" : n == 1 ? "1 mount" : n + " mounts";
     }
 
     private void LoadExistingMounts()
