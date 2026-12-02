@@ -128,6 +128,11 @@ namespace RetroCommander.Desktop.Themes
         public RetroFrame.Avalonia.Controls.SidePanelState SidePanel { get; set; }
 
         /// <summary>
+        /// The open side panel's last width.
+        /// </summary>
+        public double SidePanelWidth { get; set; } = RetroFrame.Avalonia.Controls.AppFrame.OpenWidth;
+
+        /// <summary>
         /// The character ROM file the Directory listing window draws names with, chosen once in that
         /// window; null until one is chosen. RetroCommander ships no ROM.
         /// </summary>

@@ -104,6 +104,13 @@ public partial class MainWindow
             Frame.SidePanelState = state;
             return null;
         });
+        AddCommand("ui.sidepanel.width", "Sets the open side panel's width; never below 120.", new[] { "width" }, v =>
+        {
+            if (!double.TryParse(v[0], System.Globalization.CultureInfo.InvariantCulture, out double width) || !double.IsFinite(width))
+                throw new System.ArgumentException("The width is a number.");
+            Frame.SidePanelWidth = width;
+            return null;
+        });
         AddCommand("ui.log.open", "Opens the log window.", () => OnLogClick(null, new RoutedEventArgs()));
         AddCommand("ui.formats.open", "Shows the supported formats.", () => OnSupportedFormatsClick(null, new RoutedEventArgs()));
         AddCommand("ui.about.open", "Shows the About window.", () => OnAboutClick(null, new RoutedEventArgs()));

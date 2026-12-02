@@ -53,11 +53,13 @@ public partial class App : Application
             // that makes a window never reads or writes the user's settings.
             UiSettings settings = UiSettings.Instance;
             window.Frame.SidePanelState = settings.SidePanel;
+            window.Frame.SidePanelWidth = settings.SidePanelWidth;
             window.ToolPlacer = (tool, name) => settings.PlaceTool(tool, name, _ => settings.Save());
             bool firstRun = settings.MainWindow.Width <= 0;
             settings.MainWindow.Track(window, _ =>
             {
-                settings.SidePanel = window.Frame.SidePanelState;
+                settings.SidePanel = window.Frame.ChosenSidePanelState;
+                settings.SidePanelWidth = window.Frame.SidePanelWidth;
                 settings.Save();
             });
             if (firstRun && window.Screens.Primary is { } screen)

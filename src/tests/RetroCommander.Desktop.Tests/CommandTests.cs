@@ -129,6 +129,25 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
+        // The width is a command, and a hidden panel leaves the mounts in the bottom row once, as a button.
+        [AvaloniaTest]
+        public void SidePanel_WidthAndSummary()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            host.Window.Show();
+            host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
+            host.Window.RunCommand("ui.sidepanel.width", "300");
+            Assert.That(host.Window.Frame.SidePanelWidth, Is.EqualTo(300));
+            Assert.That(host.Window.RunForMcp("ui_state", null), Does.Contain("\"sidePanelWidth\": 300"));
+
+            Assert.That(host.Window.MountCountText.IsVisible, Is.True);
+            Assert.That(host.Window.Frame.SidePanelSummary, Is.EqualTo("1 mount"));
+            host.Window.RunCommand("ui.sidepanel.set", "hidden");
+            Assert.That(host.Window.MountCountText.IsVisible, Is.False);
+            host.Window.RunCommand("ui.sidepanel.set", "open");
+            Assert.That(host.Window.MountCountText.IsVisible, Is.True);
+        }
+
         // A click on a place opens it once. The XAML and the code both name the handler, but the XAML one attaches to a
         // routed event nothing raises; the one in the code does the work.
         [AvaloniaTest]

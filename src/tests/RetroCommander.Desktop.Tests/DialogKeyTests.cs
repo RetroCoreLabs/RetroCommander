@@ -102,13 +102,15 @@ namespace RetroCommander.Desktop.Tests
         [Test]
         public void Settings_KeepWindowAndSidePanel()
         {
-            UiSettings s = new UiSettings { SidePanel = SidePanelState.Narrow };
+            UiSettings s = new UiSettings { SidePanel = SidePanelState.Narrow, SidePanelWidth = 321 };
             s.MainWindow.Width = 1234;
             s.MainWindow.X = -7;
             UiSettings back = JsonSerializer.Deserialize<UiSettings>(JsonSerializer.Serialize(s))!;
             Assert.That(back.MainWindow.Width, Is.EqualTo(1234));
             Assert.That(back.MainWindow.X, Is.EqualTo(-7));
             Assert.That(back.SidePanel, Is.EqualTo(SidePanelState.Narrow));
+            Assert.That(back.SidePanelWidth, Is.EqualTo(321));
+            Assert.That(JsonSerializer.Deserialize<UiSettings>("{}")!.SidePanelWidth, Is.EqualTo(AppFrame.OpenWidth), "a settings file from before the width");
         }
 
         // A started window with the image's folder in the active right pane.

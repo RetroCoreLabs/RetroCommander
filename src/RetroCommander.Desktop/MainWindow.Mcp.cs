@@ -330,6 +330,7 @@ public partial class MainWindow
             ["tab"] = Tabs.SelectedKey,
             ["settings"] = _settingsPage == null || Tabs.SelectedKey != SettingsTab ? null : Describe(_settingsPage),
             ["sidePanel"] = Frame.SidePanelState.ToString(),
+            ["sidePanelWidth"] = Frame.SidePanelWidth,
             ["places"] = places,
             ["foldedPlaces"] = folded,
             ["theme"] = new JsonObject { ["mode"] = themes.Mode.ToString(), ["active"] = themes.ActiveThemeId, ["all"] = ids },

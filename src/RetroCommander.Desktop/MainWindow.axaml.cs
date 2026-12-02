@@ -169,6 +169,15 @@ public partial class MainWindow : Window
 
         SetUpTabs();
 
+        // While the side panel is hidden its summary says the mounts, as a button that opens the panel.
+        Frame.SidePanelSummary = MountCountText.Text;
+        MountCountText[!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(Frame.SidePanelState))
+        {
+            Source = Frame,
+            Converter = new Avalonia.Data.Converters.FuncValueConverter<RetroFrame.Avalonia.Controls.SidePanelState, bool>(
+                state => state != RetroFrame.Avalonia.Controls.SidePanelState.Hidden),
+        };
+
         // The named commands behind the menu, the F-key row, the keys and the Settings gear.
         SetUpCommands();
 
@@ -3421,6 +3430,7 @@ File Viewer (F3):
     {
         int n = NavigationSidebar.ViewModel.MountsSection.Items.Count;
         MountCountText.Text = n == 0 ? "No mounts" : n == 1 ? "1 mount" : n + " mounts";
+        Frame.SidePanelSummary = MountCountText.Text;
     }
 
     private void LoadExistingMounts()

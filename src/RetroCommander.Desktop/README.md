@@ -52,7 +52,7 @@ it is wrong.
 
 | Window / dialog | What it does |
 |---|---|
-| **Main** | A menu, the side panel (open, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed |
+| **Main** | A menu, the side panel (open with an edge to drag, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed |
 | **Mount** / **Generic Mount** | Mount an image or a provider |
 | **New Image** | Create a blank image |
 | **Create NDFS Image** | A blank NDFS pack, with initial users |
