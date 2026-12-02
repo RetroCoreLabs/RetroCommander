@@ -44,6 +44,7 @@ namespace RetroCommander.Desktop.Tests
             Dispatcher.UIThread.RunJobs();
             Assert.That(Same(host.Window.RightPanelPath.Text, sub), Is.True, "the right pane is in the typed folder: " + host.Window.RightPanelPath.Text);
             Assert.That(host.Window.LeftPanelPath.Text, Is.EqualTo(leftBefore), "Enter in the right box leaves the left pane alone");
+            Assert.That(host.Window.Title, Is.EqualTo("RetroCommander - " + host.Window.RightPanelPath.Text), "the title names the active pane's folder");
             Assert.That(host.Window.BtnRightBack.IsEnabled, Is.True);
 
             // Half-typed path, then Esc: the pane's folder comes back.

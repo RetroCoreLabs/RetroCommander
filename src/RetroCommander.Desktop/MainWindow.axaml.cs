@@ -525,6 +525,11 @@ public partial class MainWindow : Window
             LeftPanelPath.Text = _leftPanel.CurrentPath;
         if (_rightPanel != null && !RightPanelPath.IsFocused)
             RightPanelPath.Text = _rightPanel.CurrentPath;
+
+        // Window title: the app and the active pane's folder (UI style guide section 1), so the taskbar tells
+        // two RetroCommander windows apart.
+        IFileSystemPanel? active = _leftPanelActive ? _leftPanel : _rightPanel;
+        Title = active == null || string.IsNullOrEmpty(active.CurrentPath) ? "RetroCommander" : "RetroCommander - " + active.CurrentPath;
     }
 
     // A pane's path box: Enter goes to the typed path in that pane, Esc puts the pane's folder back.

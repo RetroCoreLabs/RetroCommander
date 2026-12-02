@@ -8,7 +8,7 @@
         xmlns:fluentIcons="using:FluentIcons.Avalonia"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="RetroCommander.Desktop.MainWindow"
-        Title="RetroCommander - Retro Filesystem Manager"
+        Title="RetroCommander"
         Width="1200" Height="700"
         MinWidth="800" MinHeight="500"
         Background="{DynamicResource UiWindowBrush}">
