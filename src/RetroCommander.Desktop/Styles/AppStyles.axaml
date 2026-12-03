@@ -1,7 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rf="using:RetroFrame.Avalonia.Controls"
-        xmlns:controls="using:RetroCommander.Desktop.Controls"
         xmlns:fluentIcons="using:FluentIcons.Avalonia">
 
   <!--
@@ -226,107 +225,6 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
     <Setter Property="Padding" Value="12,8"/>
     <Setter Property="Margin" Value="0,8"/>
-  </Style>
-
-  <!-- Sidebar Styles -->
-  <Style Selector="Border.sidebar-section">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource UiSidePanelLineBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-    <Setter Property="Padding" Value="0,4"/>
-    <Setter Property="Margin" Value="0,2"/>
-  </Style>
-
-  <Style Selector="Border.sidebar-section-header">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="Padding" Value="6,3"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="{DynamicResource AppTransitionDuration}"/>
-      </Transitions>
-    </Setter>
-  </Style>
-
-  <Style Selector="Border.sidebar-section-header:pointerover">
-    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
-  </Style>
-
-  <Style Selector="Border.sidebar-item">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="Padding" Value="6,2"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="{DynamicResource AppTransitionDuration}"/>
-      </Transitions>
-    </Setter>
-  </Style>
-
-  <Style Selector="Border.sidebar-item:pointerover">
-    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
-  </Style>
-
-  <Style Selector="Border.sidebar-item.selected">
-    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
-    <Setter Property="BorderThickness" Value="4,0,0,0"/>
-  </Style>
-
-  <!-- Places in the side panel. Open: icon, name and type. Narrow strip (Border.side-panel.narrow, set by the frame):
-       only the place's icon, with the full name as tooltip, and the sections' lines (UI style guide section 3). -->
-  <Style Selector="Button.sidebar-item">
-    <Setter Property="MinWidth" Value="0"/>
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-  </Style>
-  <Style Selector="StackPanel.place-list">
-    <Setter Property="Margin" Value="16,4,0,0"/>
-  </Style>
-  <Style Selector="TextBlock.place-name">
-    <Setter Property="VerticalAlignment" Value="Center"/>
-  </Style>
-  <Style Selector="TextBlock.place-type">
-    <Setter Property="VerticalAlignment" Value="Center"/>
-    <Setter Property="Margin" Value="6,0,0,0"/>
-  </Style>
-  <!-- "Coloured icons" off: the section names are text only (UI style guide section 9). -->
-  <Style Selector="controls|NavigationSidebar.plain TextBlock.place-picture">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <Style Selector="rf|ItemTile.place-tile">
-    <Setter Property="Margin" Value="0,0,8,0"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow StackPanel.place-list">
-    <Setter Property="Margin" Value="0"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow rf|ItemTile.place-tile">
-    <Setter Property="Margin" Value="0"/>
-    <Setter Property="HorizontalAlignment" Value="Center"/>
-    <Setter Property="Grid.ColumnSpan" Value="2"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow Border.sidebar-section-header">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <!-- A section without icons to show would only be a second line under the one above. -->
-  <Style Selector="Border.side-panel.narrow Border.sidebar-section.empty, Border.side-panel.narrow Border.sidebar-section.folded">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow TextBlock.place-name">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow TextBlock.place-title">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <Style Selector="Border.side-panel.narrow TextBlock.place-chevron">
-    <Setter Property="IsVisible" Value="False"/>
-  </Style>
-  <!-- The type's own IsVisible is bound (empty types are hidden), so the strip takes its width away instead. -->
-  <Style Selector="Border.side-panel.narrow TextBlock.place-type">
-    <Setter Property="MaxWidth" Value="0"/>
-    <Setter Property="Margin" Value="0"/>
   </Style>
 
   <!-- Quick Access Styles -->

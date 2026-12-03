@@ -245,23 +245,33 @@ namespace RetroCommander.Desktop.Tests
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
             host.Window.Show();
             host.WaitForStatus("✓ Mounted " + MainWindowTestHost.ImageName + " on left panel");
-            int tiles = Shown(host, "place-tile");
+            int tiles = Shown(host, "tile");
             Assert.That(tiles, Is.GreaterThan(0));
-            Assert.That(Shown(host, "place-name"), Is.EqualTo(tiles), "open: an icon and a name each");
-            Assert.That(Shown(host, "sidebar-section"), Is.EqualTo(6));
+            Assert.That(Shown(host, "nav-full"), Is.EqualTo(tiles), "open: an icon and a name each");
+            Assert.That(Shown(host, "section"), Is.EqualTo(6));
+            Assert.That(Shown(host, "nav-note"), Is.EqualTo(1), "open: the mount's file system at the right");
+
+            // A folded section hides its rows; the mount's row is the only one in Mounts.
+            host.Window.NavigationSidebar.ViewModel.MountsSection.IsExpanded = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Shown(host, "tile"), Is.EqualTo(tiles - 1), "folded: the mount's row is hidden");
+            host.Window.NavigationSidebar.ViewModel.MountsSection.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Shown(host, "tile"), Is.EqualTo(tiles));
 
             Assert.That(host.Window.RunCommand("ui.sidepanel.set", "narrow"), Is.True);
             Dispatcher.UIThread.RunJobs();
-            Assert.That(Shown(host, "place-name"), Is.EqualTo(0), "strip: no names");
-            Assert.That(Shown(host, "place-tile"), Is.EqualTo(tiles), "strip: icons");
-            Assert.That(Shown(host, "sidebar-section-header"), Is.EqualTo(0), "strip: no captions");
+            Assert.That(Shown(host, "nav-full"), Is.EqualTo(0), "strip: no names");
+            Assert.That(Shown(host, "tile"), Is.EqualTo(tiles), "strip: icons");
+            Assert.That(Shown(host, "nav-group"), Is.EqualTo(0), "strip: no captions");
+            Assert.That(Shown(host, "nav-note"), Is.EqualTo(0), "strip: no file system");
             ViewModels.NavigationSidebarViewModel places = host.Window.NavigationSidebar.ViewModel;
             ViewModels.SidebarSectionViewModel[] all = { places.ThisPcSection, places.UserFoldersSection, places.FavoritesSection, places.RecentsSection, places.MountsSection, places.ServersSection };
             int filled = 0;
             for (int i = 0; i < all.Length; i++)
                 filled += all[i].Items.Count > 0 && all[i].IsExpanded ? 1 : 0;
             Assert.That(filled, Is.LessThan(6));
-            Assert.That(Shown(host, "sidebar-section"), Is.EqualTo(filled), "strip: only sections with icons");
+            Assert.That(Shown(host, "section"), Is.EqualTo(filled), "strip: only sections with icons");
         }
 
         // Each place has the kind of thing it is; a favorite and a recent place that of what they point at.
@@ -317,7 +327,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(box, Is.Not.Null);
             Border tile = (Border)host.Window.FindControl<ItemTile>("SubjectTile")!.Children[0];
             Assert.That(tile.Background, Is.Not.Null);
-            Assert.That(Shown(host, "place-picture"), Is.EqualTo(6));
+            Assert.That(Shown(host, "picture"), Is.EqualTo(6));
             try
             {
                 Assert.That(host.Window.RunCommand("ui.icons.coloured", "off"), Is.True);
@@ -325,12 +335,12 @@ namespace RetroCommander.Desktop.Tests
                 string real = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "RetroCommander", "ui-settings.json");
                 Assert.That(Themes.UiSettings.FileForTests, Is.Not.Null.And.Not.EqualTo(real));
                 Assert.That(System.IO.File.ReadAllText(Themes.UiSettings.FileForTests!), Does.Contain("PlainIcons"), "saved in the tests' own file");
-                Assert.That(Shown(host, "place-picture"), Is.EqualTo(0), "the section names are text only");
-                Assert.That(Shown(host, "place-title"), Is.EqualTo(6));
+                Assert.That(Shown(host, "picture"), Is.EqualTo(0), "the section names are text only");
+                Assert.That(Shown(host, "nav-group"), Is.EqualTo(6));
                 Assert.That(box!.IsChecked, Is.False);
                 box.IsChecked = true;
                 Assert.That(tile.Background, Is.Not.Null);
-                Assert.That(Shown(host, "place-picture"), Is.EqualTo(6));
+                Assert.That(Shown(host, "picture"), Is.EqualTo(6));
             }
             finally
             {
@@ -368,14 +378,28 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(shown, Does.Contain("Version " + RetroCommander.Core.BuildIdentity.Version));
         }
 
-        // How many controls of a class are visible in the side panel.
-        private static int Shown(MainWindowTestHost host, string cls)
+        // How many parts of one sort are visible in the side panel: "tile" an item's icon, "section" a section heading,
+        // "picture" a heading with its colour picture, or else a RetroFrame class name ("nav-full" an item's name,
+        // "nav-group" a heading's caption).
+        private static int Shown(MainWindowTestHost host, string what)
         {
             int n = 0;
+
+            // The menu's rows are put on screen by the layout.
+            host.Window.UpdateLayout();
             using System.Collections.Generic.IEnumerator<Avalonia.Visual> e = host.Window.NavigationSidebar.GetVisualDescendants().GetEnumerator();
             while (e.MoveNext())
             {
-                if (e.Current is Control t && t.Classes.Contains(cls) && t.IsEffectivelyVisible)
+                if (e.Current is not Control { IsEffectivelyVisible: true } t)
+                    continue;
+                bool counted = what switch
+                {
+                    "tile" => t is ItemTile,
+                    "section" => t is SideNavGroup,
+                    "picture" => t is TextBlock { Text: { } caption } && t.Classes.Contains("nav-group") && caption.Contains("  "),
+                    _ => t.Classes.Contains(what),
+                };
+                if (counted)
                     n++;
             }
 
