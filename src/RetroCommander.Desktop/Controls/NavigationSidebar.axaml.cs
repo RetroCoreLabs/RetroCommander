@@ -12,7 +12,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Data;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using RetroFrame.Avalonia.Controls;
 using RetroCommander.Desktop.ViewModels;
 
@@ -124,49 +123,6 @@ namespace RetroCommander.Desktop.Controls
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ShowRows();
 
-        // The frame around the window, whose side panel can be the narrow strip.
-        private AppFrame? _frame;
-
-        /// <inheritdoc/>
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            _frame = this.FindAncestorOfType<AppFrame>();
-            if (_frame != null)
-                _frame.PropertyChanged += OnFramePropertyChanged;
-            ShowStrip();
-        }
-
-        /// <inheritdoc/>
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            if (_frame != null)
-                _frame.PropertyChanged -= OnFramePropertyChanged;
-            _frame = null;
-            base.OnDetachedFromVisualTree(e);
-        }
-
-        private void OnFramePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-        {
-            if (e.Property == AppFrame.SidePanelStateProperty)
-                ShowStrip();
-        }
-
-        // In the strip a section with no icons to show, empty or folded, would only be a second line under the one
-        // above, so it is hidden there. Done here and not by a style: the frame tells only a side menu that is its side
-        // panel about the strip, and this control holds the menu.
-        private void ShowStrip()
-        {
-            if (Menu.Rows is not Panel rows)
-                return;
-            bool strip = _frame?.SidePanelState == SidePanelState.Narrow;
-            for (int i = 0; i < rows.Children.Count; i++)
-            {
-                if (rows.Children[i] is SideNavGroup { Tag: SidebarSectionViewModel section } group)
-                    group.IsVisible = !strip || (section.Items.Count != 0 && section.IsExpanded);
-            }
-        }
-
         // A heading per section that folds, then a row per item. Built again whenever a section's items change: the
         // menu reads its rows when it is given new ones.
         private void ShowRows()
@@ -179,12 +135,6 @@ namespace RetroCommander.Desktop.Controls
                 SideNavGroup group = new SideNavGroup { Text = section.Title, Picture = section.Icon, CanFold = true };
                 group[!!SideNavGroup.IsExpandedProperty] = new Binding(nameof(SidebarSectionViewModel.IsExpanded)) { Source = section, Mode = BindingMode.TwoWay };
 
-                group.Tag = section;
-                group.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == SideNavGroup.IsExpandedProperty)
-                        ShowStrip();
-                };
                 rows.Children.Add(group);
 
                 ContextMenu menu = (ContextMenu)Resources[section == ViewModel.FavoritesSection ? "FavoriteItemContextMenu" : "SidebarItemContextMenu"]!;
@@ -193,7 +143,6 @@ namespace RetroCommander.Desktop.Controls
             }
 
             Menu.Rows = rows;
-            ShowStrip();
         }
 
         private SideNavItem Row(SidebarItemViewModel place, ContextMenu menu)
