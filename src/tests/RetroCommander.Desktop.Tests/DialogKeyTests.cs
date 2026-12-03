@@ -34,6 +34,7 @@ namespace RetroCommander.Desktop.Tests
             host.WaitForStatus("Create cancelled");
 
             question = Ask(host, PhysicalKey.F7);
+            Assert.That(question, Is.InstanceOf<RetroFrame.Avalonia.Controls.DialogWindow>(), "RetroFrame's blocking window");
             Find<TextBox>(question).Text = "Made by Enter";
             question.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             host.WaitForStatus("✓ Created directory 'Made by Enter'");

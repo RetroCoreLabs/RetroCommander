@@ -83,8 +83,8 @@ namespace RetroCommander.Desktop.Tests
             await using McpClient client = await Connect(server);
             await Call(client, "ui_pane_activate", "pane", "right");
             await Call(client, "ui_folder_new");
-            await Until(async () => (await Call(client, "ui_state")).Contains("\"TextBox1\""));
-            CallToolResult set = await client.CallToolAsync("ui_dialog_set", new Dictionary<string, object?> { ["field"] = "TextBox1", ["value"] = "From MCP" });
+            await Until(async () => (await Call(client, "ui_state")).Contains("\"DialogInput\""));
+            CallToolResult set = await client.CallToolAsync("ui_dialog_set", new Dictionary<string, object?> { ["field"] = "DialogInput", ["value"] = "From MCP" });
             Assert.That(set.IsError, Is.Not.True);
             await Call(client, "ui_dialog_answer", "button", "Create");
             await Until(() => Task.FromResult(Directory.Exists(Path.Combine(host.Folder, "From MCP"))));

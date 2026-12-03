@@ -1316,7 +1316,7 @@ public partial class MainWindow : Window
         var entry = activePanel.SelectedEntry;
 
         // Show rename dialog
-        var newName = await ShowInputDialogAsync("Rename", $"Enter new name for '{entry.Name}':", "Rename", entry.Name);
+        var newName = await ShowInputDialogAsync($"Rename '{entry.Name}'", "Type the new name.", "Rename", entry.Name);
 
         if (string.IsNullOrWhiteSpace(newName) || newName == entry.Name)
         {
@@ -3905,81 +3905,19 @@ File Viewer (F3):
         });
     }
 
-    private async Task<string?> ShowInputDialogAsync(string title, string message, string action, string defaultValue)
+    // Asks for a name in RetroFrame's blocking window: the question, one sentence, a text box that starts selected, the
+    // main button (Enter, off while the box is blank) and Cancel. Returns the text trimmed, or null for Cancel/Esc/X.
+    private Task<string?> ShowInputDialogAsync(string heading, string message, string action, string defaultValue)
     {
-        var textBox = new TextBox
+        return Dialogs.AskTextAsync(this, new DialogRequest
         {
-            Text = defaultValue,
-            Margin = new Avalonia.Thickness(0, 10, 0, 0)
-        };
-
-        var okButton = new Button
-        {
-            Content = action,
-            MinWidth = 80,
-            IsDefault = true,
-            Padding = new Avalonia.Thickness(20, 8),
-            Margin = new Avalonia.Thickness(0, 0, 10, 0)
-        };
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            IsCancel = true,
-            Padding = new Avalonia.Thickness(20, 8)
-        };
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = 200,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        string? result = null;
-        okButton.Click += (s, e) =>
-        {
-            result = textBox.Text;
-            dialog.Close();
-        };
-        cancelButton.Click += (s, e) => dialog.Close();
-
-        var buttonsPanel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Children = { okButton, cancelButton }
-        };
-
-        dialog.Content = new Grid
-        {
-            RowDefinitions = new RowDefinitions("Auto,*,Auto"),
-            Margin = new Avalonia.Thickness(15),
-            Children =
-            {
-                new TextBlock
-                {
-                    [Grid.RowProperty] = 0,
-                    Text = message,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                textBox,
-                buttonsPanel
-            }
-        };
-        Grid.SetRow(textBox, 1);
-        Grid.SetRow(buttonsPanel, 2);
-
-        // Select all text when dialog opens
-        dialog.Opened += (s, e) =>
-        {
-            textBox.Focus();
-            textBox.SelectAll();
-        };
-
-        await dialog.ShowDialog(this);
-        return result;
+            AppName = "RetroCommander",
+            Kind = DialogKind.Question,
+            Heading = heading,
+            Text = message,
+            Input = defaultValue,
+            Buttons = new[] { action },
+        });
     }
 }
 
