@@ -156,38 +156,18 @@ public partial class MainWindow
             Close();
     }
 
-    // True for Save, false for Don't save, null for Cancel (also Esc and the window's X).
+    // True for Save, false for Don't save, null for Cancel (also Esc and the window's X); RetroFrame's blocking window.
     private async Task<bool?> AskSaveAsync()
     {
-        Button save = new Button { Content = "Save", MinWidth = 80, IsDefault = true };
-        Button drop = new Button { Content = "Don't save", MinWidth = 80 };
-        Button cancel = new Button { Content = "Cancel", MinWidth = 80, IsCancel = true };
-        StackPanel buttons = new StackPanel
+        string? answer = await Dialogs.AskAsync(this, new DialogRequest
         {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Spacing = 12,
-            Children = { save, drop, cancel },
-        };
-        Window dialog = new Window
-        {
-            Title = "Save changes?",
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Margin = new Avalonia.Thickness(16),
-                Spacing = 16,
-                Children = { new TextBlock { Text = "The settings have changes that are not saved.", TextWrapping = Avalonia.Media.TextWrapping.Wrap }, buttons },
-            },
-        };
-        save.Click += (_, _) => dialog.Close(true);
-        drop.Click += (_, _) => dialog.Close(false);
-        cancel.Click += (_, _) => dialog.Close(null);
-        dialog.Opened += (_, _) => save.Focus();
-        return await dialog.ShowDialog<bool?>(this);
+            AppName = "RetroCommander",
+            Kind = DialogKind.Question,
+            Heading = "Save changes to the settings?",
+            Text = "The settings have changes that are not saved.",
+            Buttons = new[] { "Save", "Don't save" },
+        });
+        return answer == null ? null : answer == "Save";
     }
 
     // The commands that work on the panes; they are refused while another tab shows, so nothing is copied or deleted

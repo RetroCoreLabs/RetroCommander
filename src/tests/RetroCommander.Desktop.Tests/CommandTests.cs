@@ -348,6 +348,19 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
+        // Help, About opens the settings tab at its About section; no window of its own.
+        [AvaloniaTest]
+        public void HelpAbout_OpensSettingsAtAbout()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            host.Window.Show();
+            Assert.That(host.Window.RunCommand("ui.about.open"), Is.True);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(host.Window.OwnedWindows.Count, Is.EqualTo(0), "no window of its own");
+            Assert.That(host.Window.Settings, Is.Not.Null);
+            Assert.That(host.Window.Settings!.Tab.SelectedSection, Is.EqualTo("About"));
+        }
+
         // About is the last section of the settings and shows the version.
         [AvaloniaTest]
         public void Settings_LastSectionIsAbout()

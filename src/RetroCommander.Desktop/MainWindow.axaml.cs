@@ -28,6 +28,7 @@ using RetroCommander.Core.Transfer;
 using RetroCommander.Desktop.Controls;
 using RetroCommander.Desktop.Themes;
 using RetroCommander.Desktop.ViewModels;
+using RetroFrame.Avalonia.Controls;
 using RetroFrame.Avalonia.Themes;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
@@ -1074,8 +1075,8 @@ public partial class MainWindow : Window
             if (TargetHasEntryNamed(targetPanel, destName))
             {
                 var overwrite = await ShowConfirmationDialogAsync(
-                    "File Exists",
-                    $"'{destName}' already exists in {targetPanel.CurrentPath}.\n\nOverwrite it?", "Overwrite", danger: true);
+                    $"Overwrite '{destName}'?",
+                    $"It already exists in {targetPanel.CurrentPath}.", "Overwrite", DialogKind.Question, danger: true);
                 if (!overwrite)
                     continue;
             }
@@ -1213,7 +1214,7 @@ public partial class MainWindow : Window
             ? $"Move '{toProcess[0].Name}' to {targetPanel.CurrentPath}?"
             : $"Move these {toProcess.Count} items to {targetPanel.CurrentPath}?";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Move", confirmMessage, "Move", danger: false);
+        var confirmed = await ShowConfirmationDialogAsync(confirmMessage, null, "Move", DialogKind.Question, danger: false);
         if (!confirmed)
         {
             SetStatus("Move cancelled");
@@ -1267,10 +1268,10 @@ public partial class MainWindow : Window
 
         // Show confirmation dialog
         var confirmMessage = selection.Count == 1
-            ? $"Are you sure you want to delete '{selection[0].Name}'?\n\nThis action cannot be undone."
-            : $"Are you sure you want to delete these {selection.Count} items?\n\nThis action cannot be undone.";
+            ? $"Delete '{selection[0].Name}'?"
+            : $"Delete these {selection.Count} items?";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Delete", confirmMessage, "Delete", danger: true);
+        var confirmed = await ShowConfirmationDialogAsync(confirmMessage, "This cannot be undone.", "Delete", DialogKind.Delete, danger: true);
 
         if (!confirmed)
         {
@@ -1366,71 +1367,11 @@ public partial class MainWindow : Window
         await window.ShowDialog(this);
     }
 
-    private async void OnAboutClick(object? sender, RoutedEventArgs e)
+    // Help, About: the About section of the settings tab; there is no separate About window (UI style guide, 2026-12-02).
+    private void ShowAbout()
     {
-        var about = new Window
-        {
-            Title = "About RetroCommander",
-            Width = 420,
-            Height = 340,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-
-        // Apply the current theme's window background so the dialog isn't a plain white box.
-        if (this.TryFindResource("UiWindowBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
-            about.Background = bg;
-
-        // Build themed content using the shared fluent text classes (theme-aware foregrounds).
-        var title = new TextBlock
-        {
-            Text = "RetroCommander",
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        title.Classes.Add("fluent-text-header");
-
-        var subtitle = new TextBlock
-        {
-            // Every value is the build's own stamp (BuildIdentity, from src/Directory.Build.props),
-            // as RetroTerm's Help, About shows it: version, commit, build date and time.
-            Text = AboutText(),
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        subtitle.Classes.Add("fluent-text");
-
-        var body = new TextBlock
-        {
-            // The full list is Help > Supported formats, built from the drivers; no list here to go stale.
-            Text = "Built with RetroCommander.Core and RetroIO\nHelp > Supported formats lists every disk format.",
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        body.Classes.Add("fluent-text-secondary");
-
-        var ok = new Button
-        {
-            Content = "Close",
-            IsDefault = true,
-            IsCancel = true,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-            Margin = new Avalonia.Thickness(0, 12, 0, 0)
-        };
-        ok.Classes.Add("dialog-primary");
-        ok.Click += (_, _) => about.Close();
-        about.Opened += (_, _) => ok.Focus();
-
-        about.Content = new StackPanel
-        {
-            Margin = new Avalonia.Thickness(24),
-            Spacing = 8,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Children = { title, subtitle, body, ok }
-        };
-
-        await about.ShowDialog(this);
+        OpenSettings();
+        _settingsPage!.Tab.SelectedSection = RetroFrame.Avalonia.Controls.SettingsTab.AboutTitle;
     }
 
     // The log and help windows are tools: they do not block, and there is one copy of each.
@@ -3948,68 +3889,20 @@ File Viewer (F3):
         }
     }
 
-    // A yes/no question. The main button says what it does (Enter), and the other one leaves things as they are (Esc);
-    // a main action that destroys something has the danger style.
-    private async Task<bool> ShowConfirmationDialogAsync(string title, string message, string action, bool danger)
+    // A yes/no question in RetroFrame's blocking window (UI style guide section 7): the question, one plain sentence,
+    // the main button that says what it does (Enter) and Cancel (Esc); a main action that destroys something has the
+    // danger style.
+    private Task<bool> ShowConfirmationDialogAsync(string heading, string? text, string action, DialogKind kind, bool danger)
     {
-        var yesButton = new Button
+        return Dialogs.ConfirmAsync(this, new DialogRequest
         {
-            Content = action,
-            IsDefault = true,
-            Padding = new Avalonia.Thickness(20, 8),
-            Margin = new Avalonia.Thickness(0, 0, 10, 0)
-        };
-        var noButton = new Button
-        {
-            Content = "Cancel",
-            IsCancel = true,
-            Padding = new Avalonia.Thickness(20, 8)
-        };
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = 180,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        if (danger)
-            yesButton.Classes.Add("danger");
-
-        // The first useful control has the focus when the question opens (UI style guide section 12).
-        dialog.Opened += (_, _) => yesButton.Focus();
-        yesButton.Click += (s, e) => dialog.Close(true);
-        noButton.Click += (s, e) => dialog.Close(false);
-
-        var buttonsPanel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Children = { yesButton, noButton }
-        };
-
-        dialog.Content = new Grid
-        {
-            RowDefinitions = new RowDefinitions("*,Auto"),
-            Margin = new Avalonia.Thickness(15),
-            Children =
-            {
-                new TextBlock
-                {
-                    [Grid.RowProperty] = 0,
-                    Text = message,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                    Margin = new Avalonia.Thickness(0, 0, 0, 15)
-                },
-                buttonsPanel
-            }
-        };
-        Grid.SetRow(buttonsPanel, 1);
-
-        return await dialog.ShowDialog<bool>(this);
+            AppName = "RetroCommander",
+            Kind = kind,
+            Heading = heading,
+            Text = text,
+            Buttons = new[] { action },
+            Danger = danger,
+        });
     }
 
     private async Task<string?> ShowInputDialogAsync(string title, string message, string action, string defaultValue)

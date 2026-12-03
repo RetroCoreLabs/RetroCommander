@@ -113,7 +113,7 @@ public partial class MainWindow
         });
         AddCommand("ui.log.open", "Opens the log window.", () => OnLogClick(null, new RoutedEventArgs()));
         AddCommand("ui.formats.open", "Shows the supported formats.", () => OnSupportedFormatsClick(null, new RoutedEventArgs()));
-        AddCommand("ui.about.open", "Shows the About window.", () => OnAboutClick(null, new RoutedEventArgs()));
+        AddCommand("ui.about.open", "Shows the About section of the settings.", ShowAbout);
 
         AddCommand("ui.error.dismiss", "Takes away the error strip.", () => Frame.ErrorMessage = null);
         Frame.DismissErrorCommand = _commands["ui.error.dismiss"];

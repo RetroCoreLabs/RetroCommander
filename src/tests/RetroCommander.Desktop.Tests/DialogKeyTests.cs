@@ -51,6 +51,8 @@ namespace RetroCommander.Desktop.Tests
             Select(host, "doomed.txt");
 
             Window question = Ask(host, PhysicalKey.F8);
+            Assert.That(question, Is.InstanceOf<RetroFrame.Avalonia.Controls.DialogWindow>(), "RetroFrame's blocking window");
+            Assert.That(((RetroFrame.Avalonia.Controls.DialogWindow)question).Kind, Is.EqualTo(RetroFrame.Avalonia.Controls.DialogKind.Delete));
             Button main = Find<Button>(question);
             Assert.That(main.Content, Is.EqualTo("Delete"), "the button says what it does");
             Assert.That(main.Classes.Contains("danger"), Is.True);
