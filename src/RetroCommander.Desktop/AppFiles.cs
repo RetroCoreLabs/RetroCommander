@@ -1,0 +1,89 @@
+//
+// SPDX-License-Identifier: MIT
+// Copyright (c) 1985-2026 Ronny Hansen
+// RetroCore Labs - https://github.com/RetroCoreLabs/RetroCommander
+// RetroCommander - Dual-pane file manager for retro disk images
+//
+
+using System.Collections.Generic;
+using RetroCommander.Core.Configuration;
+using RetroFrame.Avalonia.Storage;
+
+namespace RetroCommander.Desktop
+{
+    /// <summary>
+    /// Where RetroCommander keeps its files: the settings in Documents\RetroCommander, data in AppData\Local\RetroCommander
+    /// (UI style guide section 17). The folders come from RetroFrame, so every Retro app finds them the same way.
+    /// </summary>
+    /// <remarks>
+    /// On first use the settings files of older versions are copied once from AppData\Roaming\RetroCommander, only when
+    /// the new place does not have them yet. The old files are never deleted: they stay as a backup.
+    /// </remarks>
+    internal static class AppFiles
+    {
+        // The settings files older versions kept in AppData\Roaming\RetroCommander.
+        private static readonly string[] s_oldSettings =
+        {
+            "ui-settings.json", "settings.json", "favorites.json", "connections.json", "shared-settings.json", "layouts.json",
+        };
+
+        private static AppFolders? s_folders;
+        private static readonly List<CopyResult> s_copied = new List<CopyResult>();
+
+        /// <summary>
+        /// Gets or sets the folders. The first read makes them and copies the old settings over; the tests set folders
+        /// of their own first, so they never touch the user's files.
+        /// </summary>
+        internal static AppFolders Folders
+        {
+            get
+            {
+                if (s_folders == null)
+                    Folders = Prepare(AppFolders.For("RetroCommander"));
+
+                return s_folders!;
+            }
+
+            set
+            {
+                s_folders = value;
+                RetroCommanderSettings.Folder = value.Settings;
+            }
+        }
+
+        /// <summary>
+        /// Makes the folders and copies the old settings files over once, noting each one copied for <see cref="TakeCopied"/>.
+        /// </summary>
+        /// <param name="folders">
+        /// The folders; the tests pass folders of their own.
+        /// </param>
+        /// <returns>
+        /// The same folders.
+        /// </returns>
+        internal static AppFolders Prepare(AppFolders folders)
+        {
+            folders.Create();
+            for (int i = 0; i < s_oldSettings.Length; i++)
+            {
+                CopyResult result = folders.CopyOld(s_oldSettings[i], folders.Settings);
+                if (result.Outcome == CopyOutcome.Copied)
+                    s_copied.Add(result);
+            }
+
+            return folders;
+        }
+
+        /// <summary>
+        /// Takes the copied files, so they are reported once.
+        /// </summary>
+        /// <returns>
+        /// The files copied at this start, or an empty list once taken.
+        /// </returns>
+        internal static CopyResult[] TakeCopied()
+        {
+            CopyResult[] copied = s_copied.ToArray();
+            s_copied.Clear();
+            return copied;
+        }
+    }
+}

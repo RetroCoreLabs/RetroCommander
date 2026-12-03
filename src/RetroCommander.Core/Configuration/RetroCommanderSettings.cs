@@ -71,18 +71,22 @@ namespace RetroCommander.Core.Configuration
         public string? DefaultRightPath { get; set; }
 
         /// <summary>
-        /// Gets the default settings file path.
+        /// Gets or sets the folder that holds the settings files (settings, saved connections, layouts). The app sets it
+        /// at start from RetroFrame's folders (Documents\RetroCommander, UI style guide section 17); tests set their own.
         /// </summary>
+        public static string? Folder { get; set; }
+
+        /// <summary>
+        /// Gets the settings file path, in <see cref="Folder"/>.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when <see cref="Folder"/> was never set: nothing guesses a folder of its own.
+        /// </exception>
         public static string GetSettingsPath()
         {
-            string appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string retroCommanderPath = Path.Combine(appDataPath, "RetroCommander");
-
-            // Ensure directory exists
-            if (!Directory.Exists(retroCommanderPath))
-                Directory.CreateDirectory(retroCommanderPath);
-
-            return Path.Combine(retroCommanderPath, "settings.json");
+            string folder = Folder ?? throw new InvalidOperationException("The settings folder was not set (RetroCommanderSettings.Folder).");
+            Directory.CreateDirectory(folder);
+            return Path.Combine(folder, "settings.json");
         }
 
         /// <summary>

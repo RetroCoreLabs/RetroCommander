@@ -6,6 +6,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using RetroFrame.Avalonia.Controls;
@@ -168,6 +169,38 @@ public partial class MainWindow
             Buttons = new[] { "Save", "Don't save" },
         });
         return answer == null ? null : answer == "Save";
+    }
+
+    /// <summary>
+    /// Says which settings files were copied from the old place: one line each in the log, and one note on screen.
+    /// </summary>
+    /// <param name="moved">
+    /// The files copied at this start.
+    /// </param>
+    /// <param name="folders">
+    /// The folders, for the old and the new place.
+    /// </param>
+    /// <returns>
+    /// A task that ends when the note is closed.
+    /// </returns>
+    internal Task ReportMovedSettingsAsync(IReadOnlyList<RetroFrame.Avalonia.Storage.CopyResult> moved, RetroFrame.Avalonia.Storage.AppFolders folders)
+    {
+        string[] names = new string[moved.Count];
+        for (int i = 0; i < moved.Count; i++)
+        {
+            names[i] = moved[i].Name;
+            _logger?.LogInfo("Settings moved: copied " + moved[i].Name + " from " + folders.Old + " to " + moved[i].NewPath);
+        }
+
+        return Dialogs.AskAsync(this, new DialogRequest
+        {
+            AppName = "RetroCommander",
+            Kind = DialogKind.Information,
+            Heading = "The settings are now in " + folders.Settings,
+            Text = "They were copied from " + folders.Old + ". The old files are kept as a backup; RetroCommander no longer uses them.",
+            Items = names,
+            Cancel = "Close",
+        });
     }
 
     // The commands that work on the panes; they are refused while another tab shows, so nothing is copied or deleted

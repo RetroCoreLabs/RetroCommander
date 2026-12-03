@@ -13,7 +13,7 @@ namespace RetroCommander.Desktop.Themes
 {
     /// <summary>
     /// Persisted UI preferences for RetroCommander, stored as a single JSON document at
-    /// %APPDATA%\RetroCommander\ui-settings.json. This is the one place that owns the on-disk
+    /// Documents\RetroCommander\ui-settings.json. This is the one place that owns the on-disk
     /// settings shape; the theme choice (RetroFrame's ThemeManager, saved by App.SaveTheme) and the file viewer both read/write through it.
     ///
     /// A single in-memory instance (<see cref="Instance"/>) is loaded once at startup. Mutate its
@@ -157,10 +157,8 @@ namespace RetroCommander.Desktop.Themes
         {
             if (FileForTests != null)
                 return FileForTests;
-            string dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "RetroCommander");
-            return Path.Combine(dir, "ui-settings.json");
+            // Documents\RetroCommander (UI style guide section 17).
+            return Path.Combine(AppFiles.Folders.Settings, "ui-settings.json");
         }
 
         private static UiSettings Load()

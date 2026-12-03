@@ -41,6 +41,11 @@ public partial class App : Application
         {
             var window = new MainWindow();
 
+            // Settings copied from the old place at this start are told once: in the log and in a note (section 17).
+            RetroFrame.Avalonia.Storage.CopyResult[] moved = AppFiles.TakeCopied();
+            if (moved.Length != 0)
+                window.Opened += (_, _) => _ = window.ReportMovedSettingsAsync(moved, AppFiles.Folders);
+
             // A file passed on the command line (for example a disk image double-clicked in
             // Explorer through a file association) is mounted in the left panel at startup.
             string[]? args = desktop.Args;
