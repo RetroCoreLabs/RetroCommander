@@ -157,8 +157,9 @@ namespace RetroCommander.Desktop.Themes
         {
             if (FileForTests != null)
                 return FileForTests;
-            // Documents\RetroCommander (UI style guide section 17).
-            return Path.Combine(AppFiles.Folders.Settings, "ui-settings.json");
+            // Documents\RetroCommander (UI style guide section 17), or the old place when the new one had no room for it.
+            _ = AppFiles.Folders;
+            return RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("ui-settings.json");
         }
 
         private static UiSettings Load()

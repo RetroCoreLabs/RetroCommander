@@ -172,10 +172,11 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Says which settings files were copied from the old place: one line each in the log, and one note on screen.
+    /// Says which settings files were copied from the old place, and which stay there because the new place had no
+    /// room: one line each in the log, and one note on screen.
     /// </summary>
     /// <param name="moved">
-    /// The files copied at this start.
+    /// The files copied, or kept in the old place, at this start.
     /// </param>
     /// <param name="folders">
     /// The folders, for the old and the new place.
@@ -185,11 +186,37 @@ public partial class MainWindow
     /// </returns>
     internal Task ReportMovedSettingsAsync(IReadOnlyList<RetroFrame.Avalonia.Storage.CopyResult> moved, RetroFrame.Avalonia.Storage.AppFolders folders)
     {
-        string[] names = new string[moved.Count];
+        List<string> names = new List<string>(moved.Count);
+        List<string> kept = new List<string>();
         for (int i = 0; i < moved.Count; i++)
         {
-            names[i] = moved[i].Name;
-            _logger?.LogInfo("Settings moved: copied " + moved[i].Name + " from " + folders.Old + " to " + moved[i].NewPath);
+            RetroFrame.Avalonia.Storage.CopyResult r = moved[i];
+            if (r.Outcome == RetroFrame.Avalonia.Storage.CopyOutcome.NotEnoughSpace)
+            {
+                kept.Add(r.Name + ": needs " + Size(r.Needed) + ", " + Size(r.Free) + " free");
+                _logger?.LogWarning("Settings not moved: " + r.Name + " needs " + Size(r.Needed) + " and only " + Size(r.Free)
+                                    + " is free in " + folders.Settings + "; it is still used from " + r.UsePath);
+            }
+            else
+            {
+                names.Add(r.Name);
+                _logger?.LogInfo("Settings moved: copied " + r.Name + " from " + folders.Old + " to " + r.NewPath);
+            }
+        }
+
+        // A file that could not be moved is a warning: it is still read and written in the old place.
+        if (kept.Count != 0)
+        {
+            return Dialogs.AskAsync(this, new DialogRequest
+            {
+                AppName = "RetroCommander",
+                Kind = DialogKind.Question,
+                Heading = "Not enough space in " + folders.Settings,
+                Text = "These settings files stay in " + folders.Old + " and are still used from there. Free some space and "
+                       + "restart RetroCommander to move them." + (names.Count != 0 ? " The others were copied." : string.Empty),
+                Items = kept,
+                Cancel = "Close",
+            });
         }
 
         return Dialogs.AskAsync(this, new DialogRequest
@@ -201,6 +228,23 @@ public partial class MainWindow
             Items = names,
             Cancel = "Close",
         });
+    }
+
+    // A size in plain words for the note: bytes, KB, MB or GB (1024 each step).
+    private static string Size(long bytes)
+    {
+        if (bytes < 1024)
+            return bytes.ToString(System.Globalization.CultureInfo.CurrentCulture) + " bytes";
+        string[] units = { "KB", "MB", "GB", "TB" };
+        double value = bytes;
+        int unit = -1;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " " + units[unit];
     }
 
     // The commands that work on the panes; they are refused while another tab shows, so nothing is copied or deleted

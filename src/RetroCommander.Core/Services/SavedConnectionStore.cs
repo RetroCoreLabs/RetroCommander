@@ -67,7 +67,7 @@ public sealed class SavedConnectionStore
     /// password store when it has one (<see cref="SecretStores.ForThisComputer"/>).
     /// </summary>
     public SavedConnectionStore()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "connections.json"), SecretStores.ForThisComputer())
+        : this(Configuration.RetroCommanderSettings.FilePath("connections.json"), SecretStores.ForThisComputer())
     {
     }
 

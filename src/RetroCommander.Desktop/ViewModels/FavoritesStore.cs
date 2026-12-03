@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using RetroCommander.Core.Configuration;
 
 namespace RetroCommander.Desktop.ViewModels
 {
@@ -55,18 +56,14 @@ namespace RetroCommander.Desktop.ViewModels
         /// </summary>
         internal static string? DirectoryOverride { get; set; }
 
-        private static string GetDirectory()
-        {
-            if (!string.IsNullOrEmpty(DirectoryOverride))
-                return DirectoryOverride!;
-
-            // Documents\RetroCommander (UI style guide section 17).
-            return AppFiles.Folders.Settings;
-        }
-
         private static string GetPath()
         {
-            return Path.Combine(GetDirectory(), "favorites.json");
+            if (!string.IsNullOrEmpty(DirectoryOverride))
+                return Path.Combine(DirectoryOverride!, "favorites.json");
+
+            // Documents\RetroCommander, or the old place when the new one had no room for it.
+            _ = AppFiles.Folders;
+            return RetroCommanderSettings.FilePath("favorites.json");
         }
 
         /// <summary>

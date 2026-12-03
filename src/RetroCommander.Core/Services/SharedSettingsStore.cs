@@ -34,7 +34,7 @@ public sealed class SharedSettingsStore
     /// Opens the store kept in the user's RetroCommander settings folder.
     /// </summary>
     public SharedSettingsStore()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "shared-settings.json"))
+        : this(Configuration.RetroCommanderSettings.FilePath("shared-settings.json"))
     {
     }
 

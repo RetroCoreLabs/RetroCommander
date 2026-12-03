@@ -39,7 +39,7 @@ namespace RetroCommander.Desktop
             get
             {
                 if (s_folders == null)
-                    Folders = Prepare(AppFolders.For("RetroCommander"));
+                    Prepare(AppFolders.For("RetroCommander"));
 
                 return s_folders!;
             }
@@ -52,8 +52,13 @@ namespace RetroCommander.Desktop
         }
 
         /// <summary>
-        /// Makes the folders and copies the old settings files over once, noting each one copied for <see cref="TakeCopied"/>.
+        /// Makes the folders, uses them, and copies the old settings files over once, noting each one copied or kept in
+        /// the old place for <see cref="TakeCopied"/>.
         /// </summary>
+        /// <remarks>
+        /// When the new place has no room for a file, RetroFrame copies nothing and that file is read and written in the
+        /// old place from then on, until a later start finds the room.
+        /// </remarks>
         /// <param name="folders">
         /// The folders; the tests pass folders of their own.
         /// </param>
@@ -63,14 +68,40 @@ namespace RetroCommander.Desktop
         internal static AppFolders Prepare(AppFolders folders)
         {
             folders.Create();
+            Folders = folders;
             for (int i = 0; i < s_oldSettings.Length; i++)
             {
                 CopyResult result = folders.CopyOld(s_oldSettings[i], folders.Settings);
-                if (result.Outcome == CopyOutcome.Copied)
+                if (result.Outcome == CopyOutcome.NotEnoughSpace)
+                    RetroCommanderSettings.KeepInOldPlace(result.Name, result.UsePath);
+                if (result.Outcome == CopyOutcome.Copied || result.Outcome == CopyOutcome.NotEnoughSpace)
                     s_copied.Add(result);
             }
 
             return folders;
+        }
+
+        /// <summary>
+        /// Gets the folders in use without making them; null before the first use.
+        /// </summary>
+        internal static AppFolders? InUse => s_folders;
+
+        /// <summary>
+        /// Puts back folders a test had before it called <see cref="Prepare"/>; null forgets them.
+        /// </summary>
+        /// <param name="folders">
+        /// The folders from <see cref="InUse"/>.
+        /// </param>
+        internal static void PutBack(AppFolders? folders)
+        {
+            if (folders != null)
+            {
+                Folders = folders;
+                return;
+            }
+
+            s_folders = null;
+            RetroCommanderSettings.Folder = null;
         }
 
         /// <summary>

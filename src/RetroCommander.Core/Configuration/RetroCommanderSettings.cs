@@ -74,20 +74,63 @@ namespace RetroCommander.Core.Configuration
         /// Gets or sets the folder that holds the settings files (settings, saved connections, layouts). The app sets it
         /// at start from RetroFrame's folders (Documents\RetroCommander, UI style guide section 17); tests set their own.
         /// </summary>
-        public static string? Folder { get; set; }
+        public static string? Folder
+        {
+            get => s_folder;
+            set
+            {
+                // New folders start with no file kept in an old place.
+                s_folder = value;
+                s_keptOld.Clear();
+            }
+        }
+
+        // The settings files that stay in the old place because the new one had no room for them (name -> full path).
+        private static readonly System.Collections.Generic.Dictionary<string, string> s_keptOld =
+            new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private static string? s_folder;
 
         /// <summary>
-        /// Gets the settings file path, in <see cref="Folder"/>.
+        /// Keeps one settings file in its old place: it is read and written there instead of in <see cref="Folder"/>.
+        /// </summary>
+        /// <param name="name">
+        /// The file name, for example <c>settings.json</c>.
+        /// </param>
+        /// <param name="path">
+        /// The full path of the file in the old place.
+        /// </param>
+        public static void KeepInOldPlace(string name, string path) => s_keptOld[name] = path;
+
+        /// <summary>
+        /// Gets the full path of one settings file: in <see cref="Folder"/>, or in the old place when it was kept there.
+        /// </summary>
+        /// <param name="name">
+        /// The file name, for example <c>layouts.json</c>.
+        /// </param>
+        /// <returns>
+        /// The path to read and write.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when <see cref="Folder"/> was never set: nothing guesses a folder of its own.
+        /// </exception>
+        public static string FilePath(string name)
+        {
+            if (s_keptOld.TryGetValue(name, out string? old))
+                return old;
+
+            string folder = Folder ?? throw new InvalidOperationException("The settings folder was not set (RetroCommanderSettings.Folder).");
+            Directory.CreateDirectory(folder);
+            return Path.Combine(folder, name);
+        }
+
+        /// <summary>
+        /// Gets the settings file path (see <see cref="FilePath"/>).
         /// </summary>
         /// <exception cref="InvalidOperationException">
         /// Thrown when <see cref="Folder"/> was never set: nothing guesses a folder of its own.
         /// </exception>
-        public static string GetSettingsPath()
-        {
-            string folder = Folder ?? throw new InvalidOperationException("The settings folder was not set (RetroCommanderSettings.Folder).");
-            Directory.CreateDirectory(folder);
-            return Path.Combine(folder, "settings.json");
-        }
+        public static string GetSettingsPath() => FilePath("settings.json");
 
         /// <summary>
         /// Loads settings from disk, or creates default if not found.

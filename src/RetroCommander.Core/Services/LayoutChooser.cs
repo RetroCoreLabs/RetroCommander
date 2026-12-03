@@ -279,7 +279,7 @@ public sealed class LayoutMemory
     /// Opens the memory kept in the user's RetroCommander settings folder.
     /// </summary>
     public LayoutMemory()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "layouts.json"))
+        : this(Configuration.RetroCommanderSettings.FilePath("layouts.json"))
     {
     }
 
