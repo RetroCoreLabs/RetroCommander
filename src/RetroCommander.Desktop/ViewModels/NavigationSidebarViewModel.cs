@@ -289,25 +289,34 @@ namespace RetroCommander.Desktop.ViewModels
         }
 
         /// <summary>
-        /// Puts <paramref name="path"/> at the top of the recent list and the Recents section,
-        /// stamped with the current time.
+        /// Puts a mounted disk image's <paramref name="path"/> at the top of the recent list and the
+        /// Recents section, stamped with the current time.
         /// </summary>
         /// <remarks>
-        /// An existing entry with the same path is taken out of the recent list first. Only the
-        /// newest 10 are kept.
+        /// Recents lists the disk images mounted lately, never folders that were visited. An existing
+        /// entry with the same path (case ignored) is taken out of both lists first. Only the newest
+        /// 10 are kept.
         /// </remarks>
         /// <param name="path">
-        /// The path that was visited.
+        /// The full path of the disk image file that was mounted.
         /// </param>
         /// <param name="filesystemType">
         /// The filesystem type label of the path, used for the icon and tooltip. May be empty.
         /// </param>
         public void AddRecentItem(string path, string filesystemType = "")
         {
-            var existingItem = RecentItems.FirstOrDefault(item => item.Path == path);
-            if (existingItem != null)
+            // Out of BOTH lists: taking it only out of RecentItems left the old row in the section, so every visit
+            // to the same path added one more row there.
+            for (int i = RecentItems.Count - 1; i >= 0; i--)
             {
-                RecentItems.Remove(existingItem);
+                if (string.Equals(RecentItems[i].Path, path, StringComparison.OrdinalIgnoreCase))
+                    RecentItems.RemoveAt(i);
+            }
+
+            for (int i = RecentsSection.Items.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(RecentsSection.Items[i].Path, path, StringComparison.OrdinalIgnoreCase))
+                    RecentsSection.Items.RemoveAt(i);
             }
 
             var recentItem = SidebarItemViewModel.CreateRecent(path, filesystemType, DateTime.Now);

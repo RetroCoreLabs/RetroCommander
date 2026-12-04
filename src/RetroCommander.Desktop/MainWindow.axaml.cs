@@ -3310,11 +3310,8 @@ File Viewer (F3):
             if (string.IsNullOrEmpty(path)) return;
 
             SetStatus($"Navigating to {e.Item.DisplayName}...");
+            // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
             await NavigateToPathAsync(path, _leftPanelActive);
-
-            // Record the visit so it shows up in the Recents list/dropdowns.
-            string fsType = string.IsNullOrEmpty(e.Item.FilesystemType) ? "Windows" : e.Item.FilesystemType;
-            NavigationSidebar.ViewModel.AddRecentItem(path, fsType);
         }
         catch (Exception ex)
         {
@@ -3421,6 +3418,12 @@ File Viewer (F3):
     {
         NavigationSidebar.ViewModel.AddMount(name, urn, fileSystemType);
         ShowMountCount();
+
+        // Recents lists the disk images mounted lately, by their file, so a click mounts that image again. A mount
+        // that is not an image file (a server) is not a recent image.
+        string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
+        if (File.Exists(imagePath) && IsDiskImage(Path.GetFileName(imagePath)))
+            NavigationSidebar.ViewModel.AddRecentItem(Path.GetFullPath(imagePath), fileSystemType);
 
         // A pane that shows it was filled before its name was in the list.
         ShowSubject(_leftPanelActive ? _leftPanel : _rightPanel);
@@ -3733,10 +3736,8 @@ File Viewer (F3):
             if (Directory.Exists(actualPath))
             {
                 _logger?.LogInfo($"Navigating to directory: {actualPath}");
+                // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
                 await NavigateToPathAsync(actualPath, toLeft);
-
-                // Add to recents
-                NavigationSidebar.ViewModel.AddRecentItem(actualPath, "Windows");
 
                 _logger?.LogInfo($"Successfully navigated to directory: {actualPath}");
                 return;
@@ -3754,10 +3755,8 @@ File Viewer (F3):
             }
             // Regular navigation for directories/drives
             SetStatus($"Navigating to {e.Item.Name}...");
+            // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
             await NavigateToPathAsync(e.Item.Path, toLeft);
-
-            // Add to recents
-            NavigationSidebar.ViewModel.AddRecentItem(e.Item.Path, e.Item.FilesystemType);
 
             _logger?.LogInfo($"Successfully navigated to {e.Item.Path}");
         }
