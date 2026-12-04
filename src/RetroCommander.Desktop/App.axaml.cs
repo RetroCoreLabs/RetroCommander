@@ -8,6 +8,7 @@
 using System;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using RetroCommander.Desktop.Services.Mcp;
@@ -33,11 +34,47 @@ public partial class App : Application
     /// <inheritdoc/>
     public override void OnFrameworkInitializationCompleted()
     {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && AppFiles.HomeMissing)
+        {
+            // The home folder was moved to a place that is not there now (a drive unplugged; UI style guide section
+            // 17). Nothing may be read from it yet, so the question is painted in the default theme, and the program
+            // waits for the answer instead of closing for want of a window.
+            ThemeManager.Instance.Initialize(this, null, null);
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = StartWhenHomeIsFoundAsync(desktop);
+        }
+        else
+        {
+            Start(ApplicationLifetime as IClassicDesktopStyleApplicationLifetime, showNow: false);
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    // Asks where the missing home folder is; quits when the user chooses to, otherwise starts as normal.
+    private async Task StartWhenHomeIsFoundAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        RetroFrame.Avalonia.Storage.AppFolders folders = AppFiles.Folders;
+        if (!await RetroFrame.Avalonia.Controls.HomeFolderCheck.ResolveMissingHomeAsync(folders))
+        {
+            desktop.Shutdown();
+            return;
+        }
+
+        AppFiles.Prepare(folders);
+        // Back to the normal rule (Avalonia's default): the program ends when its last window closes.
+        desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+        Start(desktop, showNow: true);
+    }
+
+    // Sets up the theme from the saved settings, then makes and shows the main window.
+    private void Start(IClassicDesktopStyleApplicationLifetime? desktop, bool showNow)
+    {
         // RetroFrame's theme manager, with the saved choice (ui-settings.json), BEFORE any window
         // is created, so the very first frame is painted with the right colours.
         ThemeManager.Instance.Initialize(this, UiSettings.Instance.Theme, SaveTheme);
 
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (desktop != null)
         {
             var window = new MainWindow();
 
@@ -76,9 +113,11 @@ public partial class App : Application
 
             desktop.MainWindow = window;
             StartMcp(desktop, window);
-        }
 
-        base.OnFrameworkInitializationCompleted();
+            // After the start-up question the lifetime is already running, so it no longer shows the main window.
+            if (showNow)
+                window.Show();
+        }
     }
 
     // The MCP server lives as long as the window (UI style guide section 13). A port that is taken is said in the

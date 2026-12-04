@@ -105,6 +105,27 @@ namespace RetroCommander.Desktop.Tests
             Assert.Throws<InvalidOperationException>(() => RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("favorites.json"));
         }
 
+        // With the home folder missing, the theme is first set up with nothing saved (for the start-up question), then
+        // again with the saved choice once the folder is found; the second set-up must give the saved theme.
+        [AvaloniaTest]
+        public void ThemeSetUpTwice_GivesTheSavedTheme()
+        {
+            RetroFrame.Avalonia.Themes.ThemeManager themes = RetroFrame.Avalonia.Themes.ThemeManager.Instance;
+            string before = themes.SavedChoice;
+            try
+            {
+                themes.Initialize(Avalonia.Application.Current!, null, null);
+                Assert.That(themes.IsFollowingWindows, Is.True, "nothing saved: follow Windows");
+                themes.Initialize(Avalonia.Application.Current!, "Dark;Light;RetroDark", null);
+                Assert.That(themes.Mode, Is.EqualTo(RetroFrame.Avalonia.Themes.ThemeMode.Dark));
+                Assert.That(themes.ActiveThemeId, Is.EqualTo("RetroDark"));
+            }
+            finally
+            {
+                themes.Initialize(Avalonia.Application.Current!, before, null);
+            }
+        }
+
         // A full disk: nothing is copied, the file is still read and written in the old place, and the note warns.
         [AvaloniaTest]
         public void FullDisk_KeepsTheOldFile_AndWarns()

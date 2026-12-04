@@ -3,23 +3,6 @@
 Defects that are known and not yet fixed. A test that fails because of one of these stays red
 and names it here; it is not skipped and not loosened.
 
-## B5 - A missing home folder stops RetroCommander at start instead of asking where it is
-
-**Where:** `RetroCommander.Desktop/AppFiles.cs` (`Prepare`) and `App.axaml.cs`.
-
-**What happens:** when the home folder was moved (for example to another drive) and that place is
-not there now (the drive is unplugged), RetroFrame's folder helper makes nothing, as it should. The
-settings folder then stays unset, so the first read of the settings at start throws and the program
-stops with an error. The test `MissingHome_MakesNothing` checks that nothing is made or copied.
-
-**What it should do (UI style guide section 17):** say on screen that the home folder is missing
-and offer to choose the folder, to use the default folder, or to quit.
-
-**Why not fixed yet:** RetroFrame's message windows need an owner window, and no window can be made
-before the settings are read. Every Retro app needs the same question at start, so it was asked
-for in RetroFrame (2026-12-04). When it is there, `App.OnFrameworkInitializationCompleted` calls it
-before the theme is set up, and quits if the user chooses to.
-
 ## B4 - A blank-disk test failed once in a full run; cause not known
 
 **Test:** `tests/RetroCommander.Core.Tests/BlankImageCatalogueTests.cs`,
