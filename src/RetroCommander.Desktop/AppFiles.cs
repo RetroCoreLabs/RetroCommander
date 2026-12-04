@@ -47,7 +47,8 @@ namespace RetroCommander.Desktop
             set
             {
                 s_folders = value;
-                RetroCommanderSettings.Folder = value.Settings;
+                // Read each time, so a home folder moved on the Storage page is used at once.
+                RetroCommanderSettings.FolderFrom(() => value.Settings);
             }
         }
 

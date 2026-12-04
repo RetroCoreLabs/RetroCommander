@@ -82,6 +82,10 @@ namespace RetroCommander.Desktop
             _writeUi = writeUi;
             _writeCore = writeCore ?? core.Write;
             InitializeComponent();
+            // Storage: every folder with its size, and the move of the home folder (UI style guide section 17). A move
+            // applies at once, like the theme; the settings files follow it because their paths are looked up each time.
+            // It goes just before File associations, which stays the last of the app's own sections.
+            Tab.Sections.Insert(Tab.Sections.Count - 1, new RetroFrame.Avalonia.Controls.SettingsSection { Title = "Storage", Content = new RetroFrame.Avalonia.Controls.StorageSettings(AppFiles.Folders) });
             // File links are a Windows thing; elsewhere that section, the last of the app's own, is left out.
             if (!OperatingSystem.IsWindows())
                 Tab.Sections.RemoveAt(Tab.Sections.Count - 1);

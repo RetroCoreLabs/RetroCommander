@@ -272,7 +272,11 @@ public static class LayoutChooser
 /// </remarks>
 public sealed class LayoutMemory
 {
-    private readonly string _file;
+    private readonly string _fixedFile;
+    private readonly string? _settingsName;
+
+    // The file written: the user's own looked up now, or the one a test gave.
+    private string _file => _settingsName != null ? Configuration.RetroCommanderSettings.FilePath(_settingsName) : _fixedFile;
     private Dictionary<string, RememberedLayout> _choices;
 
     /// <summary>
@@ -281,6 +285,9 @@ public sealed class LayoutMemory
     public LayoutMemory()
         : this(Configuration.RetroCommanderSettings.FilePath("layouts.json"))
     {
+        // The user's own file is looked up each time it is written, so a home folder moved while the program runs
+        // (the Storage page) is used at once.
+        _settingsName = "layouts.json";
     }
 
     /// <summary>
@@ -291,7 +298,7 @@ public sealed class LayoutMemory
     /// </param>
     public LayoutMemory(string file)
     {
-        _file = file;
+        _fixedFile = file;
         _choices = new Dictionary<string, RememberedLayout>(StringComparer.OrdinalIgnoreCase);
         if (File.Exists(file))
         {

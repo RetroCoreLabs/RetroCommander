@@ -126,6 +126,45 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
+        // The home folder moved on the Storage page while the program runs: a store made before the move writes to the
+        // new home at once, never to the old one.
+        [AvaloniaTest]
+        public void HomeMovedOnTheStoragePage_SettingsFollow()
+        {
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null);
+            AppFiles.Prepare(folders);
+            RetroCommander.Core.Services.SharedSettingsStore store = new RetroCommander.Core.Services.SharedSettingsStore();
+            StorageSettings page = new StorageSettings(folders);
+            string to = Path.Combine(_root, "BigDrive", "RetroCommander");
+
+            System.Threading.Tasks.Task<MoveResult?> move = page.MoveAsync(to);
+            while (!move.IsCompleted)
+                Dispatcher.UIThread.RunJobs();
+            Assert.That(move.Result, Is.Not.Null);
+            Assert.That(move.Result!.Value.Outcome, Is.EqualTo(MoveOutcome.Moved));
+
+            store.Set("tnfs", new System.Collections.Generic.Dictionary<string, string> { ["port"] = "16384" });
+            Assert.That(File.Exists(Path.Combine(to, "Settings", "shared-settings.json")), Is.True, "written in the new home");
+            Assert.That(File.Exists(Path.Combine(_root, "Home", "RetroCommander", "Settings", "shared-settings.json")), Is.False, "not in the old one");
+        }
+
+        // Settings has the Storage section, showing RetroFrame's Storage page on the app's own folders.
+        [AvaloniaTest]
+        public void Settings_HaveAStorageSection()
+        {
+            SettingsPage page = new SettingsPage(new Themes.UiSettings(), () => { }, new RetroCommander.Core.Configuration.RetroCommanderSettings(), associations: null, () => { });
+            SettingsSection? storage = null;
+            for (int i = 0; i < page.Tab.Sections.Count; i++)
+            {
+                if (page.Tab.Sections[i].Title == "Storage")
+                    storage = page.Tab.Sections[i];
+            }
+
+            Assert.That(storage, Is.Not.Null);
+            Assert.That(((StorageSettings)storage!.Content!).Folders, Is.SameAs(AppFiles.Folders));
+            page.Release();
+        }
+
         // A full disk: nothing is copied, the file is still read and written in the old place, and the note warns.
         [AvaloniaTest]
         public void FullDisk_KeepsTheOldFile_AndWarns()

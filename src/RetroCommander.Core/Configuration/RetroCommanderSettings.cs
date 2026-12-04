@@ -76,11 +76,12 @@ namespace RetroCommander.Core.Configuration
         /// </summary>
         public static string? Folder
         {
-            get => s_folder;
+            get => s_folderReader != null ? s_folderReader() : s_folder;
             set
             {
                 // New folders start with no file kept in an old place.
                 s_folder = value;
+                s_folderReader = null;
                 s_keptOld.Clear();
             }
         }
@@ -90,6 +91,29 @@ namespace RetroCommander.Core.Configuration
             new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         private static string? s_folder;
+        private static FolderReader? s_folderReader;
+
+        /// <summary>
+        /// Reads the settings folder where it is now.
+        /// </summary>
+        /// <returns>
+        /// The folder's full path.
+        /// </returns>
+        public delegate string FolderReader();
+
+        /// <summary>
+        /// Takes the settings folder from the app's folders each time it is needed, so a home folder moved while the
+        /// program runs (the Storage page) is used at once, never the old one.
+        /// </summary>
+        /// <param name="reader">
+        /// Gives the settings folder where it is now.
+        /// </param>
+        public static void FolderFrom(FolderReader reader)
+        {
+            s_folder = null;
+            s_folderReader = reader;
+            s_keptOld.Clear();
+        }
 
         /// <summary>
         /// Keeps one settings file in its old place: it is read and written there instead of in <see cref="Folder"/>.
