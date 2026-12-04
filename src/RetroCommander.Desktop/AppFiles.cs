@@ -12,7 +12,7 @@ using RetroFrame.Avalonia.Storage;
 namespace RetroCommander.Desktop
 {
     /// <summary>
-    /// Where RetroCommander keeps its files: the settings in Documents\RetroCommander, data in AppData\Local\RetroCommander
+    /// Where RetroCommander keeps its files: the settings in %USERPROFILE%\RetroCore Labs\RetroCommander\Settings, data in AppData\Local\RetroCommander
     /// (UI style guide section 17). The folders come from RetroFrame, so every Retro app finds them the same way.
     /// </summary>
     /// <remarks>
@@ -67,7 +67,16 @@ namespace RetroCommander.Desktop
         /// </returns>
         internal static AppFolders Prepare(AppFolders folders)
         {
-            folders.Create();
+            // A moved home folder that is not there (a drive unplugged): nothing is made and nothing copied. The
+            // settings folder stays unset, so any read or write of a settings file fails loudly instead of making a
+            // new, empty home somewhere; the app asks the user where the home folder is (HomeMissing).
+            if (!folders.Create())
+            {
+                s_folders = folders;
+                RetroCommanderSettings.Folder = null;
+                return folders;
+            }
+
             Folders = folders;
             for (int i = 0; i < s_oldSettings.Length; i++)
             {
@@ -85,6 +94,11 @@ namespace RetroCommander.Desktop
         /// Gets the folders in use without making them; null before the first use.
         /// </summary>
         internal static AppFolders? InUse => s_folders;
+
+        /// <summary>
+        /// Gets whether the home folder was moved to a place that is not there now, so no settings can be read yet.
+        /// </summary>
+        internal static bool HomeMissing => Folders.State == HomeState.Missing;
 
         /// <summary>
         /// Puts back folders a test had before it called <see cref="Prepare"/>; null forgets them.

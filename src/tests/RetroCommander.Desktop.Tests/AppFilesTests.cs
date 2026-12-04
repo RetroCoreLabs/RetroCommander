@@ -15,7 +15,7 @@ using RetroFrame.Avalonia.Storage;
 
 namespace RetroCommander.Desktop.Tests
 {
-    // The settings move from AppData\Roaming to Documents (UI style guide section 17): copied once, the old kept.
+    // The settings move from AppData\Roaming to the home folder (UI style guide section 17): copied once, the old kept.
     [TestFixture]
     public class AppFilesTests
     {
@@ -46,7 +46,7 @@ namespace RetroCommander.Desktop.Tests
             File.WriteAllText(Path.Combine(old, "ui-settings.json"), "old ui");
             File.WriteAllText(Path.Combine(old, "favorites.json"), "old favourites");
             File.WriteAllText(Path.Combine(old, "notes.txt"), "not a settings file");
-            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
 
             AppFiles.TakeCopied();
             AppFiles.Prepare(folders);
@@ -70,7 +70,7 @@ namespace RetroCommander.Desktop.Tests
         {
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
             host.Window.Show();
-            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
             CopyResult[] moved = { new CopyResult("ui-settings.json", CopyOutcome.Copied, Path.Combine(folders.Settings, "ui-settings.json"), Path.Combine(folders.Settings, "ui-settings.json"), 6, 1000) };
             _ = host.Window.ReportMovedSettingsAsync(moved, folders);
             Dispatcher.UIThread.RunJobs();
@@ -82,6 +82,29 @@ namespace RetroCommander.Desktop.Tests
             note.Close();
         }
 
+        // A moved home folder that is not there (a drive unplugged): nothing is made, nothing copied, and no settings
+        // file can be read or written until the user says where the home folder is.
+        [Test]
+        public void MissingHome_MakesNothing()
+        {
+            string old = Path.Combine(_root, "Roaming", "RetroCommander");
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old, "favorites.json"), "old favourites");
+            string gone = Path.Combine(_root, "Unplugged", "RetroCommander");
+            string local = Path.Combine(_root, "Local", "RetroCommander");
+            Directory.CreateDirectory(local);
+            File.WriteAllText(Path.Combine(local, AppFolders.NoteName), "{\"home\": " + System.Text.Json.JsonSerializer.Serialize(gone) + "}");
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
+
+            AppFiles.TakeCopied();
+            AppFiles.Prepare(folders);
+            Assert.That(AppFiles.HomeMissing, Is.True);
+            Assert.That(AppFiles.TakeCopied().Length, Is.EqualTo(0), "nothing copied");
+            Assert.That(Directory.Exists(gone), Is.False, "the missing home is not made");
+            Assert.That(Directory.Exists(Path.Combine(_root, "Home")), Is.False, "no new home is made either");
+            Assert.Throws<InvalidOperationException>(() => RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("favorites.json"));
+        }
+
         // A full disk: nothing is copied, the file is still read and written in the old place, and the note warns.
         [AvaloniaTest]
         public void FullDisk_KeepsTheOldFile_AndWarns()
@@ -89,7 +112,7 @@ namespace RetroCommander.Desktop.Tests
             string old = Path.Combine(_root, "Roaming", "RetroCommander");
             Directory.CreateDirectory(old);
             File.WriteAllText(Path.Combine(old, "favorites.json"), "old favourites");
-            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"), _ => 3);
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"), _ => 3);
 
             AppFiles.TakeCopied();
             AppFiles.Prepare(folders);
