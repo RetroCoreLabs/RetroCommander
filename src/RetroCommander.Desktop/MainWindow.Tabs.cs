@@ -77,6 +77,21 @@ public partial class MainWindow
             SetField(_settingsPage, "The settings", v[0]!, v[1]!);
             return null;
         });
+
+        // The move of the home folder (UI style guide sections 13 and 17), the same move as the Storage page's button.
+        // It copies and keeps the old folder, so nothing is lost and nothing is asked; the folder picked on the page is
+        // here the folder given. The move runs away from the screen's thread, so the command starts it and the
+        // Storage section, opened for it, shows the result.
+        AddCommand("ui.storage.move", "Moves the whole home folder to a new or empty folder, given as a full path; the old one is kept. Settings opens at Storage, which shows the result.", new[] { "folder" }, v =>
+        {
+            string folder = v[0] ?? string.Empty;
+            if (!System.IO.Path.IsPathFullyQualified(folder))
+                throw new ArgumentException("The folder is a full path, for example D:\\RetroCommander.");
+            OpenSettings();
+            _settingsPage!.Tab.SelectedSection = SettingsPage.StorageTitle;
+            _ = _settingsPage.Storage.MoveAsync(folder);
+            return "Moving the home folder to " + folder + "; the Storage section of the settings shows the result.";
+        });
     }
 
     private void OpenSettings()

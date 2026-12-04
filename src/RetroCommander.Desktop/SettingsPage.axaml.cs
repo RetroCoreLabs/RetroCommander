@@ -50,6 +50,11 @@ namespace RetroCommander.Desktop
         private bool _populating;
 
         /// <summary>
+        /// The title of the Storage section, which the move command shows.
+        /// </summary>
+        internal const string StorageTitle = "Storage";
+
+        /// <summary>
         /// Creates the page on this user's settings.
         /// </summary>
         public SettingsPage()
@@ -85,7 +90,8 @@ namespace RetroCommander.Desktop
             // Storage: every folder with its size, and the move of the home folder (UI style guide section 17). A move
             // applies at once, like the theme; the settings files follow it because their paths are looked up each time.
             // It goes just before File associations, which stays the last of the app's own sections.
-            Tab.Sections.Insert(Tab.Sections.Count - 1, new RetroFrame.Avalonia.Controls.SettingsSection { Title = "Storage", Content = new RetroFrame.Avalonia.Controls.StorageSettings(AppFiles.Folders) });
+            Storage = new RetroFrame.Avalonia.Controls.StorageSettings(AppFiles.Folders);
+            Tab.Sections.Insert(Tab.Sections.Count - 1, new RetroFrame.Avalonia.Controls.SettingsSection { Title = StorageTitle, Content = Storage });
             // File links are a Windows thing; elsewhere that section, the last of the app's own, is left out.
             if (!OperatingSystem.IsWindows())
                 Tab.Sections.RemoveAt(Tab.Sections.Count - 1);
@@ -103,6 +109,11 @@ namespace RetroCommander.Desktop
         /// Gets whether there are changes that Save has not written.
         /// </summary>
         internal bool HasChanges { get; private set; }
+
+        /// <summary>
+        /// Gets the Storage section's page: the folders and the move of the home folder.
+        /// </summary>
+        internal RetroFrame.Avalonia.Controls.StorageSettings Storage { get; }
 
         /// <summary>
         /// Tells the page which mount mode the program runs with, so it can say when a change needs a restart.

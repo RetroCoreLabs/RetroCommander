@@ -148,6 +148,42 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(File.Exists(Path.Combine(_root, "Home", "RetroCommander", "Settings", "shared-settings.json")), Is.False, "not in the old one");
         }
 
+        // The named command (the one the MCP server runs) moves the home folder the same way as the Storage page's
+        // button: Settings opens at Storage, the files land in the new home, and the settings follow it.
+        [AvaloniaTest]
+        public void MoveCommand_MovesTheHome_AndShowsStorage()
+        {
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null);
+            AppFiles.Prepare(folders);
+            File.WriteAllText(Path.Combine(folders.Settings, "favorites.json"), "kept favourites");
+            string to = Path.Combine(_root, "BigDrive", "RetroCommander");
+
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            host.Window.SettingsMaker = () => new SettingsPage(new Themes.UiSettings(), () => { }, new RetroCommander.Core.Configuration.RetroCommanderSettings(), associations: null, () => { });
+            host.Window.Show();
+            Assert.That(host.Window.RunCommand("ui.storage.move", to), Is.True);
+            Assert.That(host.Window.Tabs.SelectedKey, Is.EqualTo("settings"));
+            Assert.That(host.Window.Settings!.Tab.SelectedSection, Is.EqualTo("Storage"));
+            Assert.That(MainWindowTestHost.PollUntil(() => folders.Home == to), Is.True, "the home is moved");
+            Assert.That(File.ReadAllText(Path.Combine(to, "Settings", "favorites.json")), Is.EqualTo("kept favourites"));
+            Assert.That(RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("layouts.json"), Is.EqualTo(Path.Combine(to, "Settings", "layouts.json")));
+            Assert.That(File.Exists(Path.Combine(_root, "Home", "RetroCommander", "Settings", "favorites.json")), Is.True, "the old folder is kept");
+            host.Window.RunCommand("ui.settings.cancel");
+        }
+
+        // A folder that is not a full path is refused before anything moves.
+        [AvaloniaTest]
+        public void MoveCommand_RefusesAPathThatIsNotFull()
+        {
+            AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null);
+            AppFiles.Prepare(folders);
+            string home = folders.Home;
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            host.Window.Show();
+            Assert.Throws<ArgumentException>(() => host.Window.Commands["ui.storage.move"].Execute("BigDrive"));
+            Assert.That(folders.Home, Is.EqualTo(home));
+        }
+
         // Settings has the Storage section, showing RetroFrame's Storage page on the app's own folders.
         [AvaloniaTest]
         public void Settings_HaveAStorageSection()
