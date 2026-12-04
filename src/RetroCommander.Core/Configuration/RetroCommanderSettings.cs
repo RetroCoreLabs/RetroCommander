@@ -72,7 +72,7 @@ namespace RetroCommander.Core.Configuration
 
         /// <summary>
         /// Gets or sets the folder that holds the settings files (settings, saved connections, layouts). The app sets it
-        /// at start from RetroFrame's folders (the home folder's Settings folder, %USERPROFILE%\RetroCore Labs\RetroCommander\Settings, UI style guide section 17); tests set their own.
+        /// at start from RetroFrame's folders (the home folder's Settings folder, %USERPROFILE%\RetroCommander\Settings, UI style guide section 17); tests set their own.
         /// </summary>
         public static string? Folder
         {

@@ -44,14 +44,14 @@ namespace RetroCommander.Desktop.ViewModels
 
     /// <summary>
     /// Persists the user's pinned favorites as a single JSON document at
-    /// %USERPROFILE%\RetroCore Labs\RetroCommander\Settings\favorites.json. Mirrors the best-effort pattern used by UiSettings:
+    /// %USERPROFILE%\RetroCommander\Settings\favorites.json. Mirrors the best-effort pattern used by UiSettings:
     /// IO failures never break the app, they just mean favorites are not saved/restored this run.
     /// </summary>
     public static class FavoritesStore
     {
         /// <summary>
         /// Test seam: when set, favorites are read/written under this directory instead of
-        /// %USERPROFILE%\RetroCore Labs\RetroCommander\Settings. Lets unit tests use a temp directory without ever touching the
+        /// %USERPROFILE%\RetroCommander\Settings. Lets unit tests use a temp directory without ever touching the
         /// real user's favorites file. Null in normal operation.
         /// </summary>
         internal static string? DirectoryOverride { get; set; }
@@ -61,7 +61,7 @@ namespace RetroCommander.Desktop.ViewModels
             if (!string.IsNullOrEmpty(DirectoryOverride))
                 return Path.Combine(DirectoryOverride!, "favorites.json");
 
-            // %USERPROFILE%\RetroCore Labs\RetroCommander\Settings, or the old place when the new one had no room for it.
+            // %USERPROFILE%\RetroCommander\Settings, or the old place when the new one had no room for it.
             _ = AppFiles.Folders;
             return RetroCommanderSettings.FilePath("favorites.json");
         }

@@ -30,3 +30,13 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
+
+## B6 - One desktop test failed once in a full run; which one is not known
+
+**Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
+
+**Seen:** 2026-12-04, once, in a full run of all three test projects after a change that touched
+only comments (the home folder path in four comments). The run printed `Failed: 1, Passed: 130`,
+but the command that ran it kept only the summary lines, so the test name and message were lost.
+The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
+keep the whole output of every run (write it to a file) so the name and message are there.

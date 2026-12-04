@@ -12,7 +12,7 @@ using RetroFrame.Storage;
 namespace RetroCommander.Desktop
 {
     /// <summary>
-    /// Where RetroCommander keeps its files: the settings in %USERPROFILE%\RetroCore Labs\RetroCommander\Settings, data in AppData\Local\RetroCommander
+    /// Where RetroCommander keeps its files: the settings in %USERPROFILE%\RetroCommander\Settings, data in AppData\Local\RetroCommander
     /// (UI style guide section 17). The folders come from RetroFrame, so every Retro app finds them the same way.
     /// </summary>
     /// <remarks>
