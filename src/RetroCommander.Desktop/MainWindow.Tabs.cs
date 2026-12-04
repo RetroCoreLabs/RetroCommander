@@ -184,14 +184,14 @@ public partial class MainWindow
     /// <returns>
     /// A task that ends when the note is closed.
     /// </returns>
-    internal Task ReportMovedSettingsAsync(IReadOnlyList<RetroFrame.Avalonia.Storage.CopyResult> moved, RetroFrame.Avalonia.Storage.AppFolders folders)
+    internal Task ReportMovedSettingsAsync(IReadOnlyList<RetroFrame.Storage.CopyResult> moved, RetroFrame.Storage.AppFolders folders)
     {
         List<string> names = new List<string>(moved.Count);
         List<string> kept = new List<string>();
         for (int i = 0; i < moved.Count; i++)
         {
-            RetroFrame.Avalonia.Storage.CopyResult r = moved[i];
-            if (r.Outcome == RetroFrame.Avalonia.Storage.CopyOutcome.NotEnoughSpace)
+            RetroFrame.Storage.CopyResult r = moved[i];
+            if (r.Outcome == RetroFrame.Storage.CopyOutcome.NotEnoughSpace)
             {
                 kept.Add(r.Name + ": needs " + Size(r.Needed) + ", " + Size(r.Free) + " free");
                 _logger?.LogWarning("Settings not moved: " + r.Name + " needs " + Size(r.Needed) + " and only " + Size(r.Free)

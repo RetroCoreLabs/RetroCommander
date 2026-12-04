@@ -31,7 +31,7 @@ namespace RetroCommander.Desktop.Tests
             if (TestSettingsFile.Root == null)
             {
                 TestSettingsFile.Root = Path.Combine(Path.GetTempPath(), "RetroCommander test folders " + Guid.NewGuid().ToString("N"));
-                AppFiles.Folders = new RetroFrame.Avalonia.Storage.AppFolders("RetroCommander", Path.Combine(TestSettingsFile.Root, "Home"), Path.Combine(TestSettingsFile.Root, "Local"), null);
+                AppFiles.Folders = new RetroFrame.Storage.AppFolders("RetroCommander", Path.Combine(TestSettingsFile.Root, "Home"), Path.Combine(TestSettingsFile.Root, "Local"), null);
             }
 
             return AppBuilder.Configure<App>()

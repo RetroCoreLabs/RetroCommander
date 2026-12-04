@@ -54,7 +54,7 @@ public partial class App : Application
     // Asks where the missing home folder is; quits when the user chooses to, otherwise starts as normal.
     private async Task StartWhenHomeIsFoundAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        RetroFrame.Avalonia.Storage.AppFolders folders = AppFiles.Folders;
+        RetroFrame.Storage.AppFolders folders = AppFiles.Folders;
         if (!await RetroFrame.Avalonia.Controls.HomeFolderCheck.ResolveMissingHomeAsync(folders))
         {
             desktop.Shutdown();
@@ -79,7 +79,7 @@ public partial class App : Application
             var window = new MainWindow();
 
             // Settings copied from the old place at this start are told once: in the log and in a note (section 17).
-            RetroFrame.Avalonia.Storage.CopyResult[] moved = AppFiles.TakeCopied();
+            RetroFrame.Storage.CopyResult[] moved = AppFiles.TakeCopied();
             if (moved.Length != 0)
                 window.Opened += (_, _) => _ = window.ReportMovedSettingsAsync(moved, AppFiles.Folders);
 

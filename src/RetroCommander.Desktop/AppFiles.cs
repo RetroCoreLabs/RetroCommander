@@ -7,7 +7,7 @@
 
 using System.Collections.Generic;
 using RetroCommander.Core.Configuration;
-using RetroFrame.Avalonia.Storage;
+using RetroFrame.Storage;
 
 namespace RetroCommander.Desktop
 {
