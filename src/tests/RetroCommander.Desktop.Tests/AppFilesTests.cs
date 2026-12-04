@@ -91,9 +91,10 @@ namespace RetroCommander.Desktop.Tests
             Directory.CreateDirectory(old);
             File.WriteAllText(Path.Combine(old, "favorites.json"), "old favourites");
             string gone = Path.Combine(_root, "Unplugged", "RetroCommander");
-            string local = Path.Combine(_root, "Local", "RetroCommander");
-            Directory.CreateDirectory(local);
-            File.WriteAllText(Path.Combine(local, AppFolders.NoteName), "{\"home\": " + System.Text.Json.JsonSerializer.Serialize(gone) + "}");
+            // The pointer to the data root lives in the fixed folder (%USERPROFILE%\RetroCommander).
+            string fixedFolder = Path.Combine(_root, "Home", "RetroCommander");
+            Directory.CreateDirectory(fixedFolder);
+            File.WriteAllText(Path.Combine(fixedFolder, AppFolders.PointerName), "{\"dataRoot\": " + System.Text.Json.JsonSerializer.Serialize(gone) + "}");
             AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
 
             AppFiles.TakeCopied();
@@ -101,7 +102,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(AppFiles.HomeMissing, Is.True);
             Assert.That(AppFiles.TakeCopied().Length, Is.EqualTo(0), "nothing copied");
             Assert.That(Directory.Exists(gone), Is.False, "the missing home is not made");
-            Assert.That(Directory.Exists(Path.Combine(_root, "Home")), Is.False, "no new home is made either");
+            Assert.That(Directory.Exists(Path.Combine(fixedFolder, "Settings")), Is.False, "no settings are made in the fixed folder either");
             Assert.Throws<InvalidOperationException>(() => RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("favorites.json"));
         }
 
@@ -155,7 +156,8 @@ namespace RetroCommander.Desktop.Tests
         {
             AppFolders folders = new AppFolders("RetroCommander", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null);
             AppFiles.Prepare(folders);
-            File.WriteAllText(Path.Combine(folders.Settings, "favorites.json"), "kept favourites");
+            // Written the way the app writes it: the path lookup makes the Settings folder, which RetroFrame does not.
+            File.WriteAllText(RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("favorites.json"), "kept favourites");
             string to = Path.Combine(_root, "BigDrive", "RetroCommander");
 
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
