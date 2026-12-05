@@ -1,12 +1,30 @@
 # Plan
 
-**Next:** the Mac keychain test on a Mac; COSMOS serial and network-adapter links on a machine.
+**Next:** B7 - catch which program holds a newly written disk file for a few milliseconds.
+
+## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
+
+1. **B7, B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
+   message - needs nobody.
+2. **COSMOS: a file kept in several versions** - D100 holds no ordinary one. `PHILIPS-S;1..3` are
+   listed, but reading any of them, and `PHILIPS-T` with no version, is refused with SINTRAN error
+   18, which RetroIO has not looked up yet; `RONNY:TXT` reads. A versioned data file has to be made
+   on D100 first.
+3. **COSMOS Ethernet over UDP** - D100's Ethernet card is set to TCP (`device add ETH 0
+   --net=tcp:127.0.0.1:5010` in its RetroCore.ini); UDP needs that line changed, which is Ronny's.
+4. **COSMOS over a serial cable and on a network adapter** - needs the cable and an ND machine on
+   the adapter.
+5. **Folder properties editor** - waits for RetroIO.
+6. **Mac keychain test** - needs a Mac; low priority.
+
+D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it
+is not running.
 
 ## Outstanding
 
-- **A safe place for a kept password, Mac (Ronny, 2026-11-30):** the Mac keychain is written
-  (`MacKeychainStore`, through Security.framework) but has never run on a Mac. To do: run the explicit
-  test `TheMacKeychain_KeepsReadsAndRemovesASecret` on a Mac (Ronny: build now, test later).
+- **A safe place for a kept password, Mac (Ronny, 2026-11-30; low priority 2026-12-05):** the Mac
+  keychain is written (`MacKeychainStore`, through Security.framework) but has never run on a Mac.
+  To do: run the explicit test `TheMacKeychain_KeepsReadsAndRemovesASecret` on a Mac.
 
 The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. Formats, servers,
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
@@ -15,15 +33,13 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - Servers proved: FTP, FTPS and SFTP against the Linux test machine as test1 (`FtpServerTests`,
   `SftpServerTests`, explicit); TNFS and Econet against RetroIO's own servers; Econet against Acorn's
   Level 3 file server 1.25 in BeebEm (`EconetLevel3Tests`, explicit, 2026-11-30).
-- **COSMOS, what is left:** works in the Open window, through the shared link settings and the
-  per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
-  (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,
-  2026-11-30); line 2 is the one to use. HDLC over a serial port
-  and Ethernet straight on a network adapter (Npcap) are offered in the Open window (RetroIO 3c5a045,
-  cbc6a7c) but have never run against a machine: they need a serial cable to D100 and an ND machine
-  on a network adapter; its Ethernet over UDP
-  and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
-  been read on a machine. The CLI has no way yet to give the shared link settings.
+- **COSMOS, what is proved:** the Open window, the shared link settings and the per-machine login,
+  against D100 as system 19999 (`CosmosD100Tests`, explicit): over its HDLC line 2 (TCP 10362;
+  line 1 on 10364 is for another use, Ronny 2026-11-30), and over Ethernet on TCP through the hub on
+  127.0.0.1:5010 that D100's Ethernet card dials (RetroServer runs it; 2026-12-05, list, write, read
+  and delete). The CLI takes the link with `--link KEY=VALUE` and opens a machine as
+  `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
+  adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c) but have never run against a machine.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry

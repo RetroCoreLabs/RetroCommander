@@ -31,6 +31,31 @@ disk (the test fails), with the stream form it is under a quarter of the disk (t
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
 
+## B7 - A Dragon disk file is sometimes still open after its driver is closed
+
+**Test:** `tests/RetroCommander.Core.Tests/BlankImageMountReleasesFileTests.cs`,
+`EveryLayout_DisposingTheDriver_ClosesTheFile`.
+
+**Seen:** 2026-12-05, in 3 of 5 full runs of all three test projects, each log kept. Every time
+only one Dragon layout: `dragon-vdk-80ss` once, `dragon-dsk-40ds` twice. The message:
+`still open after the driver was disposed: Expected: <empty> But was: " dragon-dsk-40ds"`.
+
+**What is known:** RetroIO's `DragonDskDriver.Dispose` closes the stream it was given, and
+`BlankImageCatalogue.Create` closes the file it writes (`using`), so inside the test every handle is
+closed in a fixed order. The same steps, run alone in a loop (20 rounds, all layouts) and again
+while the desktop and CLI tests ran alongside (20 more), never found the file held. It has shown up
+only when the whole Core test project runs. Not known what holds the file; a program outside the
+test process opening a new file (a virus scanner, the search indexer) fits, but is not proved.
+
+**More, the same day:** the test now reports Windows' message, the processes Windows says hold the
+file (the Restart Manager, as Explorer asks), and whether it is free 2 seconds later. In 5 more full
+runs it failed twice, on `tiki100-hd` and `dragon-vdk-40ds`, both "free 2 s later"; and once more
+by chance on `cbm-d71`, where the Restart Manager already listed nobody a moment after the error.
+So it is not only Dragon, and it is not a handle this process forgot: a handle left open on purpose
+is reported as "held by: this test ... still held 2 s later". Something holds the newly written file
+for a few milliseconds and lets go. Which program that is, is still not known; the next failure that
+catches it in time names it.
+
 ## B6 - One desktop test failed once in a full run; which one is not known
 
 **Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
