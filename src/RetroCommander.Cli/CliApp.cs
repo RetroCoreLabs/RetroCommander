@@ -67,6 +67,8 @@ namespace RetroCommander.Cli
             "\n" +
             "  Any command: --ro (open read-only), --as LAYOUT (open an empty disk as that layout),\n" +
             "  --partition N (a partition of a hard disk). DISK is an image file or a URN.\n" +
+            "  A server whose connections share settings (cosmos://): --link KEY=VALUE for each,\n" +
+            "  --state FOLDER for the small state file it keeps.\n" +
             "  Exit code: 0 done, 1 the command failed, 2 the command line was wrong.\n";
 
         private readonly TextWriter _out;

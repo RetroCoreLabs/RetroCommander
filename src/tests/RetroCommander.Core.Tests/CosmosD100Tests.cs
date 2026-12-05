@@ -135,6 +135,57 @@ public class CosmosD100Tests
         Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
     }
 
+    /// <summary>
+    /// The same machine over Ethernet on TCP: through the hub on 127.0.0.1:5010 that D100's Ethernet
+    /// card dials (RetroServer runs it), as system 19999, with D100 (system 100) as the nearest machine.
+    /// </summary>
+    [Test]
+    public async Task D100_OverEthernetOnTcp_ListsWritesReadsDeletes()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "ethernet",
+            ["ethernet_mode"] = "tcp_connect",
+            ["ethernet_host"] = "127.0.0.1",
+            ["ethernet_port"] = "5010",
+            ["peer_system"] = "100",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        Assert.That(Names(panel), Does.Contain("D100"), "the machines are the top level");
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+        TestContext.Progress.WriteLine("D100 lists: " + string.Join(", ", Names(panel)));
+
+        byte[] bytes = new byte[1500];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)('Z' - (i % 26));
+        using (MemoryStream content = new MemoryStream(bytes))
+        {
+            await panel.CreateFileAsync("RCETH:DATA", content);
+        }
+
+        await panel.RefreshAsync();
+        IFileSystemEntry written = Find(panel, "RCETH:DATA");
+        using (Stream s = await written.OpenReadAsync())
+        using (MemoryStream back = new MemoryStream())
+        {
+            await s.CopyToAsync(back);
+            Assert.That(back.ToArray(), Is.EqualTo(bytes));
+        }
+
+        await panel.DeleteAsync(written);
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Not.Contain("RCETH:DATA"));
+    }
+
     private static int FindIndex(ISharedSettingsKind kind, string id)
     {
         for (int i = 0; i < kind.SharedSettingsOptions.Count; i++)

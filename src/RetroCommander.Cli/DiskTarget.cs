@@ -66,6 +66,20 @@ namespace RetroCommander.Cli
         {
             if (arg.Contains("://", StringComparison.Ordinal))
             {
+                // A kind with no folder setting of its own (COSMOS) reaches a folder by moving into it,
+                // as a disk does: the address's path becomes the path inside, so cosmos:///D100 opens
+                // the top level and the command moves into D100. A kind that has one keeps it.
+                if (Connections.TryParseAddress(arg, out RetroIO.Storage.Core.FileSources.IFileSourceKind? kind, out System.Collections.Generic.Dictionary<string, string> values)
+                    && values.TryGetValue(RetroIO.Storage.Core.FileSources.ConnectionSettings.PathId, out string? inside)
+                    && !HasSetting(kind!, RetroIO.Storage.Core.FileSources.ConnectionSettings.PathId))
+                {
+                    int sep = arg.IndexOf("://", StringComparison.Ordinal) + 3;
+                    int slash = arg.IndexOf('/', sep);
+                    int question = arg.IndexOf('?', sep);
+                    string top = question < 0 ? arg.Substring(0, slash) : arg.Substring(0, slash) + arg.Substring(question);
+                    return new DiskTarget(top, inside.Length == 0 ? "/" : inside);
+                }
+
                 return new DiskTarget(arg, "/");
             }
 
@@ -135,6 +149,11 @@ namespace RetroCommander.Cli
                     values[RetroIO.Storage.Core.FileSources.ConnectionSettings.ReadOnlyId] = "true";
                 }
 
+                // A kind whose connections share settings (COSMOS: the link to the network of
+                // machines) takes them from --link KEY=VALUE, the way the window takes them from its
+                // settings dialog; --state names the folder for the small state file it keeps.
+                ApplyLinkSettings(kind!, options);
+
                 string? problem = FileSourceConnections.Check(kind!, values);
                 if (problem != null)
                 {
@@ -166,6 +185,82 @@ namespace RetroCommander.Cli
             {
                 throw new CliException(ex.Message);
             }
+        }
+
+        // --link KEY=VALUE...: the settings a kind shares between all its connections, by RetroIO's
+        // ids. A setting not given takes RetroIO's default, as in the window's settings dialog. The
+        // kind's own check decides; its message, with the ids it takes, is the CLI's message. Never
+        // read from or written to the window's kept settings: the command line says it all.
+        private static void ApplyLinkSettings(RetroIO.Storage.Core.FileSources.IFileSourceKind kind, GlobalOptions options)
+        {
+            string? state = options.Value("--state");
+            if (state != null)
+            {
+                if (kind is not RetroIO.Storage.Core.FileSources.IStatefulKind stateful)
+                {
+                    throw new CliException("--state is for a source that keeps state; " + kind.Id + " keeps none", usage: true);
+                }
+
+                stateful.StateFolder = System.IO.Path.GetFullPath(state);
+            }
+
+            options.Values.TryGetValue("--link", out System.Collections.Generic.List<string>? typed);
+            if (kind is not RetroIO.Storage.Core.FileSources.ISharedSettingsKind shared)
+            {
+                if (typed != null)
+                {
+                    throw new CliException("--link is for a source whose connections share settings; " + kind.Id + " has none", usage: true);
+                }
+
+                return;
+            }
+
+            System.Collections.Generic.IReadOnlyList<RetroIO.Storage.Core.OptionDescription> known = shared.SharedSettingsOptions;
+            string ids = string.Empty;
+            for (int i = 0; i < known.Count; i++)
+            {
+                ids += (i > 0 ? ", " : string.Empty) + known[i].Id;
+            }
+
+            System.Collections.Generic.Dictionary<string, string> values = new(StringComparer.Ordinal);
+            for (int i = 0; typed != null && i < typed.Count; i++)
+            {
+                int eq = typed[i].IndexOf('=');
+                if (eq <= 0)
+                {
+                    throw new CliException("--link takes KEY=VALUE, not '" + typed[i] + "'", usage: true);
+                }
+
+                string key = typed[i].Substring(0, eq);
+                bool found = false;
+                for (int k = 0; k < known.Count && !found; k++)
+                {
+                    found = known[k].Id == key;
+                }
+
+                if (!found)
+                {
+                    throw new CliException("--link has no setting '" + key + "' for " + kind.Id + "; it takes: " + ids, usage: true);
+                }
+
+                values[key] = typed[i].Substring(eq + 1);
+            }
+
+            for (int i = 0; i < known.Count; i++)
+            {
+                if (!values.ContainsKey(known[i].Id) && known[i].Default != null)
+                {
+                    values[known[i].Id] = known[i].Default!;
+                }
+            }
+
+            string? problem = shared.CheckSharedSettings(values);
+            if (problem != null)
+            {
+                throw new CliException(shared.SharedSettingsName + ": " + problem + " (give them with --link KEY=VALUE; " + kind.Id + " takes: " + ids + ")");
+            }
+
+            shared.ApplySharedSettings(values);
         }
 
         private static bool HasSetting(RetroIO.Storage.Core.FileSources.IFileSourceKind kind, string id)
