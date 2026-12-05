@@ -56,6 +56,13 @@ is reported as "held by: this test ... still held 2 s later". Something holds th
 for a few milliseconds and lets go. Which program that is, is still not known; the next failure that
 catches it in time names it.
 
+**2026-12-05, later:** 5 more full runs, 2 failures (`dragon-dsk-40ss` with `dragon-vdk-80ss`, and
+`dragon-vdk-40ds`), every one "held by: nobody any more; free 2 s later": the holder lets go before
+the Restart Manager can be asked. Windows Defender's real-time scanning is on here
+(`Get-MpComputerStatus`: RealTimeProtectionEnabled and OnAccessProtectionEnabled True), and it opens
+each newly written file to scan it, which fits; not proved. The test that would prove it - the same
+runs in a folder Defender is told to skip - needs an administrator to add that folder.
+
 ## B6 - One desktop test failed once in a full run; which one is not known
 
 **Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
