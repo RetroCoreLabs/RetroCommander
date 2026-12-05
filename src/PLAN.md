@@ -6,14 +6,13 @@
 
 1. **B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
    message - needs nobody.
-2. **B8: empty COSMOS files** - RetroIO cannot read an empty file from D100 (BUGS.md B8); RetroIO's
-   to fix, then a RetroCommander test.
-3. **COSMOS Ethernet over UDP** - D100's Ethernet card is set to TCP (`device add ETH 0
-   --net=tcp:127.0.0.1:5010` in its RetroCore.ini); UDP needs that line changed, which is Ronny's.
-4. **COSMOS over a serial cable and on a network adapter** - needs the cable and an ND machine on
-   the adapter.
-5. **Folder properties editor** - waits for RetroIO.
-6. **Mac keychain test** - needs a Mac; low priority.
+2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
+   line 2 if it happens again.
+3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
+   (2026-12-06): tested earlier in other tools, not in RetroCommander; later, needs the cable and an
+   ND machine on the adapter.
+4. **Folder properties editor** - waits for RetroIO.
+5. **Mac keychain test** - needs a Mac; low priority.
 
 D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it
 is not running.
@@ -35,11 +34,13 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   against D100 as system 19999 (`CosmosD100Tests`, explicit): over its HDLC line 2 (TCP 10362;
   line 1 on 10364 is for another use, Ronny 2026-11-30), and over Ethernet on TCP through the hub on
   127.0.0.1:5010 that D100's Ethernet card dials (RetroServer runs it; 2026-12-05, list, write, read
-  and delete). A file kept in several versions lists each version as NAME:TYPE;N and each reads
+  and delete), and over Ethernet on UDP multicast with D100's card switched to `--net=udp` for the
+  test (2026-12-05; the ini was put back to the TCP hub afterwards). An empty file reads as no bytes
+  (RetroIO 9657cbc). A file kept in several versions lists each version as NAME:TYPE;N and each reads
   (`RCVER:DATA`, made on D100 for the test, 2026-12-05). A file the machine refuses is an error
   line from the CLI, not a crash. The CLI takes the link with `--link KEY=VALUE` and opens a machine as
   `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
-  adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c) but have never run against a machine.
+  adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c); not yet run from RetroCommander.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no
   editor, until RetroIO makes the local folder a file source.
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry

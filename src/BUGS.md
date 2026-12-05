@@ -49,15 +49,20 @@ but the command that ran it kept only the summary lines, so the test name and me
 The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
 keep the whole output of every run (write it to a file) so the name and message are there.
 
-## B8 - An empty file on a COSMOS machine cannot be read (in RetroIO)
+## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
-**Seen:** 2026-12-05, against D100 over HDLC, with
-`retrocommander-cli view cosmos:///D100/RONNY-R:TXT --hex` (D100's own `@COPY-FILE` from that file
-answers `SOURCE EMPTY`). RetroIO answers: `The peer rejected the session: the server sent more
-content than the 0 bytes its open reply declared.` A file with text in it reads. What D100 sends
-after the open reply has not been looked at. The fault is in RetroIO's COSMOS file source; no
-RetroCommander test covers it yet.
+**Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
+HDLC line 2 and over Ethernet through the TCP hub, ended `The COSMOS link did not come up within
+30 s`, with the new RetroIO package and with the old one alike, and with saved state and without.
+D100's console still answered and its ports were listening. Restarting D100 brought it back. Before
+it stopped: many test and CLI runs from two sessions, both as system 19999; the other session
+reports one of its runs failing with `Expected the reply to request 6 but got ReserveFileEntry 1`
+while one of mine ran at the same moment (not checked here). What D100 was doing was not looked at. If it happens again,
+capture the traffic on line 2 before restarting it.
 
-Close to it, also seen the same day: a version made with `@CREATE-FILE RCVER:DATA;3,0` and never
-written (`RCVER:DATA;2`) is refused with SINTRAN error 18, which RetroIO has not looked up. Whether
-that error means "empty" is not known.
+## A SINTRAN error not looked up yet
+
+A version made with `@CREATE-FILE RCVER:DATA;3,0` and never written (`RCVER:DATA;2` on D100) is
+refused with SINTRAN error 18, which RetroIO has not looked up; an empty plain file reads (RetroIO
+9657cbc). Whether error 18 means "never written" is not known. `CliLinkTests` uses this refusal to
+check that a refused file is an error line and not a crash.
