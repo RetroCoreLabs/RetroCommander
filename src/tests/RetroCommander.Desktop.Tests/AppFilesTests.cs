@@ -160,14 +160,16 @@ namespace RetroCommander.Desktop.Tests
             // Written the way the app writes it: the path lookup makes the Settings folder, which RetroFrame does not.
             File.WriteAllText(RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("favorites.json"), "kept favourites");
             string to = Path.Combine(_root, "BigDrive", "RetroCommander");
-
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
             host.Window.SettingsMaker = () => new SettingsPage(new Themes.UiSettings(), () => { }, new RetroCommander.Core.Configuration.RetroCommanderSettings(), associations: null, () => { });
             host.Window.Show();
             Assert.That(host.Window.RunCommand("ui.storage.move", to), Is.True);
             Assert.That(host.Window.Tabs.SelectedKey, Is.EqualTo("settings"));
             Assert.That(host.Window.Settings!.Tab.SelectedSection, Is.EqualTo("Storage"));
-            Assert.That(MainWindowTestHost.PollUntil(() => folders.Home == to), Is.True, "the home is moved");
+            // A move that fails part-way shows its reason on the Storage page; the failure carries the window's text
+            // (failed once like this in a full run on 2026-12-06 with no reason kept, beside BUGS.md B6).
+            bool moved = MainWindowTestHost.PollUntil(() => folders.Home == to);
+            Assert.That(moved, Is.True, "the home is moved; the window says: " + ShownText(host.Window));
             Assert.That(File.ReadAllText(Path.Combine(to, "Settings", "favorites.json")), Is.EqualTo("kept favourites"));
             Assert.That(RetroCommander.Core.Configuration.RetroCommanderSettings.FilePath("layouts.json"), Is.EqualTo(Path.Combine(to, "Settings", "layouts.json")));
             Assert.That(File.Exists(Path.Combine(_root, "Home", "RetroCommander", "Settings", "favorites.json")), Is.True, "the old folder is kept");

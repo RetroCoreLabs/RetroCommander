@@ -43,6 +43,12 @@ known. Not known either whether the 2026-12-04 failure was this test. The test n
 text in its failure message (checked by making the move fail on purpose: the message names the
 cause). If it fails again, add that message here. The move itself is RetroFrame code.
 
+**2026-12-06, its neighbour:** in the 4th of five more full runs,
+`AppFilesTests.MoveCommand_MovesTheHome_AndShowsStorage` (the same move through the named command)
+failed after 30 s: the data folder never became the new one, again with no reason kept. Both tests
+fail in the same place, the move, so they are kept here together. That test now puts the window's
+text in its message too (checked the same way).
+
 **Seen:** 2026-12-04, once, in a full run of all three test projects after a change that touched
 only comments (the home folder path in four comments). The run printed `Failed: 1, Passed: 130`,
 but the command that ran it kept only the summary lines, so the test name and message were lost.
