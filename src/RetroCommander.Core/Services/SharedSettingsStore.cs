@@ -27,15 +27,22 @@ namespace RetroCommander.Core.Services;
 /// </remarks>
 public sealed class SharedSettingsStore
 {
-    private readonly string _file;
+    private readonly string _fixedFile;
+    private readonly string? _settingsName;
+
+    // The file written: the user's own looked up now, or the one a test gave.
+    private string _file => _settingsName != null ? Configuration.RetroCommanderSettings.FilePath(_settingsName) : _fixedFile;
     private Dictionary<string, Dictionary<string, string>> _byKind;
 
     /// <summary>
     /// Opens the store kept in the user's RetroCommander settings folder.
     /// </summary>
     public SharedSettingsStore()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "shared-settings.json"))
+        : this(Configuration.RetroCommanderSettings.FilePath("shared-settings.json"))
     {
+        // The user's own file is looked up each time it is written, so a home folder moved while the program runs
+        // (the Storage page) is used at once.
+        _settingsName = "shared-settings.json";
     }
 
     /// <summary>
@@ -46,7 +53,7 @@ public sealed class SharedSettingsStore
     /// </param>
     public SharedSettingsStore(string file)
     {
-        _file = file;
+        _fixedFile = file;
         _byKind = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         if (File.Exists(file))
         {

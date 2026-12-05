@@ -9,29 +9,29 @@
         MinWidth="440" MinHeight="440"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <Window.Styles>
         <Style Selector="TextBlock.SectionHeader">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource FluentAccentBlueBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
             <Setter Property="Margin" Value="0,10,0,3"/>
         </Style>
         <Style Selector="TextBlock.Label">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
             <Setter Property="Margin" Value="20,2,0,2"/>
         </Style>
         <Style Selector="TextBlock.Value">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="5,2,0,2"/>
         </Style>
     </Window.Styles>
 
-    <Grid Background="{DynamicResource FluentBackgroundPrimaryBrush}" RowDefinitions="*,Auto,Auto">
+    <Grid Background="{DynamicResource UiWindowBrush}" RowDefinitions="*,Auto,Auto">
         <!-- Content -->
         <ScrollViewer Grid.Row="0" Padding="14">
             <StackPanel Spacing="2">
@@ -99,7 +99,7 @@
                                VerticalAlignment="Center"/>
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="5,2,0,2">
                         <TextBox Name="DefaultAccessBox" Width="170" FontFamily="Consolas,Menlo,monospace"
-                                 Watermark="R,RWA,RWACD"/>
+                                 PlaceholderText="R,RWA,RWACD"/>
                         <Button Name="SetDefaultAccessButton" Content="Set" Click="OnSetDefaultAccessClick"
                                 Classes="dialog-secondary"/>
                     </StackPanel>
@@ -114,12 +114,12 @@
                         <DataTemplate>
                             <Grid ColumnDefinitions="60,180,*" Margin="0,1">
                                 <TextBlock Grid.Column="0" Text="{Binding Index}"
-                                           Foreground="{DynamicResource FluentTextSecondaryBrush}"/>
+                                           Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Name}"
-                                           Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                                           Foreground="{DynamicResource UiTextBrush}"/>
                                 <TextBlock Grid.Column="2" Text="{Binding Permissions}"
                                            FontFamily="Consolas,Menlo,monospace"
-                                           Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                                           Foreground="{DynamicResource UiTextBrush}"/>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -133,7 +133,7 @@
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Rights:" Classes="Label"
                                VerticalAlignment="Center"/>
                     <TextBox Grid.Row="1" Grid.Column="1" Name="FriendRightsBox" Width="170" Margin="5,2,0,2"
-                             HorizontalAlignment="Left" FontFamily="Consolas,Menlo,monospace" Watermark="RWA"/>
+                             HorizontalAlignment="Left" FontFamily="Consolas,Menlo,monospace" PlaceholderText="RWA"/>
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="5,4,0,2">
                         <Button Name="AddFriendButton" Content="Add" Click="OnAddFriendClick" Classes="dialog-secondary"/>
                         <Button Name="SetFriendButton" Content="Change rights" Click="OnSetFriendClick" Classes="dialog-secondary"/>
@@ -151,24 +151,24 @@
             <StackPanel Spacing="8">
                 <!-- Read-only notice -->
                 <Border Name="ReadOnlyNotice"
-                        Background="{DynamicResource FluentWarningBackgroundBrush}"
-                        BorderBrush="{DynamicResource FluentWarningBorderBrush}"
+                        Background="{DynamicResource UiWarningBackgroundBrush}"
+                        BorderBrush="{DynamicResource UiWarningBrush}"
                         BorderThickness="1" CornerRadius="4" Padding="8" IsVisible="False">
                     <TextBlock Text="⚠️ This volume is mounted read-only. Re-mount read-write to reset the password or change access and friends."
-                               Foreground="{DynamicResource FluentTextPrimaryBrush}" TextWrapping="Wrap"/>
+                               Foreground="{DynamicResource UiTextBrush}" TextWrapping="Wrap"/>
                 </Border>
 
                 <!-- Reset password row -->
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                               Foreground="{DynamicResource UiTextSecondaryBrush}"
                                Text="Reset clears the password to 0 (no password) — the account can then be entered without one."/>
                     <Button Grid.Column="1" Name="ResetPasswordButton" Content="🔓 Reset Password"
                             Click="OnResetPasswordClick" Classes="dialog-secondary"/>
                 </Grid>
 
                 <!-- Status line -->
-                <TextBlock Name="StatusText" Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                <TextBlock Name="StatusText" Foreground="{DynamicResource UiTextSecondaryBrush}"
                            TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
@@ -176,7 +176,7 @@
         <!-- Footer -->
         <Border Grid.Row="2" Classes="dialog-footer">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Content="Close" Click="OnCloseClick" Classes="dialog-primary"/>
+                <Button Content="Close" Click="OnCloseClick" IsCancel="True" Classes="dialog-primary"/>
             </StackPanel>
         </Border>
     </Grid>

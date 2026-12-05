@@ -5,7 +5,7 @@
         Width="560" Height="520"
         MinWidth="420" MinHeight="380"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
     <!-- The list and the advanced settings come from RetroIO's drivers (see the code). -->
     <Grid RowDefinitions="Auto,*,Auto" Margin="16">

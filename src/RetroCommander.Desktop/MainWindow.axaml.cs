@@ -28,6 +28,8 @@ using RetroCommander.Core.Transfer;
 using RetroCommander.Desktop.Controls;
 using RetroCommander.Desktop.Themes;
 using RetroCommander.Desktop.ViewModels;
+using RetroFrame.Avalonia.Controls;
+using RetroFrame.Avalonia.Themes;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
 using RetroIO.Storage.Local;
@@ -81,7 +83,36 @@ public partial class MainWindow : Window
     private Avalonia.Point _dragStartPoint;
     private bool _dragInProgress;
     private const double DragStartThreshold = 6.0;
-    private const string DragEntriesFormat = "RetroCommander.SelectedEntries";
+    // Only inside this program: the payload is the live panel and its entries.
+    private static readonly Avalonia.Input.DataFormat<DragPayload> s_dragEntriesFormat =
+        Avalonia.Input.DataFormat.CreateInProcessFormat<DragPayload>("RetroCommander.SelectedEntries");
+
+    /// <summary>
+    /// Starts a drag.
+    /// </summary>
+    /// <param name="press">
+    /// The press it starts from.
+    /// </param>
+    /// <param name="data">
+    /// What is dragged.
+    /// </param>
+    /// <param name="effects">
+    /// What a drop may do.
+    /// </param>
+    /// <returns>
+    /// What the drop did.
+    /// </returns>
+    internal delegate Task<Avalonia.Input.DragDropEffects> StartDrag(
+        Avalonia.Input.PointerPressedEventArgs press, Avalonia.Input.IDataTransfer data, Avalonia.Input.DragDropEffects effects);
+
+    /// <summary>
+    /// Gets or sets what starts a drag. The headless test platform has no drag source, so a test takes the data here
+    /// and drops it itself.
+    /// </summary>
+    internal StartDrag DragStarter { get; set; } = Avalonia.Input.DragDrop.DoDragDropAsync;
+
+    // The press a drag starts from; Avalonia needs the event itself.
+    private Avalonia.Input.PointerPressedEventArgs? _dragPress;
 
     // Snapshot of SelectedEntries taken just before a click, via a Tunnel-phase PointerPressed
     // handler that is guaranteed to run before the DataGrid's own click-to-select logic (Tunnel
@@ -163,6 +194,27 @@ public partial class MainWindow : Window
         // Keyboard shortcuts
         KeyDown += OnWindowKeyDown;
 
+        // A long path shows its end (the folder's own name), not the drive and the first folders.
+        LeftPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
+        RightPanelPath.PropertyChanged += OnPathBoxPropertyChanged;
+
+        SetUpTabs();
+
+        // While the side panel is hidden its summary says the mounts, as a button that opens the panel.
+        Frame.SidePanelSummary = MountCountText.Text;
+        MountCountText[!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(Frame.SidePanelState))
+        {
+            Source = Frame,
+            Converter = new Avalonia.Data.Converters.FuncValueConverter<RetroFrame.Avalonia.Controls.SidePanelState, bool>(
+                state => state != RetroFrame.Avalonia.Controls.SidePanelState.Hidden),
+        };
+
+        // The named commands behind the menu, the F-key row, the keys and the Settings gear.
+        SetUpCommands();
+
+        // Bottom row: the version on the right.
+        VersionText.Text = "v" + BuildIdentity.Version;
+
         // Set ItemsSource when window is fully loaded
         Loaded += (s, e) =>
         {
@@ -174,16 +226,6 @@ public partial class MainWindow : Window
             NavigationSidebar.UnmountRequested += OnSidebarUnmountRequested;
             NavigationSidebar.PropertiesRequested += OnSidebarPropertiesRequested;
             NavigationSidebar.MountRequested += OnSidebarMountRequested;
-
-            // Wire up unified toolbar's Back button (history is owned here in MainWindow)
-            QuickAccess.BackRequested += OnBackClick;
-
-            // Wire up unified toolbar's "Mount New..." flyout item to the same Mount dialog
-            // flow the main toolbar's Mount button uses.
-            QuickAccess.MountNewRequested += OnMountClick;
-
-            // Wire up the toolbar address bar (type a path + Enter to navigate the active panel)
-            QuickAccess.AddressNavigationRequested += OnAddressNavigationRequested;
 
             // Load existing mounts from MountManager and populate sidebar
             LoadExistingMounts();
@@ -223,7 +265,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException || ex is System.Text.Json.JsonException || ex is UnauthorizedAccessException)
         {
             _logger?.LogError("Could not read the saved connections", ex);
-            SetStatus("✗ Could not read the saved connections: " + ex.Message);
+            SetError("Could not read the saved connections: " + ex.Message);
         }
 
         NavigationSidebar.ViewModel.SetServers(rows);
@@ -234,7 +276,7 @@ public partial class MainWindow : Window
         MountDialog dialog = NewMountDialog();
         if (!dialog.SelectSaved(name))
         {
-            SetStatus("✗ The saved connection " + name + " is gone");
+            SetError("The saved connection " + name + " is gone");
             LoadSavedServers();
             return;
         }
@@ -392,7 +434,7 @@ public partial class MainWindow : Window
             UpdateConnectionUi(true);
             UpdateConnectionUi(false);
             if (state == ConnectionState.Disconnected)
-                SetStatus("✗ Lost the connection to " + source.Name + (reason == null ? string.Empty : ": " + reason) + ". Press Reconnect to try again.");
+                SetError("Lost the connection to " + source.Name + (reason == null ? string.Empty : ": " + reason) + ". Press Reconnect to try again.");
         });
     }
 
@@ -422,10 +464,6 @@ public partial class MainWindow : Window
             : "Connect to " + connection.Name + " again");
     }
 
-    private void OnLeftConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(true);
-
-    private void OnRightConnectionClick(object? sender, RoutedEventArgs e) => _ = ToggleConnectionAsync(false);
-
     private async Task ToggleConnectionAsync(bool left)
     {
         ConnectedFileSource? connection = ((left ? _leftPanel : _rightPanel) as FileSourcePanel)?.Connection;
@@ -452,7 +490,7 @@ public partial class MainWindow : Window
         }
         catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
         {
-            SetStatus("✗ Could not connect to " + connection.Name + ": " + ex.Message);
+            SetError("Could not connect to " + connection.Name + ": " + ex.Message);
         }
 
         UpdateConnectionUi(left);
@@ -520,29 +558,117 @@ public partial class MainWindow : Window
         // UpdatePathBox(); // DISABLED - PathBox removed
     }
 
-    // Pushes the active panel's current path into the toolbar address bar (QuickAccessBar).
+    // Puts each pane's current folder back into its header path box, unless the user is typing in it.
     private void UpdatePathBox()
     {
-        var activePanel = _leftPanelActive ? _leftPanel : _rightPanel;
-        if (activePanel != null)
-        {
-            QuickAccess.SetAddressPath(activePanel.CurrentPath);
-        }
+        if (_leftPanel != null && !LeftPanelPath.IsFocused)
+            LeftPanelPath.Text = _leftPanel.CurrentPath;
+        if (_rightPanel != null && !RightPanelPath.IsFocused)
+            RightPanelPath.Text = _rightPanel.CurrentPath;
+
+        // Window title: the app and the active pane's folder (UI style guide section 1), so the taskbar tells
+        // two RetroCommander windows apart.
+        IFileSystemPanel? active = _leftPanelActive ? _leftPanel : _rightPanel;
+        Title = active == null || string.IsNullOrEmpty(active.CurrentPath) ? "RetroCommander" : "RetroCommander - " + active.CurrentPath;
+        ShowSubject(active);
     }
 
-    // The user typed a path in the toolbar address bar and pressed Enter — navigate the active panel.
-    private async void OnAddressNavigationRequested(object? sender, string path)
+    // The title row: the name and tile of what the active pane shows. The path itself is in the pane's header.
+    private void ShowSubject(IFileSystemPanel? active)
     {
+        if (active == null)
+            return;
+        ItemKind kind = ItemKind.Mount;
+        string name = active.FileSystemType;
+        if (active is FileSourcePanel { Connection: not null } server)
+        {
+            kind = ItemKind.Server;
+            name = server.Connection!.Name;
+        }
+        else if (active is NativeFileSystemPanel)
+        {
+            kind = SidebarItemViewModel.KindOfPlace(active.CurrentPath, active.FileSystemType);
+            name = kind == ItemKind.Drive ? active.CurrentPath : Path.GetFileName(Path.TrimEndingDirectorySeparator(active.CurrentPath));
+        }
+        else
+        {
+            System.Collections.ObjectModel.ObservableCollection<SidebarItemViewModel> mounts = NavigationSidebar.ViewModel.MountsSection.Items;
+            for (int i = 0; i < mounts.Count; i++)
+            {
+                if (mounts[i].Path == active.VolumeUrn)
+                    name = mounts[i].Name;
+            }
+        }
+
+        SubjectTile.Kind = kind;
+        SubjectName.Text = name;
+        ToolTip.SetTip(SubjectName, name);
+    }
+
+    // A pane's path box: Enter goes to the typed path in that pane, Esc puts the pane's folder back.
+    private void OnLeftPathKeyDown(object? sender, Avalonia.Input.KeyEventArgs e) => OnPathKeyDown(e, left: true);
+
+    private void OnRightPathKeyDown(object? sender, Avalonia.Input.KeyEventArgs e) => OnPathKeyDown(e, left: false);
+
+    private async void OnPathKeyDown(Avalonia.Input.KeyEventArgs e, bool left)
+    {
+        TextBox box = left ? LeftPanelPath : RightPanelPath;
+        if (e.Key == Avalonia.Input.Key.Escape)
+        {
+            e.Handled = true;
+            box.Text = (left ? _leftPanel : _rightPanel)?.CurrentPath;
+            (left ? LeftPanel : RightPanel).Focus();
+            return;
+        }
+
+        if (e.Key != Avalonia.Input.Key.Enter)
+            return;
+
+        e.Handled = true;
+        string path = box.Text?.Trim() ?? string.Empty;
+        if (path.Length > 0)
+            await GoToTypedPathAsync(path, left);
+    }
+
+    // Opens a typed folder in a pane.
+    private async Task GoToTypedPathAsync(string path, bool left)
+    {
+        SetActivePanel(left);
+        (left ? LeftPanel : RightPanel).Focus();
         try
         {
             SetStatus($"Navigating to {path}...");
-            await NavigateToPathAsync(path, _leftPanelActive);
+            await NavigateToPathAsync(path, left);
         }
         catch (Exception ex)
         {
             _logger?.LogError($"Address navigation failed: {ex.Message}", ex);
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
+
+        UpdatePathBox();
+    }
+
+    // Leaving a path box without Enter puts the pane's folder back, so a half-typed path is never shown as the folder.
+    private void OnLeftPathLostFocus(object? sender, RoutedEventArgs e) => LeftPanelPath.Text = _leftPanel?.CurrentPath;
+
+    private void OnRightPathLostFocus(object? sender, RoutedEventArgs e) => RightPanelPath.Text = _rightPanel?.CurrentPath;
+
+    private static void OnPathBoxPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.TextProperty && sender is TextBox box && !box.IsFocused)
+        {
+            // After layout: before it the box has no width yet and does not scroll.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => box.CaretIndex = box.Text?.Length ?? 0, Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
+    // Ctrl+L: type a path in the active pane's header.
+    private void FocusActivePath()
+    {
+        TextBox box = _leftPanelActive ? LeftPanelPath : RightPanelPath;
+        box.Focus();
+        box.SelectAll();
     }
 
     // Mounts the command-line image on the left and shows its folder on the right.
@@ -557,7 +683,7 @@ public partial class MainWindow : Window
             string fullPath = Path.GetFullPath(imagePath.Trim('"'));
             if (!File.Exists(fullPath))
             {
-                SetStatus($"✗ File not found: {fullPath}");
+                SetError($"File not found: {fullPath}");
                 _logger?.LogWarning($"Startup image not found: {fullPath}");
                 return;
             }
@@ -565,7 +691,7 @@ public partial class MainWindow : Window
             string? folder = Path.GetDirectoryName(fullPath);
             if (string.IsNullOrEmpty(folder))
             {
-                SetStatus($"✗ Invalid path: {fullPath}");
+                SetError($"Invalid path: {fullPath}");
                 return;
             }
 
@@ -576,7 +702,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error opening {imagePath}: {ex.Message}");
+            SetError($"Error opening {imagePath}: {ex.Message}");
             _logger?.LogError($"Opening startup image {imagePath} failed", ex);
         }
     }
@@ -618,7 +744,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error initializing: {ex.Message}");
+            SetError($"Error initializing: {ex.Message}");
             _logger?.LogError($"InitializeDefaultPanels failed", ex);
         }
     }
@@ -712,7 +838,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error refreshing left: {ex.Message}");
+            SetError($"Error refreshing left: {ex.Message}");
             _logger?.LogError($"RefreshLeftPanel failed: {ex.Message}", ex);
             _leftHistory.NavigationCompleted();
         }
@@ -761,7 +887,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Error refreshing right: {ex.Message}");
+            SetError($"Error refreshing right: {ex.Message}");
             _logger?.LogError($"RefreshRightPanel failed: {ex.Message}", ex);
             _rightHistory.NavigationCompleted();
         }
@@ -769,12 +895,33 @@ public partial class MainWindow : Window
 
     private void SetStatus(string message)
     {
-        StatusText.Text = message;
+        Frame.StatusText = message;
+    }
+
+    // An error goes in the red strip at the top of the window, where it stays until it is dismissed or replaced by a
+    // newer one (UI style guide section 7); the bottom row is for normal status only, and stops saying "Copying...".
+    private void SetError(string message)
+    {
+        Frame.ErrorMessage = message;
+        Frame.StatusText = "Ready";
+        _logger?.LogWarning("Shown to the user: " + message);
+    }
+
+    // A batch that did everything is normal status; one that left something undone is an error.
+    private void ShowBatchResult(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
+    {
+        string text = FormatBatchStatus(verb, result, selection);
+        if (result.AllSucceeded)
+            SetStatus(text);
+        else
+            SetError(text);
     }
 
     // Event Handlers
     private async void OnMountClick(object? sender, RoutedEventArgs? e)
     {
+        Tabs.Show(FilesTab);
+
         // The window lists RetroIO's kinds and connects itself (MountDialog); a disk image file
         // goes the same way as a double-click on one, with detection and the layout choice.
         MountDialog dialog = NewMountDialog();
@@ -928,8 +1075,8 @@ public partial class MainWindow : Window
             if (TargetHasEntryNamed(targetPanel, destName))
             {
                 var overwrite = await ShowConfirmationDialogAsync(
-                    "File Exists",
-                    $"'{destName}' already exists in {targetPanel.CurrentPath}.\n\nOverwrite it?");
+                    $"Overwrite '{destName}'?",
+                    $"It already exists in {targetPanel.CurrentPath}.", "Overwrite", DialogKind.Question, danger: true);
                 if (!overwrite)
                     continue;
             }
@@ -1011,11 +1158,11 @@ public partial class MainWindow : Window
             var result = await _fileOps.CopyManyAsync(toProcess, targetPanel, options);
 
             await (ReferenceEquals(targetPanel, _rightPanel) ? RefreshRightPanelAsync() : RefreshLeftPanelAsync());
-            SetStatus(FormatBatchStatus("Copied", result, toProcess));
+            ShowBatchResult("Copied", result, toProcess);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1045,14 +1192,14 @@ public partial class MainWindow : Window
         // Check if source filesystem is read-only (need to delete from source)
         if (sourcePanel.IsReadOnly)
         {
-            SetStatus("Cannot move: source filesystem is read-only");
+            SetError("Cannot move: source filesystem is read-only");
             return;
         }
 
         // Check if target filesystem is read-only
         if (targetPanel.IsReadOnly)
         {
-            SetStatus("Cannot move: target filesystem is read-only");
+            SetError("Cannot move: target filesystem is read-only");
             return;
         }
 
@@ -1067,7 +1214,7 @@ public partial class MainWindow : Window
             ? $"Move '{toProcess[0].Name}' to {targetPanel.CurrentPath}?"
             : $"Move these {toProcess.Count} items to {targetPanel.CurrentPath}?";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Move", confirmMessage);
+        var confirmed = await ShowConfirmationDialogAsync(confirmMessage, null, "Move", DialogKind.Question, danger: false);
         if (!confirmed)
         {
             SetStatus("Move cancelled");
@@ -1091,11 +1238,11 @@ public partial class MainWindow : Window
             // Refresh both panels since files moved from source to target
             await RefreshLeftPanelAsync();
             await RefreshRightPanelAsync();
-            SetStatus(FormatBatchStatus("Moved", result, toProcess));
+            ShowBatchResult("Moved", result, toProcess);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1115,16 +1262,16 @@ public partial class MainWindow : Window
         // Check if filesystem is read-only
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot delete: filesystem is read-only");
+            SetError("Cannot delete: filesystem is read-only");
             return;
         }
 
         // Show confirmation dialog
         var confirmMessage = selection.Count == 1
-            ? $"Are you sure you want to delete '{selection[0].Name}'?\n\nThis action cannot be undone."
-            : $"Are you sure you want to delete these {selection.Count} items?\n\nThis action cannot be undone.";
+            ? $"Delete '{selection[0].Name}'?"
+            : $"Delete these {selection.Count} items?";
 
-        var confirmed = await ShowConfirmationDialogAsync("Confirm Delete", confirmMessage);
+        var confirmed = await ShowConfirmationDialogAsync(confirmMessage, "This cannot be undone.", "Delete", DialogKind.Delete, danger: true);
 
         if (!confirmed)
         {
@@ -1139,11 +1286,11 @@ public partial class MainWindow : Window
             var result = await _fileOps.DeleteManyAsync(selection, activePanel);
 
             await (_leftPanelActive ? RefreshLeftPanelAsync() : RefreshRightPanelAsync());
-            SetStatus(FormatBatchStatus("Deleted", result, selection));
+            ShowBatchResult("Deleted", result, selection);
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -1162,14 +1309,14 @@ public partial class MainWindow : Window
         // Check if filesystem is read-only
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot rename: filesystem is read-only");
+            SetError("Cannot rename: filesystem is read-only");
             return;
         }
 
         var entry = activePanel.SelectedEntry;
 
         // Show rename dialog
-        var newName = await ShowInputDialogAsync("Rename", $"Enter new name for '{entry.Name}':", entry.Name);
+        var newName = await ShowInputDialogAsync($"Rename '{entry.Name}'", "Type the new name.", "Rename", entry.Name);
 
         if (string.IsNullOrWhiteSpace(newName) || newName == entry.Name)
         {
@@ -1190,24 +1337,13 @@ public partial class MainWindow : Window
             }
             else
             {
-                SetStatus($"Rename failed: {result.ErrorMessage}");
+                SetError($"Rename failed: {result.ErrorMessage}");
             }
         }
         catch (Exception ex)
         {
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
-    }
-
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
-    {
-        if (_leftPanelActive)
-            await RefreshLeftPanelAsync();
-        else
-            await RefreshRightPanelAsync();
-
-        UpdatePathBox(); // Update path after refresh
-        SetStatus("Refreshed");
     }
 
     /// <summary>
@@ -1226,77 +1362,62 @@ public partial class MainWindow : Window
     {
         // Every format the drivers handle, built from the drivers themselves.
         SupportedFormatsWindow window = new SupportedFormatsWindow();
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
+        if (this.TryFindResource("UiWindowBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
             window.Background = bg;
         await window.ShowDialog(this);
     }
 
-    private async void OnAboutClick(object? sender, RoutedEventArgs e)
+    // Help, About: the About section of the settings tab; there is no separate About window (UI style guide, 2026-12-02).
+    private void ShowAbout()
     {
-        var about = new Window
-        {
-            Title = "About RetroCommander",
-            Width = 420,
-            Height = 340,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-
-        // Apply the current theme's window background so the dialog isn't a plain white box.
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bgVal) && bgVal is Avalonia.Media.IBrush bg)
-            about.Background = bg;
-
-        // Build themed content using the shared fluent text classes (theme-aware foregrounds).
-        var title = new TextBlock
-        {
-            Text = "RetroCommander",
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        title.Classes.Add("fluent-text-header");
-
-        var subtitle = new TextBlock
-        {
-            // Every value is the build's own stamp (BuildIdentity, from src/Directory.Build.props),
-            // as RetroTerm's Help, About shows it: version, commit, build date and time.
-            Text = AboutText(),
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        subtitle.Classes.Add("fluent-text");
-
-        var body = new TextBlock
-        {
-            // The full list is Help > Supported formats, built from the drivers; no list here to go stale.
-            Text = "Built with RetroCommander.Core and RetroIO\nHelp > Supported formats lists every disk format.",
-            TextAlignment = Avalonia.Media.TextAlignment.Center,
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-        body.Classes.Add("fluent-text-secondary");
-
-        var ok = new Button
-        {
-            Content = "OK",
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-            Margin = new Avalonia.Thickness(0, 12, 0, 0)
-        };
-        ok.Classes.Add("dialog-primary");
-        ok.Click += (_, _) => about.Close();
-
-        about.Content = new StackPanel
-        {
-            Margin = new Avalonia.Thickness(24),
-            Spacing = 8,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Children = { title, subtitle, body, ok }
-        };
-
-        await about.ShowDialog(this);
+        OpenSettings();
+        _settingsPage!.Tab.SelectedSection = RetroFrame.Avalonia.Controls.SettingsTab.AboutTitle;
     }
 
-    private async void OnLogClick(object? sender, RoutedEventArgs e)
+    // The log and help windows are tools: they do not block, and there is one copy of each.
+    private Window? _logWindow;
+    private Window? _helpWindow;
+
+    /// <summary>
+    /// Gives a tool window the size and place it had last time, and keeps them when it closes.
+    /// </summary>
+    /// <param name="window">
+    /// The window, not shown yet.
+    /// </param>
+    /// <param name="name">
+    /// The tool's name.
+    /// </param>
+    internal delegate void PlaceTool(Window window, string name);
+
+    /// <summary>
+    /// Gets or sets what places the tool windows. The program sets it (App.axaml.cs); a test that does not never reads
+    /// or writes the user's settings.
+    /// </summary>
+    internal PlaceTool? ToolPlacer { get; set; }
+
+    private static void CloseOnEscape(Window window)
     {
+        // The window takes the focus itself, so a key reaches it before anything in it is clicked.
+        window.Focusable = true;
+        window.Opened += (_, _) => window.Focus();
+        window.KeyDown += (_, e) =>
+        {
+            if (!e.Handled && e.Key == Avalonia.Input.Key.Escape)
+            {
+                e.Handled = true;
+                window.Close();
+            }
+        };
+    }
+
+    private void OnLogClick(object? sender, RoutedEventArgs e)
+    {
+        if (_logWindow != null)
+        {
+            _logWindow.Activate();
+            return;
+        }
+
         try
         {
             // No local Background/Foreground overrides here — same convention as every other
@@ -1308,7 +1429,8 @@ public partial class MainWindow : Window
             // to the hardcoded textbox (reported: "black on black").
             var logWindow = new Window
             {
-                Title = "Log Viewer",
+                Title = "Log - RetroCommander",
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 800,
                 Height = 500,
                 MinWidth = 600,
@@ -1348,11 +1470,15 @@ public partial class MainWindow : Window
             layout.Children.Add(scrollViewer);
 
             logWindow.Content = layout;
-            await logWindow.ShowDialog(this);
+            CloseOnEscape(logWindow);
+            _logWindow = logWindow;
+            logWindow.Closed += (_, _) => _logWindow = null;
+            ToolPlacer?.Invoke(logWindow, "log");
+            logWindow.Show(this);
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to open log: {ex.Message}");
+            SetError($"Failed to open log: {ex.Message}");
         }
     }
 
@@ -1454,6 +1580,7 @@ public partial class MainWindow : Window
     {
         var panel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : ReferenceEquals(sender, RightPanel) ? _rightPanel : null;
 
+        _dragPress = e;
         _preClickSelection.Clear();
         if (panel != null)
         {
@@ -1486,16 +1613,6 @@ public partial class MainWindow : Window
     {
         if (_leftPanel != null)
             await TryBeginDragAsync(LeftPanel, _leftPanel, e);
-    }
-
-    private async void OnLeftPropertiesClick(object? sender, RoutedEventArgs e)
-    {
-        await ShowPropertiesAsync(_leftPanel);
-    }
-
-    private async void OnRightPropertiesClick(object? sender, RoutedEventArgs e)
-    {
-        await ShowPropertiesAsync(_rightPanel);
     }
 
     /// <summary>
@@ -1560,20 +1677,6 @@ public partial class MainWindow : Window
         return path.Replace('/', System.IO.Path.DirectorySeparatorChar);
     }
 
-    // Right-click "Open Read/Write" / "Open Read Only" — mount the selected disk image with an
-    // explicit mode, overriding the automount preference for this one mount.
-    private void OnLeftOpenReadWriteClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_leftPanel, MountMode.ReadWrite, true);
-
-    private void OnLeftOpenReadOnlyClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_leftPanel, MountMode.ReadOnly, true);
-
-    private void OnRightOpenReadWriteClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_rightPanel, MountMode.ReadWrite, false);
-
-    private void OnRightOpenReadOnlyClick(object? sender, RoutedEventArgs e)
-        => _ = OpenSelectedWithModeAsync(_rightPanel, MountMode.ReadOnly, false);
-
     /// <summary>
     /// Mounts the panel's currently-selected disk image with an explicit <see cref="MountMode"/>,
     /// replacing that panel's contents. Read-write is required for operations that persist back to
@@ -1602,7 +1705,7 @@ public partial class MainWindow : Window
             string fullPath = Path.GetFullPath(Path.Combine(panel.CurrentPath, entry.Name));
             if (!File.Exists(fullPath))
             {
-                SetStatus($"Cannot open: '{fullPath}' not found.");
+                SetError($"Cannot open: '{fullPath}' not found.");
                 return;
             }
 
@@ -1629,28 +1732,17 @@ public partial class MainWindow : Window
         catch (IOException ex)
         {
             // MountMode.ReadWrite could not obtain write access — say so instead of degrading.
-            SetStatus($"✗ Cannot mount {modeLabel}: {ex.Message}");
+            SetError($"Cannot mount {modeLabel}: {ex.Message}");
             _logger?.LogError($"Open {modeLabel} failed for '{entry.Name}'", ex);
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Open {modeLabel} failed: {ex.Message}");
+            SetError($"Open {modeLabel} failed: {ex.Message}");
             _logger?.LogError($"Open {modeLabel} failed for '{entry.Name}'", ex);
         }
     }
 
     // ---- Convert disk image (raw .img/.hdd <-> fixed VHD .vhd) ----------------------------------
-
-    // File menu: the selected file of the active panel when it is a file on the local disk,
-    // otherwise an empty dialog where the user picks the source.
-    private void OnConvertDiskImageClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_leftPanelActive ? _leftPanel : _rightPanel, SelectedLocalFile(_leftPanelActive ? _leftPanel : _rightPanel));
-
-    private void OnLeftConvertClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_leftPanel, SelectedLocalFile(_leftPanel));
-
-    private void OnRightConvertClick(object? sender, RoutedEventArgs e)
-        => _ = ShowConvertDialogAsync(_rightPanel, SelectedLocalFile(_rightPanel));
 
     private void OnLeftContextMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
     {
@@ -1663,12 +1755,6 @@ public partial class MainWindow : Window
         ShowConvertItems(_rightPanel, RightConvertToVhdMenuItem, RightConvertToImgMenuItem);
         RightLoginMenuItem.IsVisible = FolderLogin.FolderFor(_rightPanel, LoginPath(_rightPanel, RightPanel)) != null;
     }
-
-    private async void OnLeftLoginClick(object? sender, RoutedEventArgs e)
-        => await LogInAsAsync(_leftPanel, LeftPanel, true);
-
-    private async void OnRightLoginClick(object? sender, RoutedEventArgs e)
-        => await LogInAsAsync(_rightPanel, RightPanel, false);
 
     // The path a login is asked about: the folder chosen in the list, or else the folder shown.
     private static string LoginPath(IFileSystemPanel? panel, DataGrid grid)
@@ -1707,7 +1793,7 @@ public partial class MainWindow : Window
         }
         catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
         {
-            SetStatus("✗ " + ex.Message);
+            SetError("" + ex.Message);
         }
 
         if (left)
@@ -1736,7 +1822,7 @@ public partial class MainWindow : Window
                 LoginChoice? choice = await dialog.ShowDialog<LoginChoice?>(this);
                 if (choice == null)
                 {
-                    SetStatus("✗ Not logged in for " + folder);
+                    SetError("Not logged in for " + folder);
                     return;
                 }
 
@@ -1744,7 +1830,7 @@ public partial class MainWindow : Window
             }
             catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
             {
-                SetStatus("✗ " + ex.Message);
+                SetError("" + ex.Message);
                 return;
             }
         }
@@ -1798,6 +1884,8 @@ public partial class MainWindow : Window
         return File.Exists(full) ? full : null;
     }
 
+    // File menu: the selected file of the active panel when it is a file on the local disk,
+    // otherwise an empty dialog where the user picks the source.
     private async Task ShowConvertDialogAsync(IFileSystemPanel? panel, string? sourcePath)
     {
         ConvertDiskImageDialog dialog = new ConvertDiskImageDialog(sourcePath);
@@ -1822,16 +1910,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // File menu → uses the active panel; context menu → the specific panel.
-    private void OnDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_leftPanel);
-
-    private void OnRightDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowDiskInfoAsync(_rightPanel);
-
     /// <summary>
     /// Shows disk information for any mounted volume.
     ///
@@ -1845,7 +1923,7 @@ public partial class MainWindow : Window
     {
         if (panel == null)
         {
-            SetStatus("Disk Info: no active panel.");
+            SetError("Disk Info: no active panel.");
             return;
         }
 
@@ -1858,7 +1936,7 @@ public partial class MainWindow : Window
 
         if (panel is not DriverAdapterFileSystemPanel adapter || adapter.Driver == null)
         {
-            SetStatus($"Disk Info: '{panel.FileSystemType}' panels do not expose a disk image.");
+            SetError($"Disk Info: '{panel.FileSystemType}' panels do not expose a disk image.");
             return;
         }
 
@@ -1873,19 +1951,10 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Disk Info failed: {ex.Message}");
+            SetError($"Disk Info failed: {ex.Message}");
             _logger?.LogError("Disk Info failed", ex);
         }
     }
-
-    private void OnNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_leftPanel);
-
-    private void OnRightNdfsDiskInfoClick(object? sender, RoutedEventArgs e)
-        => _ = ShowNdfsDiskInfoAsync(_rightPanel);
 
     /// <summary>
     /// Opens the post-mount NDFS disk info window for a mounted NDFS panel. The window operates on
@@ -1900,7 +1969,7 @@ public partial class MainWindow : Window
 
         if (!string.Equals(panel.FileSystemType, "NDFS", StringComparison.OrdinalIgnoreCase))
         {
-            SetStatus("NDFS Disk Info: the active panel is not an NDFS volume.");
+            SetError("NDFS Disk Info: the active panel is not an NDFS volume.");
             return;
         }
 
@@ -1908,14 +1977,14 @@ public partial class MainWindow : Window
         if (panel is not DriverAdapterFileSystemPanel adapter ||
             adapter.Driver is not NdfsDriver ndfsDriver)
         {
-            SetStatus("NDFS Disk Info: could not reach the live NDFS driver for this panel.");
+            SetError("NDFS Disk Info: could not reach the live NDFS driver for this panel.");
             return;
         }
 
         var ndfs = ndfsDriver.GetFileSystem();
         if (ndfs == null)
         {
-            SetStatus("NDFS Disk Info: filesystem is not mounted.");
+            SetError("NDFS Disk Info: filesystem is not mounted.");
             return;
         }
 
@@ -1939,7 +2008,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"NDFS Disk Info failed: {ex.Message}");
+            SetError($"NDFS Disk Info failed: {ex.Message}");
             _logger?.LogError("NDFS Disk Info failed", ex);
         }
     }
@@ -1954,11 +2023,11 @@ public partial class MainWindow : Window
     /// Manually starts an Avalonia drag gesture once the pointer has moved past a small threshold
     /// while its button is still held over a grid with an active selection. Avalonia's DataGrid
     /// has no built-in "drag a selected row" gesture, so this is the trigger that makes
-    /// DragDrop.DoDragDrop fire; OnPanelDrop on the other panel completes the operation.
+    /// DragDrop.DoDragDropAsync fire; OnPanelDrop on the other panel completes the operation.
     /// </summary>
     private async Task TryBeginDragAsync(DataGrid grid, IFileSystemPanel panel, Avalonia.Input.PointerEventArgs e)
     {
-        if (_dragInProgress) return;
+        if (_dragInProgress || _dragPress == null) return;
         if (!e.GetCurrentPoint(grid).Properties.IsLeftButtonPressed) return;
 
         var current = e.GetPosition(grid);
@@ -1992,10 +2061,10 @@ public partial class MainWindow : Window
         _dragInProgress = true;
         try
         {
-            var data = new Avalonia.Input.DataObject();
-            data.Set(DragEntriesFormat, new DragPayload(panel, selection));
-            await Avalonia.Input.DragDrop.DoDragDrop(
-                e, data, Avalonia.Input.DragDropEffects.Copy | Avalonia.Input.DragDropEffects.Move);
+            var data = new Avalonia.Input.DataTransfer();
+            data.Add(Avalonia.Input.DataTransferItem.Create(s_dragEntriesFormat, new DragPayload(panel, selection)));
+            await DragStarter(
+                _dragPress, data, Avalonia.Input.DragDropEffects.Copy | Avalonia.Input.DragDropEffects.Move);
         }
         finally
         {
@@ -2010,7 +2079,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnPanelDragOver(object? sender, Avalonia.Input.DragEventArgs e)
     {
-        var payload = e.Data.Get(DragEntriesFormat) as DragPayload;
+        var payload = Avalonia.Input.DataTransferExtensions.TryGetValue(e.DataTransfer, s_dragEntriesFormat);
         var targetPanel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : _rightPanel;
 
         if (payload == null || targetPanel == null || ReferenceEquals(payload.SourcePanel, targetPanel))
@@ -2026,7 +2095,7 @@ public partial class MainWindow : Window
 
     private async void OnPanelDrop(object? sender, Avalonia.Input.DragEventArgs e)
     {
-        var payload = e.Data.Get(DragEntriesFormat) as DragPayload;
+        var payload = Avalonia.Input.DataTransferExtensions.TryGetValue(e.DataTransfer, s_dragEntriesFormat);
         var targetPanel = ReferenceEquals(sender, LeftPanel) ? _leftPanel : _rightPanel;
 
         if (payload == null || targetPanel == null || ReferenceEquals(payload.SourcePanel, targetPanel))
@@ -2119,21 +2188,12 @@ public partial class MainWindow : Window
             : null;
     }
 
-    private void OnListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_leftPanelActive ? _leftPanel : _rightPanel);
-
-    private void OnLeftListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_leftPanel);
-
-    private void OnRightListingClick(object? sender, RoutedEventArgs e)
-        => _ = ShowListingAsync(_rightPanel);
-
     private async Task ShowListingAsync(IFileSystemPanel? panel)
     {
         IRawDirectoryNames? raw = DrawsNames(panel);
         if (raw == null)
         {
-            SetStatus("Directory listing: this disk's driver does not draw its names.");
+            SetError("Directory listing: this disk's driver does not draw its names.");
             return;
         }
 
@@ -2149,7 +2209,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Directory listing failed: " + ex.Message);
+            SetError("Directory listing failed: " + ex.Message);
         }
     }
 
@@ -2174,153 +2234,102 @@ public partial class MainWindow : Window
 
     private void UpdateBackButtonState()
     {
-        var history = _leftPanelActive ? _leftHistory : _rightHistory;
-        // Back button now lives inside the unified toolbar (QuickAccessBar control).
-        QuickAccess.SetBackEnabled(history.CanGoBack());
+        // Each pane has its own Back button in its header, enabled while that pane has somewhere to go back to.
+        BtnLeftBack.IsEnabled = _leftHistory.CanGoBack();
+        BtnRightBack.IsEnabled = _rightHistory.CanGoBack();
     }
 
-    private async void OnBackClick(object? sender, RoutedEventArgs e)
+    private async void GoBack(bool left)
     {
-        var history = _leftPanelActive ? _leftHistory : _rightHistory;
+        SetActivePanel(left);
+        var history = left ? _leftHistory : _rightHistory;
         var previousPath = history.GoBack();
 
         if (previousPath != null)
         {
             try
             {
-                await NavigateToPathAsync(previousPath, _leftPanelActive);
+                await NavigateToPathAsync(previousPath, left);
             }
             catch (Exception ex)
             {
-                SetStatus($"✗ Failed to navigate back: {ex.Message}");
+                SetError($"Failed to navigate back: {ex.Message}");
                 _logger?.LogError($"Failed to navigate back", ex);
                 history.NavigationCompleted();
             }
         }
     }
 
-    private async void OnLeftDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void OnLeftDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         e.Handled = true; // Prevent event from bubbling up
+        RunInPane("ui.pane.enter", left: true);
+    }
 
-        if (_leftPanel == null || LeftPanel.SelectedItem is not FileEntryViewModel vm) return;
+    private void OnRightDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        e.Handled = true; // Prevent event from bubbling up
+        RunInPane("ui.pane.enter", left: false);
+    }
+
+    private void RunInPane(string command, bool left) => _commands[command].Invoke(new string?[] { left ? "left" : "right" });
+
+    // Opens the selected row: the up row, a folder, or a disk image.
+    private async Task EnterSelectedAsync(bool left)
+    {
+        IFileSystemPanel? panel = PanelOf(left);
+        if (panel == null || (left ? LeftPanel : RightPanel).SelectedItem is not FileEntryViewModel vm)
+            return;
 
         if (vm.IsParentDirectory)
         {
-            await _leftPanel.NavigateUpAsync();
-            await RefreshLeftPanelAsync();
+            await panel.NavigateUpAsync();
         }
         else if (vm.Entry != null && vm.Entry.IsDirectory)
         {
-            await EnterFolderAsync(_leftPanel, vm.Entry);
+            await EnterFolderAsync(panel, vm.Entry);
+        }
+        else
+        {
+            // Check if it's a disk image - if so, mount it
+            if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
+                await MountDiskImageAsync(vm.Entry, sourceIsLeft: left);
+            return;
+        }
+
+        if (left)
             await RefreshLeftPanelAsync();
-        }
-        else if (vm.Entry != null && !vm.Entry.IsDirectory)
-        {
-            // Check if it's a disk image - if so, mount it
-            if (IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, _leftPanelActive);
-            }
-        }
-    }
-
-    private async void OnRightDoubleClick(object? sender, Avalonia.Input.TappedEventArgs e)
-    {
-        e.Handled = true; // Prevent event from bubbling up
-
-        if (_rightPanel == null || RightPanel.SelectedItem is not FileEntryViewModel vm) return;
-
-        if (vm.IsParentDirectory)
-        {
-            await _rightPanel.NavigateUpAsync();
+        else
             await RefreshRightPanelAsync();
-        }
-        else if (vm.Entry != null && vm.Entry.IsDirectory)
-        {
-            await EnterFolderAsync(_rightPanel, vm.Entry);
-            await RefreshRightPanelAsync();
-        }
-        else if (vm.Entry != null && !vm.Entry.IsDirectory)
-        {
-            // Check if it's a disk image - if so, mount it
-            if (IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, !_leftPanelActive);
-            }
-        }
-    }
-
-    // Midnight Commander style keyboard shortcuts
-    private async void OnWindowKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Avalonia.Input.Key.F1:
-                OnF1Help(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F2:
-                OnF2NewImage(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F3:
-                OnF3View(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F5:
-                await OnF5CopyAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F6:
-                await OnF6MoveAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F8:
-                await OnF8DeleteAsync();
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F9:
-                OnF9Mount(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.F10:
-                OnF10Quit(null, null);
-                e.Handled = true;
-                break;
-            case Avalonia.Input.Key.Tab:
-                // Switch active panel
-                SetActivePanel(!_leftPanelActive);
-                if (_leftPanelActive)
-                    LeftPanel.Focus();
-                else
-                    RightPanel.Focus();
-                e.Handled = true;
-                break;
-        }
     }
 
     // F-Key Handlers
     private void OnF1Help(object? sender, RoutedEventArgs? e)
     {
+        if (_helpWindow != null)
+        {
+            _helpWindow.Activate();
+            return;
+        }
+
         var helpText = @"RetroCommander - Midnight Commander Style
 
 F1  - Help (this screen)
-F2  - Create new NDFS disk image
+F2  - Create a new disk image
 F3  - View file (Text/Hex modes, Bit 7 clearing for NDFS)
+F4  - Edit file
 F5  - Copy files
 F6  - Move files
-F7  - Make directory
+F7  - New folder
 F8  - Delete files
 F9  - Mount filesystem
 F10 - Quit
 
 Tab        - Switch panels
-Enter      - Navigate into directory
-Backspace  - Go up one level
-Ctrl+C     - Copy
-Ctrl+X     - Cut/Move
-Delete     - Delete
+Enter      - Open the folder or disk image
+Ctrl+L     - Type a path in the active pane
+Ctrl+B     - Side panel: open, narrow strip, hidden
+Ctrl+,     - Settings
 
 File Viewer (F3):
 - Text mode with word wrap
@@ -2329,9 +2338,12 @@ File Viewer (F3):
 
         var helpWindow = new Window
         {
-            Title = "RetroCommander Help",
+            Title = "Help - RetroCommander",
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 500,
             Height = 400,
+            MinWidth = 400,
+            MinHeight = 300,
             Content = new ScrollViewer
             {
                 Content = new TextBlock
@@ -2343,7 +2355,11 @@ File Viewer (F3):
                 }
             }
         };
-        helpWindow.Show();
+        CloseOnEscape(helpWindow);
+        _helpWindow = helpWindow;
+        helpWindow.Closed += (_, _) => _helpWindow = null;
+        ToolPlacer?.Invoke(helpWindow, "help");
+        helpWindow.Show(this);
     }
 
     /// <summary>
@@ -2382,7 +2398,7 @@ File Viewer (F3):
             // list and the toolbar dropdown - same as mounting an existing image.
             if (!mountResult.HasValue)
             {
-                SetStatus($"✗ Failed to mount: {System.IO.Path.GetFileName(createdFilePath)}");
+                SetError($"Failed to mount: {System.IO.Path.GetFileName(createdFilePath)}");
                 return;
             }
 
@@ -2406,7 +2422,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to mount: {ex.Message}");
+            SetError($"Failed to mount: {ex.Message}");
         }
     }
 
@@ -2439,7 +2455,7 @@ File Viewer (F3):
             const long maxSize = 10 * 1024 * 1024;
             if (entry.Size > maxSize)
             {
-                SetStatus($"File too large to view ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
+                SetError($"File too large to view ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
                 return;
             }
 
@@ -2460,7 +2476,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"Error viewing file: {ex.Message}");
+            SetError($"Error viewing file: {ex.Message}");
             _logger.LogError($"Error viewing file {entry.Name}", ex);
         }
     }
@@ -2492,7 +2508,7 @@ File Viewer (F3):
         var window = NdfsUserInfoWindow.ForUserName(ndfs, entry.Name, panel.IsReadOnly);
         if (window == null)
         {
-            SetStatus($"NDFS: '{entry.Name}' is not a user.");
+            SetError($"NDFS: '{entry.Name}' is not a user.");
             return true;   // still an NDFS top-level directory — don't fall through to file viewing
         }
 
@@ -2503,15 +2519,10 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"NDFS user info failed: {ex.Message}");
+            SetError($"NDFS user info failed: {ex.Message}");
             _logger?.LogError($"NDFS user info failed for '{entry.Name}'", ex);
         }
         return true;
-    }
-
-    private void OnF4Edit(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF4EditAsync();
     }
 
     private async Task OnF4EditAsync()
@@ -2525,7 +2536,7 @@ File Viewer (F3):
 
         if (panel.IsReadOnly)
         {
-            SetStatus("Cannot edit: filesystem is read-only");
+            SetError("Cannot edit: filesystem is read-only");
             return;
         }
 
@@ -2535,7 +2546,7 @@ File Viewer (F3):
         const long maxSize = 10 * 1024 * 1024;
         if (entry.Size > maxSize)
         {
-            SetStatus($"File too large to edit ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
+            SetError($"File too large to edit ({entry.Size / (1024 * 1024):F1} MB). Maximum: 10 MB");
             return;
         }
 
@@ -2556,7 +2567,7 @@ File Viewer (F3):
             // text is far more likely to corrupt it by accident than to make an intended change.
             if (FileViewerDialog.IsBinaryData(data))
             {
-                SetStatus($"'{entry.Name}' looks like binary data — use F3 View instead of editing it as text");
+                SetError($"'{entry.Name}' looks like binary data — use F3 View instead of editing it as text");
                 return;
             }
 
@@ -2579,14 +2590,9 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"Error editing file: {ex.Message}");
+            SetError($"Error editing file: {ex.Message}");
             _logger.LogError($"Error editing file {entry.Name}", ex);
         }
-    }
-
-    private void OnF5Copy(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF5CopyAsync();
     }
 
     private async Task OnF5CopyAsync()
@@ -2595,20 +2601,10 @@ File Viewer (F3):
         await Task.CompletedTask;
     }
 
-    private void OnF6Move(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF6MoveAsync();
-    }
-
     private async Task OnF6MoveAsync()
     {
         OnMoveClick(null, null);
         await Task.CompletedTask;
-    }
-
-    private void OnF7Mkdir(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF7MkdirAsync();
     }
 
     private async Task OnF7MkdirAsync()
@@ -2619,7 +2615,7 @@ File Viewer (F3):
 
         if (activePanel.IsReadOnly)
         {
-            SetStatus("Cannot create directory: filesystem is read-only");
+            SetError("Cannot create directory: filesystem is read-only");
             return;
         }
 
@@ -2631,7 +2627,7 @@ File Viewer (F3):
             ? "Enter the name of the new NDFS user:"
             : "Enter the name of the new directory:";
 
-        var name = await ShowInputDialogAsync(title, message, "");
+        var name = await ShowInputDialogAsync(title, message, "Create", "");
         if (string.IsNullOrWhiteSpace(name))
         {
             SetStatus("Create cancelled");
@@ -2648,18 +2644,13 @@ File Viewer (F3):
         }
         catch (NotSupportedException)
         {
-            SetStatus($"Cannot create directory: {activePanel.FileSystemType} does not support it");
+            SetError($"Cannot create directory: {activePanel.FileSystemType} does not support it");
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Create failed: {ex.Message}");
+            SetError($"Create failed: {ex.Message}");
             _logger?.LogError($"F7 Mkdir failed for '{name}'", ex);
         }
-    }
-
-    private void OnF8Delete(object? sender, RoutedEventArgs e)
-    {
-        _ = OnF8DeleteAsync();
     }
 
     private async Task OnF8DeleteAsync()
@@ -2711,12 +2702,12 @@ File Viewer (F3):
                 }
                 catch (Exception ex)
                 {
-                    SetStatus($"Error: {ex.Message}");
+                    SetError($"Error: {ex.Message}");
                 }
             }
             else
             {
-                SetStatus($"Command not recognized: {command}");
+                SetError($"Command not recognized: {command}");
                 CommandLine.Text = "";
             }
 
@@ -2847,13 +2838,13 @@ File Viewer (F3):
             }
 
             // Mount failed - show generic dialog to allow retry with different settings
-            SetStatus($"✗ Mount failed: Could not mount {fileName}");
+            SetError($"Mount failed: Could not mount {fileName}");
             _logger?.LogError($"MountManager.MountAsync returned null for {urn}");
             await RetryMountWithDialogAsync(fullPath, detectionConfidences, toLeft);
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Mount failed: {ex.Message}");
+            SetError($"Mount failed: {ex.Message}");
             _logger?.LogError($"Failed to mount {fileName}", ex);
 
             // On mount failure, show generic dialog to allow retry
@@ -3170,7 +3161,7 @@ File Viewer (F3):
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
+        if (this.TryFindResource("UiWindowBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
             dialog.Background = brush;
 
         var text = new TextBlock
@@ -3182,7 +3173,7 @@ File Viewer (F3):
         };
         text.Classes.Add("fluent-text");
 
-        var close = new Button { Content = "Close", IsCancel = true };
+        var close = new Button { Content = "Close", IsDefault = true, IsCancel = true };
         close.Classes.Add("dialog-primary");
         close.Click += (_, _) => dialog.Close();
         var footer = new Border();
@@ -3203,13 +3194,6 @@ File Viewer (F3):
         await dialog.ShowDialog(this);
     }
 
-    // Opens the Settings/Preferences dialog (theme picker lives here).
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
-    {
-        var dialog = new SettingsDialog { Logger = _logger };
-        await dialog.ShowDialog(this);
-    }
-
     // Creates a blank Commodore disk image (D64/D71/D81) via CbmImageFactory.
     private async void OnNewCbmDisk(object? sender, RoutedEventArgs e)
     {
@@ -3220,12 +3204,12 @@ File Viewer (F3):
         typeCombo.Items.Add(new ComboBoxItem { Content = "D71 — 1571 (340 KB)" });
         typeCombo.Items.Add(new ComboBoxItem { Content = "D81 — 1581 (800 KB)" });
 
-        var nameBox = new TextBox { Text = "BLANK", MaxLength = 16, Watermark = "Disk name (max 16)" };
+        var nameBox = new TextBox { Text = "BLANK", MaxLength = 16, PlaceholderText = "Disk name (max 16)" };
         nameBox.Classes.Add("fluent-textbox");
         var idBox = new TextBox { Text = "01", MaxLength = 2, Width = 70 };
         idBox.Classes.Add("fluent-textbox");
 
-        var createBtn = new Button { Content = "Create..." };
+        var createBtn = new Button { Content = "Create...", IsDefault = true };
         createBtn.Classes.Add("dialog-primary");
         var cancelBtn = new Button { Content = "Cancel", IsCancel = true };
         cancelBtn.Classes.Add("dialog-secondary");
@@ -3238,7 +3222,7 @@ File Viewer (F3):
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        if (this.TryFindResource("FluentBackgroundPrimaryBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
+        if (this.TryFindResource("UiWindowBrush", out var bg) && bg is Avalonia.Media.IBrush brush)
             dialog.Background = brush;
 
         bool create = false;
@@ -3312,7 +3296,7 @@ File Viewer (F3):
         catch (Exception ex)
         {
             _logger?.LogError($"Create Commodore disk failed: {ex.Message}", ex);
-            SetStatus($"Error creating disk: {ex.Message}");
+            SetError($"Error creating disk: {ex.Message}");
         }
     }
 
@@ -3326,16 +3310,13 @@ File Viewer (F3):
             if (string.IsNullOrEmpty(path)) return;
 
             SetStatus($"Navigating to {e.Item.DisplayName}...");
+            // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
             await NavigateToPathAsync(path, _leftPanelActive);
-
-            // Record the visit so it shows up in the Recents list/dropdowns.
-            string fsType = string.IsNullOrEmpty(e.Item.FilesystemType) ? "Windows" : e.Item.FilesystemType;
-            NavigationSidebar.ViewModel.AddRecentItem(path, fsType);
         }
         catch (Exception ex)
         {
             _logger?.LogError($"Quick access navigation failed: {ex.Message}");
-            SetStatus($"Error: {ex.Message}");
+            SetError($"Error: {ex.Message}");
         }
     }
 
@@ -3391,7 +3372,7 @@ File Viewer (F3):
         {
             if (string.IsNullOrEmpty(path))
             {
-                SetStatus("✗ Invalid path");
+                SetError("Invalid path");
                 return;
             }
 
@@ -3423,7 +3404,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Navigation failed: {ex.Message}");
+            SetError($"Navigation failed: {ex.Message}");
             _logger?.LogError($"Failed to navigate to {path}", ex);
             throw; // Re-throw so caller can handle it
         }
@@ -3436,14 +3417,31 @@ File Viewer (F3):
     private void AddMountToUi(string name, string urn, string fileSystemType)
     {
         NavigationSidebar.ViewModel.AddMount(name, urn, fileSystemType);
-        QuickAccess.ViewModel.AddMount(name, urn, fileSystemType);
+        ShowMountCount();
+
+        // Recents lists the disk images mounted lately, by their file, so a click mounts that image again. A mount
+        // that is not an image file (a server) is not a recent image.
+        string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
+        if (File.Exists(imagePath) && IsDiskImage(Path.GetFileName(imagePath)))
+            NavigationSidebar.ViewModel.AddRecentItem(Path.GetFullPath(imagePath), fileSystemType);
+
+        // A pane that shows it was filled before its name was in the list.
+        ShowSubject(_leftPanelActive ? _leftPanel : _rightPanel);
     }
 
     // Removes a mount from both the sidebar and the toolbar dropdown.
     private void RemoveMountFromUi(string path)
     {
         NavigationSidebar.ViewModel.RemoveMount(path);
-        QuickAccess.ViewModel.RemoveMount(path);
+        ShowMountCount();
+    }
+
+    // The mount count at the right of the bottom row, from the sidebar's Mounts section.
+    private void ShowMountCount()
+    {
+        int n = NavigationSidebar.ViewModel.MountsSection.Items.Count;
+        MountCountText.Text = n == 0 ? "No mounts" : n == 1 ? "1 mount" : n + " mounts";
+        Frame.SidePanelSummary = MountCountText.Text;
     }
 
     private void LoadExistingMounts()
@@ -3499,7 +3497,7 @@ File Viewer (F3):
                 var result = await _mountManager.MountAsync(urn, new MountOptions { AutoNavigateToPath = false });
                 if (!result.HasValue)
                 {
-                    SetStatus($"✗ Failed to mount favorite: {favorite.Name}");
+                    SetError($"Failed to mount favorite: {favorite.Name}");
                     return;
                 }
 
@@ -3524,7 +3522,7 @@ File Viewer (F3):
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Failed to open favorite: {ex.Message}");
+            SetError($"Failed to open favorite: {ex.Message}");
             _logger?.LogError($"OpenFavoriteMount failed for {favorite.Name}", ex);
         }
     }
@@ -3533,6 +3531,7 @@ File Viewer (F3):
     // Internal so headless tests can drive a sidebar click; only the sidebar calls it otherwise.
     internal async void OnSidebarItemSelected(object? sender, SidebarItemSelectedEventArgs e)
     {
+        Tabs.Show(FilesTab);
         try
         {
             _logger?.LogInfo($"Sidebar item selected: {e.Item.Name} -> {e.Item.Path}");
@@ -3663,14 +3662,14 @@ File Viewer (F3):
                     else
                     {
                         _logger?.LogError($"Failed to get panel for mount {mountPoint.Id} even after MountManager request");
-                        SetStatus($"✗ Failed to access mount: {e.Item.Name}");
+                        SetError($"Failed to access mount: {e.Item.Name}");
                         return; // Don't try to remount
                     }
                 }
                 else
                 {
                     _logger?.LogWarning($"Mount point not found for {e.Item.Path}, but item is marked as Mount type");
-                    SetStatus($"✗ Mount not found: {e.Item.Name}. It may have been unmounted.");
+                    SetError($"Mount not found: {e.Item.Name}. It may have been unmounted.");
                     return; // Don't try to remount - the mount should already exist
                 }
             }
@@ -3729,7 +3728,7 @@ File Viewer (F3):
             if (!Path.IsPathRooted(actualPath))
             {
                 _logger?.LogError($"Path is not absolute after extraction: {actualPath} (original: {e.Item.Path})");
-                SetStatus($"✗ Invalid path: {actualPath}");
+                SetError($"Invalid path: {actualPath}");
                 return;
             }
 
@@ -3737,10 +3736,8 @@ File Viewer (F3):
             if (Directory.Exists(actualPath))
             {
                 _logger?.LogInfo($"Navigating to directory: {actualPath}");
+                // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
                 await NavigateToPathAsync(actualPath, toLeft);
-
-                // Add to recents
-                NavigationSidebar.ViewModel.AddRecentItem(actualPath, "Windows");
 
                 _logger?.LogInfo($"Successfully navigated to directory: {actualPath}");
                 return;
@@ -3758,16 +3755,14 @@ File Viewer (F3):
             }
             // Regular navigation for directories/drives
             SetStatus($"Navigating to {e.Item.Name}...");
+            // A visited folder is not a recent: Recents lists mounted disk images only (AddMountToUi).
             await NavigateToPathAsync(e.Item.Path, toLeft);
-
-            // Add to recents
-            NavigationSidebar.ViewModel.AddRecentItem(e.Item.Path, e.Item.FilesystemType);
 
             _logger?.LogInfo($"Successfully navigated to {e.Item.Path}");
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Navigation failed: {ex.Message}");
+            SetError($"Navigation failed: {ex.Message}");
             _logger?.LogError($"Error navigating to {e.Item.Path}: {ex.Message}", ex);
         }
     }
@@ -3822,19 +3817,19 @@ File Viewer (F3):
                 }
                 else
                 {
-                    SetStatus($"✗ Failed to unmount {e.Item.Name}");
+                    SetError($"Failed to unmount {e.Item.Name}");
                     _logger?.LogError($"Unmount failed for {e.Item.Name}");
                 }
             }
             else
             {
-                SetStatus($"✗ Mount point not found: {e.Item.Name}");
+                SetError($"Mount point not found: {e.Item.Name}");
                 _logger?.LogWarning($"Mount point not found in MountManager: {e.Item.Path}");
             }
         }
         catch (Exception ex)
         {
-            SetStatus($"✗ Unmount failed: {ex.Message}");
+            SetError($"Unmount failed: {ex.Message}");
             _logger?.LogError($"Error unmounting {e.Item.Name}: {ex.Message}", ex);
         }
     }
@@ -3849,46 +3844,16 @@ File Viewer (F3):
         // Panel row clicks are handled by OnRightDoubleClick - keep this for compatibility
     }
 
-    private async void OnLeftPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    private void OnLeftPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (e.Key == Avalonia.Input.Key.Enter && _leftPanel != null && LeftPanel.SelectedItem is FileEntryViewModel vm)
-        {
-            if (vm.IsParentDirectory)
-            {
-                await _leftPanel.NavigateUpAsync();
-                await RefreshLeftPanelAsync();
-            }
-            else if (vm.Entry != null && vm.Entry.IsDirectory)
-            {
-                await EnterFolderAsync(_leftPanel, vm.Entry);
-                await RefreshLeftPanelAsync();
-            }
-            else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, true);
-            }
-        }
+        if (e.Key == Avalonia.Input.Key.Enter)
+            RunInPane("ui.pane.enter", left: true);
     }
 
-    private async void OnRightPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
+    private void OnRightPanelKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        if (e.Key == Avalonia.Input.Key.Enter && _rightPanel != null && RightPanel.SelectedItem is FileEntryViewModel vm)
-        {
-            if (vm.IsParentDirectory)
-            {
-                await _rightPanel.NavigateUpAsync();
-                await RefreshRightPanelAsync();
-            }
-            else if (vm.Entry != null && vm.Entry.IsDirectory)
-            {
-                await EnterFolderAsync(_rightPanel, vm.Entry);
-                await RefreshRightPanelAsync();
-            }
-            else if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
-            {
-                await MountDiskImageAsync(vm.Entry, false);
-            }
-        }
+        if (e.Key == Avalonia.Input.Key.Enter)
+            RunInPane("ui.pane.enter", left: false);
     }
 
     private async void OnLeftUpClick(object? sender, RoutedEventArgs e)
@@ -3923,143 +3888,35 @@ File Viewer (F3):
         }
     }
 
-    private async void OnLeftRefreshClick(object? sender, RoutedEventArgs e)
+    // A yes/no question in RetroFrame's blocking window (UI style guide section 7): the question, one plain sentence,
+    // the main button that says what it does (Enter) and Cancel (Esc); a main action that destroys something has the
+    // danger style.
+    private Task<bool> ShowConfirmationDialogAsync(string heading, string? text, string action, DialogKind kind, bool danger)
     {
-        await RefreshLeftPanelAsync();
+        return Dialogs.ConfirmAsync(this, new DialogRequest
+        {
+            AppName = "RetroCommander",
+            Kind = kind,
+            Heading = heading,
+            Text = text,
+            Buttons = new[] { action },
+            Danger = danger,
+        });
     }
 
-    private async void OnRightRefreshClick(object? sender, RoutedEventArgs e)
+    // Asks for a name in RetroFrame's blocking window: the question, one sentence, a text box that starts selected, the
+    // main button (Enter, off while the box is blank) and Cancel. Returns the text trimmed, or null for Cancel/Esc/X.
+    private Task<string?> ShowInputDialogAsync(string heading, string message, string action, string defaultValue)
     {
-        await RefreshRightPanelAsync();
-    }
-
-    private async Task<bool> ShowConfirmationDialogAsync(string title, string message)
-    {
-        var yesButton = new Button
+        return Dialogs.AskTextAsync(this, new DialogRequest
         {
-            Content = "Yes",
-            Padding = new Avalonia.Thickness(20, 8),
-            Margin = new Avalonia.Thickness(0, 0, 10, 0)
-        };
-        var noButton = new Button
-        {
-            Content = "No",
-            Padding = new Avalonia.Thickness(20, 8)
-        };
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = 180,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        yesButton.Click += (s, e) => dialog.Close(true);
-        noButton.Click += (s, e) => dialog.Close(false);
-
-        var buttonsPanel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Children = { yesButton, noButton }
-        };
-
-        dialog.Content = new Grid
-        {
-            RowDefinitions = new RowDefinitions("*,Auto"),
-            Margin = new Avalonia.Thickness(15),
-            Children =
-            {
-                new TextBlock
-                {
-                    [Grid.RowProperty] = 0,
-                    Text = message,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                    Margin = new Avalonia.Thickness(0, 0, 0, 15)
-                },
-                buttonsPanel
-            }
-        };
-        Grid.SetRow(buttonsPanel, 1);
-
-        return await dialog.ShowDialog<bool>(this);
-    }
-
-    private async Task<string?> ShowInputDialogAsync(string title, string message, string defaultValue = "")
-    {
-        var textBox = new TextBox
-        {
-            Text = defaultValue,
-            Margin = new Avalonia.Thickness(0, 10, 0, 0)
-        };
-
-        var okButton = new Button
-        {
-            Content = "OK",
-            Padding = new Avalonia.Thickness(20, 8),
-            Margin = new Avalonia.Thickness(0, 0, 10, 0)
-        };
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            Padding = new Avalonia.Thickness(20, 8)
-        };
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = 200,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        string? result = null;
-        okButton.Click += (s, e) =>
-        {
-            result = textBox.Text;
-            dialog.Close();
-        };
-        cancelButton.Click += (s, e) => dialog.Close();
-
-        var buttonsPanel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Children = { okButton, cancelButton }
-        };
-
-        dialog.Content = new Grid
-        {
-            RowDefinitions = new RowDefinitions("Auto,*,Auto"),
-            Margin = new Avalonia.Thickness(15),
-            Children =
-            {
-                new TextBlock
-                {
-                    [Grid.RowProperty] = 0,
-                    Text = message,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                textBox,
-                buttonsPanel
-            }
-        };
-        Grid.SetRow(textBox, 1);
-        Grid.SetRow(buttonsPanel, 2);
-
-        // Select all text when dialog opens
-        dialog.Opened += (s, e) =>
-        {
-            textBox.Focus();
-            textBox.SelectAll();
-        };
-
-        await dialog.ShowDialog(this);
-        return result;
+            AppName = "RetroCommander",
+            Kind = DialogKind.Question,
+            Heading = heading,
+            Text = message,
+            Input = defaultValue,
+            Buttons = new[] { action },
+        });
     }
 }
 
@@ -4097,30 +3954,41 @@ public class FileEntryViewModel
     public bool IsParentDirectory => _parentDirName != null;
 
     /// <summary>
-    /// Gets the name shown in the grid: the parent-directory text for the "go up" row, the name in square brackets
-    /// for a directory, the plain name for a file, or an empty string when there is no entry.
+    /// Gets the name shown in the grid: the parent-directory text for the "go up" row, otherwise the entry's own
+    /// name, or an empty string when there is no entry.
     /// </summary>
+    /// <remarks>
+    /// A folder is told apart by its icon (<see cref="IsFolder"/>), not by brackets round its name.
+    /// </remarks>
     public string Name
     {
         get
         {
             if (_parentDirName != null) return _parentDirName;
-            if (_entry == null) return "";
-            return _entry.IsDirectory ? $"[{_entry.Name}]" : _entry.Name;
+            return _entry?.Name ?? "";
         }
     }
 
     /// <summary>
-    /// Gets the size column text: the size in bytes with thousands separators for a file, the word DIR in angle brackets
-    /// for a directory, the word UP in angle brackets for the "go up" row, or an empty string when there is no entry.
+    /// Gets whether the row is a folder, shown with a folder icon.
+    /// </summary>
+    public bool IsFolder => _parentDirName == null && _entry != null && _entry.IsDirectory;
+
+    /// <summary>
+    /// Gets whether the row is a file, shown with a file icon.
+    /// </summary>
+    public bool IsFile => _parentDirName == null && _entry != null && !_entry.IsDirectory;
+
+    /// <summary>
+    /// Gets the size column text: the size in bytes with thousands separators for a file, and an empty string for a
+    /// folder, the "go up" row, or a row with no entry.
     /// </summary>
     public string SizeFormatted
     {
         get
         {
-            if (_parentDirName != null) return "<UP>";
-            if (_entry == null) return "";
-            return _entry.IsDirectory ? "<DIR>" : $"{_entry.Size:N0}";
+            if (_parentDirName != null || _entry == null || _entry.IsDirectory) return "";
+            return $"{_entry.Size:N0}";
         }
     }
 

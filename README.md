@@ -128,8 +128,8 @@ double-click on a linked file - and it mounts the image in the left pane and ope
 in the right pane. Every extension a RetroIO driver declares works this way.
 
 On Windows, **Settings > File associations** lists those extensions with a tick box each. A tick
-links the extension to this copy of RetroCommander at once, for the current user only (no
-administrator rights needed); removing the tick removes the link and leaves any other program's
+links the extension to this copy of RetroCommander when you press Save, for the current user only
+(no administrator rights needed); removing the tick removes the link and leaves any other program's
 claim on the extension alone. If Windows has a default app chosen for an extension through its own
 "Open with" dialog, that choice still wins.
 

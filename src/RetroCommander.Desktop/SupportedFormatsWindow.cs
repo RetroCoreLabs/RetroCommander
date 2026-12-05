@@ -51,7 +51,7 @@ namespace RetroCommander.Desktop
             TextBox search = new TextBox
             {
                 Name = "SearchBox",
-                Watermark = "Search by name, machine or extension, for example tiki or .dsk"
+                PlaceholderText = "Search by name, machine or extension, for example tiki or .dsk"
             };
             search.TextChanged += (_, _) => Filter(search.Text);
 

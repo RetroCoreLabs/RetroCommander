@@ -30,3 +30,45 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
+
+## B6 - One desktop test failed once in a full run
+
+**Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
+
+**2026-12-05, caught with its name:** in the 5th of five full runs (logs kept),
+`AppFilesTests.HomeMovedOnTheStoragePage_SettingsFollow` failed: RetroFrame's
+`StorageSettings.MoveAsync` returned null, which it does only when moving the data folder throws a
+file error part-way. The page shows the reason, but the test did not read it, so the reason is not
+known. Not known either whether the 2026-12-04 failure was this test. The test now puts the page's
+text in its failure message (checked by making the move fail on purpose: the message names the
+cause). If it fails again, add that message here. The move itself is RetroFrame code.
+
+**2026-12-06, its neighbour:** in the 4th of five more full runs,
+`AppFilesTests.MoveCommand_MovesTheHome_AndShowsStorage` (the same move through the named command)
+failed after 30 s: the data folder never became the new one, again with no reason kept. Both tests
+fail in the same place, the move, so they are kept here together. That test now puts the window's
+text in its message too (checked the same way).
+
+**Seen:** 2026-12-04, once, in a full run of all three test projects after a change that touched
+only comments (the home folder path in four comments). The run printed `Failed: 1, Passed: 130`,
+but the command that ran it kept only the summary lines, so the test name and message were lost.
+The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
+keep the whole output of every run (write it to a file) so the name and message are there.
+
+## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
+
+**Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
+HDLC line 2 and over Ethernet through the TCP hub, ended `The COSMOS link did not come up within
+30 s`, with the new RetroIO package and with the old one alike, and with saved state and without.
+D100's console still answered and its ports were listening. Restarting D100 brought it back. Before
+it stopped: many test and CLI runs from two sessions, both as system 19999; the other session
+reports one of its runs failing with `Expected the reply to request 6 but got ReserveFileEntry 1`
+while one of mine ran at the same moment (not checked here). What D100 was doing was not looked at. If it happens again,
+capture the traffic on line 2 before restarting it.
+
+## A SINTRAN error not looked up yet
+
+A version made with `@CREATE-FILE RCVER:DATA;3,0` and never written (`RCVER:DATA;2` on D100) is
+refused with SINTRAN error 18, which RetroIO has not looked up; an empty plain file reads (RetroIO
+9657cbc). Whether error 18 means "never written" is not known. `CliLinkTests` uses this refusal to
+check that a refused file is an error line and not a crash.

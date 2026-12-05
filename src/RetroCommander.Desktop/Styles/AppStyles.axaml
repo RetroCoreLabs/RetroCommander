@@ -1,0 +1,462 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:rf="using:RetroFrame.Avalonia.Controls"
+        xmlns:fluentIcons="using:FluentIcons.Avalonia">
+
+  <!--
+    RetroCommander's own styles: the two panes, the F-key bar, the sidebar, the toolbar and the
+    file-system badge. Colours, fonts, text sizes and corners come from RetroFrame, the shared
+    UI package (UI style guide sections 9 to 11), through its Ui... resources, so a theme change
+    re-colours everything at once. Do not add a colour, font or size here.
+  -->
+  <Styles.Resources>
+    <!-- Only what RetroFrame does not have. -->
+    <BoxShadows x:Key="AppDropShadow">0 2 8 0 #1A000000</BoxShadows>
+    <x:TimeSpan x:Key="AppTransitionDuration">00:00:00.150</x:TimeSpan>
+  </Styles.Resources>
+
+  <!-- Panel Styles -->
+  <Style Selector="Border.panel-border">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+  </Style>
+
+  <!-- The active pane is marked by an accent line along its top (Border.pane-line), not a thick outline. -->
+  <Style Selector="Border.panel-active">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="Border.pane-line">
+    <Setter Property="Height" Value="2"/>
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Border.panel-active Border.pane-line">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <!-- File list rows: sizes and dates in the monospace font so digits line up; icons in the secondary colour,
+       folders in the accent colour. -->
+  <Style Selector="DataGrid TextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
+  </Style>
+  <Style Selector="fluentIcons|SymbolIcon.row-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+  <Style Selector="fluentIcons|SymbolIcon.row-icon.folder">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <Style Selector="Border.panel-inactive">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+
+  <!-- Button Styles -->
+  <Style Selector="Button.fluent-button">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="9,3"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="{DynamicResource AppTransitionDuration}"/>
+        <BrushTransition Property="BorderBrush" Duration="{DynamicResource AppTransitionDuration}"/>
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.fluent-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+
+  <Style Selector="Button.fluent-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+
+  <Style Selector="Button.fluent-button-primary">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <Style Selector="Button.fluent-button-primary:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiAccentHoverBrush}"/>
+  </Style>
+
+  <!-- TextBlock Styles -->
+  <Style Selector="TextBlock.fluent-text">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+  </Style>
+
+  <Style Selector="TextBlock.fluent-text-secondary">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
+  </Style>
+
+  <Style Selector="TextBlock.fluent-text-header">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSection}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <!-- DataGrid Styles -->
+  <Style Selector="DataGrid.fluent-datagrid">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="RowBackground" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="CanUserResizeColumns" Value="True"/>
+    <Setter Property="CanUserReorderColumns" Value="True"/>
+    <!-- Compact rows: more entries visible at a glance, matches a modern file manager -->
+    <Setter Property="RowHeight" Value="22"/>
+    <Setter Property="ColumnHeaderHeight" Value="26"/>
+  </Style>
+
+  <!-- Compact data cells. HorizontalContentAlignment=Stretch is REQUIRED so template-column
+       content (e.g. the right-aligned Size TextBlock) fills the cell width — without it the
+       cell sizes content to the left and TextAlignment="Right" has no effect. -->
+  <Style Selector="DataGrid.fluent-datagrid DataGridCell">
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="MinHeight" Value="22"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+
+  <Style Selector="DataGrid.fluent-datagrid DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource UiRaisedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="8,3"/>
+    <!-- NOTE: do NOT force a resize cursor on the whole header. The DataGrid's resize grip is a
+         thin strip at the column's right edge and shows the resize cursor on its own; forcing it
+         across the entire header hid where the real grip is and made resizing feel intermittent. -->
+  </Style>
+
+  <Style Selector="DataGrid.fluent-datagrid DataGridColumnHeader:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+
+  <Style Selector="DataGrid.fluent-datagrid DataGridColumnHeader:pointerpressed">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+
+  <Style Selector="DataGrid.fluent-datagrid DataGridRow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+
+  <Style Selector="DataGrid.fluent-datagrid DataGridRow:selected">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+
+  <!-- TextBox Styles -->
+  <Style Selector="TextBox.fluent-textbox">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="7,4"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+  </Style>
+
+  <Style Selector="TextBox.fluent-textbox:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+  </Style>
+
+  <!-- ComboBox Styles -->
+  <Style Selector="ComboBox.fluent-combobox">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="7,4"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+  </Style>
+
+  <!-- Status Bar Styles -->
+  <Style Selector="Border.status-bar">
+    <Setter Property="Background" Value="{DynamicResource UiRaisedBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+  </Style>
+
+  <Style Selector="Border.status-bar TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextSmall}"/>
+  </Style>
+
+  <!-- Warning/Success Banner Styles -->
+  <Style Selector="Border.warning-banner">
+    <Setter Property="Background" Value="{DynamicResource UiWarningBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiWarningBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="Margin" Value="0,8"/>
+  </Style>
+
+  <Style Selector="Border.success-banner">
+    <Setter Property="Background" Value="{DynamicResource UiSuccessBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiSuccessBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="Margin" Value="0,8"/>
+  </Style>
+
+  <!-- Quick Access Styles -->
+  <Style Selector="Border.quick-access-item">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="6,2"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="{DynamicResource AppTransitionDuration}"/>
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.quick-access-item:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+
+  <!-- ============================================================
+       Standardized dialog chrome — reused by EVERY dialog so the
+       footer + action buttons look identical everywhere:
+         Border.dialog-footer   the bottom action bar
+         Button.dialog-primary  the confirm action (Mount / Create / OK)
+         Button.dialog-secondary the dismiss action (Cancel / Close)
+       ============================================================ -->
+
+  <!-- Bottom action bar that hosts the primary/secondary buttons -->
+  <Style Selector="Border.dialog-footer">
+    <Setter Property="Background" Value="{DynamicResource UiRaisedBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="14,10"/>
+  </Style>
+
+  <!-- Canonical primary (accent) dialog button -->
+  <Style Selector="Button.dialog-primary">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="18,7"/>
+    <Setter Property="MinWidth" Value="104"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="{DynamicResource AppTransitionDuration}"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <!-- Keep the accent fill on hover/press. The Fluent Button theme swaps the ContentPresenter
+       background on these states, so we must target the ContentPresenter (not just the Button);
+       Opacity on the Button provides the themed interaction feedback. -->
+  <Style Selector="Button.dialog-primary:pointerover">
+    <Setter Property="Opacity" Value="0.90"/>
+  </Style>
+  <Style Selector="Button.dialog-primary:pressed">
+    <Setter Property="Opacity" Value="0.78"/>
+  </Style>
+  <Style Selector="Button.dialog-primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.dialog-primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <!-- Canonical secondary (neutral) dialog button -->
+  <Style Selector="Button.dialog-secondary">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="18,7"/>
+    <Setter Property="MinWidth" Value="104"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.dialog-secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.dialog-secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+
+  <!-- ============================================================
+       Modern tabs (used by the Mount Disk Image dialog and any other
+       TabControl): compact, muted by default, accent text + a 2px
+       accent underline when selected. Replaces the heavy default look.
+       ============================================================ -->
+  <Style Selector="TabItem">
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="16,9"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_LayoutRoot"
+                Background="{TemplateBinding Background}"
+                TextElement.Foreground="{TemplateBinding Foreground}"
+                Padding="{TemplateBinding Padding}">
+          <Panel>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Header}"
+                              ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+            <!-- Selection underline (shown via the :selected rule below) -->
+            <Border Name="PART_SelectedPipe"
+                    Height="2" CornerRadius="2"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource UiAccentBrush}"
+                    IsVisible="False"/>
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="TabItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+
+  <!-- ============================================================
+       Top application toolbar: flat, modern (no boxed buttons).
+       Buttons are borderless with a subtle rounded hover highlight,
+       separated into groups by thin dividers.
+       ============================================================ -->
+  <Style Selector="Border.app-toolbar">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+  </Style>
+
+  <Style Selector="Button.toolbar-button">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource UiCornerSmall}"/>
+    <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.toolbar-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="Button.toolbar-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+  <!-- Disabled (e.g. Back with no history) reads as muted but still clearly visible -->
+  <Style Selector="Button.toolbar-button:disabled">
+    <Setter Property="Opacity" Value="0.55"/>
+  </Style>
+
+  <!-- Thin vertical divider between toolbar groups -->
+  <Style Selector="Border.toolbar-divider">
+    <Setter Property="Width" Value="1"/>
+    <Setter Property="Margin" Value="5,6"/>
+    <Setter Property="Background" Value="{DynamicResource UiLineBrush}"/>
+  </Style>
+
+  <!-- ============================================================
+       Panel header bits: a subtle filesystem-type tag, and an
+       accent path when the panel is the active (focused) one.
+       ============================================================ -->
+
+  <!-- Filesystem-type tag (e.g. FAT32 / NDFS / UFS) — a light outlined chip,
+       far less heavy than the old solid accent pill. -->
+  <Style Selector="Border.fs-badge">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="Padding" Value="5,0"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.fs-badge TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="FontSize" Value="10"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <!-- The active panel's path is accent-coloured; the inactive panel's is muted.
+       Makes which panel has focus obvious at a glance. -->
+  <Style Selector="Border.panel-active TextBlock.panel-path">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Border.panel-inactive TextBlock.panel-path">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+
+  <!-- A pane's path box in its header: reads as text until clicked, then a normal edit box (Enter goes, Esc restores). -->
+  <Style Selector="TextBox.pane-path">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="MinHeight" Value="24"/>
+    <Setter Property="Padding" Value="6,2"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UiTextBody}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="TextBox.pane-path /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="TextBox.pane-path:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="TextBox.pane-path:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+</Styles>

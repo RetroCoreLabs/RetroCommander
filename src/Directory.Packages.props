@@ -7,32 +7,24 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
     <!-- Needed so the Tmds.DBus.Protocol pin below actually applies: it is a TRANSITIVE
          dependency of Avalonia, and central pinning ignores those unless this is on. -->
-    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Transitive pin. Avalonia 11.3.6 pulls Tmds.DBus.Protocol 0.21.2, which carries a high
-         severity advisory (GHSA-xrw6-gwf8-vvr9, spoofed D-Bus signals and fd exhaustion).
-         0.21.3 is the patch on the same line, so Avalonia gets the API it expects. Pinning it
-         needs CentralPackageTransitivePinningEnabled: without that, a PackageVersion for a
-         package nothing references directly is ignored and the advisory stays.
-         Remove both once Avalonia ships a build that asks for 0.21.3 or later itself. -->
-    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.21.3" />
-
-    <PackageVersion Include="Avalonia" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Desktop" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Headless.NUnit" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.6" />
+    <PackageVersion Include="Avalonia" Version="12.1.3" />
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.1.3" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.3" />
+    <PackageVersion Include="Avalonia.Headless.NUnit" Version="12.1.3" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.25.0" />
-    <PackageVersion Include="FluentIcons.Avalonia" Version="1.2.313" />
+    <PackageVersion Include="FluentIcons.Avalonia" Version="2.1.345" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
     <PackageVersion Include="Moq" Version="4.20.72" />
-    <PackageVersion Include="NUnit" Version="4.3.1" />
+    <PackageVersion Include="NUnit" Version="4.5.1" />
     <PackageVersion Include="NUnit.Analyzers" Version="4.5.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageVersion Include="RetroFrame.Avalonia" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Protocols.Tnfs" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Protocols.Econet" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Identity" Version="0.1.0-local.*" />

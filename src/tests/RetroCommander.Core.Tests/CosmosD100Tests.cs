@@ -135,6 +135,180 @@ public class CosmosD100Tests
         Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
     }
 
+    /// <summary>
+    /// The same machine over Ethernet on TCP: through the hub on 127.0.0.1:5010 that D100's Ethernet
+    /// card dials (RetroServer runs it), as system 19999, with D100 (system 100) as the nearest machine.
+    /// </summary>
+    [Test]
+    public async Task D100_OverEthernetOnTcp_ListsWritesReadsDeletes()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "ethernet",
+            ["ethernet_mode"] = "tcp_connect",
+            ["ethernet_host"] = "127.0.0.1",
+            ["ethernet_port"] = "5010",
+            ["peer_system"] = "100",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        Assert.That(Names(panel), Does.Contain("D100"), "the machines are the top level");
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+        TestContext.Progress.WriteLine("D100 lists: " + string.Join(", ", Names(panel)));
+
+        byte[] bytes = new byte[1500];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)('Z' - (i % 26));
+        using (MemoryStream content = new MemoryStream(bytes))
+        {
+            await panel.CreateFileAsync("RCETH:DATA", content);
+        }
+
+        await panel.RefreshAsync();
+        IFileSystemEntry written = Find(panel, "RCETH:DATA");
+        using (Stream s = await written.OpenReadAsync())
+        using (MemoryStream back = new MemoryStream())
+        {
+            await s.CopyToAsync(back);
+            Assert.That(back.ToArray(), Is.EqualTo(bytes));
+        }
+
+        await panel.DeleteAsync(written);
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Not.Contain("RCETH:DATA"));
+    }
+
+    /// <summary>
+    /// The same machine over Ethernet on UDP multicast: D100's card set to <c>--net=udp</c> in its
+    /// RetroCore.ini, the group and port left at the kind's own defaults, as system 19999 with D100
+    /// (system 100) as the nearest machine.
+    /// </summary>
+    [Test]
+    public async Task D100_OverEthernetOnUdp_ListsWritesReadsDeletes()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "ethernet",
+            ["ethernet_mode"] = "udp",
+            ["udp_group"] = shared.SharedSettingsOptions[FindIndex(shared, "udp_group")].Default,
+            ["udp_port"] = shared.SharedSettingsOptions[FindIndex(shared, "udp_port")].Default,
+            ["peer_system"] = "100",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        Assert.That(Names(panel), Does.Contain("D100"), "the machines are the top level");
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+
+        byte[] bytes = new byte[1500];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)('a' + (i % 26));
+        using (MemoryStream content = new MemoryStream(bytes))
+        {
+            await panel.CreateFileAsync("RCUDP:DATA", content);
+        }
+
+        await panel.RefreshAsync();
+        IFileSystemEntry written = Find(panel, "RCUDP:DATA");
+        using (Stream s = await written.OpenReadAsync())
+        using (MemoryStream back = new MemoryStream())
+        {
+            await s.CopyToAsync(back);
+            Assert.That(back.ToArray(), Is.EqualTo(bytes));
+        }
+
+        await panel.DeleteAsync(written);
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Not.Contain("RCUDP:DATA"));
+    }
+
+    /// <summary>
+    /// A file kept in several versions: each version is its own entry, NAME:TYPE;N, and reads on its own.
+    /// RCVER:DATA was made on D100 as SYSTEM with @CREATE-FILE RCVER:DATA;3,0, and versions 1 and 3 were
+    /// filled with @COPY-FILE from RONNY:TXT (2026-12-05); version 2 was left empty.
+    /// </summary>
+    [Test]
+    public async Task D100_EachVersionOfAFile_IsListedAndReads()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "hdlc",
+            ["hdlc_mode"] = shared.SharedSettingsOptions[FindIndex(shared, "hdlc_mode")].Default,
+            ["hdlc_host"] = "127.0.0.1",
+            ["hdlc_port"] = "10362",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        List<string> names = Names(panel);
+        Assert.That(names, Does.Contain("RCVER:DATA;1"));
+        Assert.That(names, Does.Contain("RCVER:DATA;2"));
+        Assert.That(names, Does.Contain("RCVER:DATA;3"));
+
+        byte[] original = await ReadAll(Find(panel, "RONNY:TXT"));
+        Assert.That(original, Is.Not.Empty, "RONNY:TXT has text");
+        Assert.That(await ReadAll(Find(panel, "RCVER:DATA;1")), Is.EqualTo(original));
+        Assert.That(await ReadAll(Find(panel, "RCVER:DATA;3")), Is.EqualTo(original));
+    }
+
+    /// <summary>
+    /// An empty file reads as no bytes (BUGS.md B8: RetroIO refused it until RetroIO 9657cbc, because D100
+    /// sends a padded block for it). RONNY-R:TXT is empty on D100: its own @COPY-FILE from it answers
+    /// SOURCE EMPTY.
+    /// </summary>
+    [Test]
+    public async Task D100_AnEmptyFile_ReadsAsNoBytes()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "hdlc",
+            ["hdlc_mode"] = shared.SharedSettingsOptions[FindIndex(shared, "hdlc_mode")].Default,
+            ["hdlc_host"] = "127.0.0.1",
+            ["hdlc_port"] = "10362",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(await ReadAll(Find(panel, "RONNY-R:TXT")), Is.Empty);
+    }
+
+    private static async Task<byte[]> ReadAll(IFileSystemEntry entry)
+    {
+        using Stream s = await entry.OpenReadAsync();
+        using MemoryStream back = new MemoryStream();
+        await s.CopyToAsync(back);
+        return back.ToArray();
+    }
+
     private static int FindIndex(ISharedSettingsKind kind, string id)
     {
         for (int i = 0; i < kind.SharedSettingsOptions.Count; i++)

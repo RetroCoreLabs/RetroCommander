@@ -9,29 +9,29 @@
         MinWidth="500" MinHeight="600"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <Window.Styles>
         <Style Selector="TextBlock.SectionHeader">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource FluentAccentBlueBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
             <Setter Property="Margin" Value="0,8,0,3"/>
         </Style>
         <Style Selector="TextBlock.Label">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
             <Setter Property="Margin" Value="20,1,0,1"/>
         </Style>
         <Style Selector="TextBlock.Value">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="5,1,0,1"/>
         </Style>
     </Window.Styles>
 
-    <Grid Background="{DynamicResource FluentBackgroundPrimaryBrush}" RowDefinitions="*,Auto">
+    <Grid Background="{DynamicResource UiWindowBrush}" RowDefinitions="*,Auto">
         <!-- Content Area -->
         <ScrollViewer Grid.Row="0" Padding="14">
             <StackPanel Spacing="3">
@@ -98,8 +98,8 @@
 
                 <!-- Warnings Panel (only visible if there are warnings) -->
                 <Border Name="WarningsPanel"
-                        Background="{DynamicResource FluentWarningBackgroundBrush}"
-                        BorderBrush="{DynamicResource FluentWarningBorderBrush}"
+                        Background="{DynamicResource UiWarningBackgroundBrush}"
+                        BorderBrush="{DynamicResource UiWarningBrush}"
                         BorderThickness="1"
                         CornerRadius="4"
                         Padding="10"
@@ -109,10 +109,10 @@
                         <TextBlock Text="⚠️ Warnings"
                                    FontSize="14"
                                    FontWeight="Bold"
-                                   Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                                   Foreground="{DynamicResource UiTextBrush}"
                                    Margin="0,0,0,5"/>
                         <TextBlock Name="WarningsTextBlock"
-                                   Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                                   Foreground="{DynamicResource UiTextBrush}"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -126,18 +126,18 @@
                 <CheckBox Grid.Column="0"
                           Name="DontShowCheckBox"
                           Content="Don't show this dialog when mounting NDFS"
-                          Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                          Foreground="{DynamicResource UiTextBrush}"
                           VerticalAlignment="Center"/>
 
                 <!-- Buttons -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
                     <Button Name="MountButton"
                             Content="Mount"
-                            Click="OnMountClick"
+                            Click="OnMountClick" IsDefault="True"
                             Classes="dialog-primary"/>
                     <Button Name="CancelButton"
                             Content="Cancel"
-                            Click="OnCancelClick"
+                            Click="OnCancelClick" IsCancel="True"
                             Classes="dialog-secondary"/>
                 </StackPanel>
             </Grid>

@@ -15,16 +15,18 @@ on:
 env:
   # The RetroIO branch, tag or commit the build uses. `main` follows whatever RetroIO is now.
   RETROIO_REF: main
+  # The RetroFrame branch, tag or commit the build uses.
+  RETROFRAME_REF: main
 jobs:
   feed:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: RetroCoreLabs/RetroIO
           ref: ${{ env.RETROIO_REF }}
           path: retroio
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: retroio/src/global.json
       - name: Pack RetroIO into a feed folder
@@ -36,7 +38,20 @@ jobs:
           dotnet pack $sln -c Release -nodeReuse:false -o feed -p:VersionSuffix="local.$stamp"
           if ($LASTEXITCODE -ne 0) { throw 'pack failed' }
           Get-ChildItem feed -Filter *.nupkg | Select-Object -ExpandProperty Name
-      - uses: actions/upload-artifact@v4
+      # RetroFrame (the shared UI package, RetroFrame.Avalonia 0.1.0-local.*) goes into the same feed.
+      - uses: actions/checkout@v7
+        with:
+          repository: RetroCoreLabs/RetroFrame
+          ref: ${{ env.RETROFRAME_REF }}
+          path: retroframe
+      - name: Pack RetroFrame into the feed folder
+        shell: pwsh
+        run: |
+          $stamp = Get-Date -Format 'yyyyMMddHHmmss'
+          dotnet pack retroframe/src/RetroFrame.slnx -c Release -nodeReuse:false -o feed -p:VersionSuffix="local.$stamp"
+          if ($LASTEXITCODE -ne 0) { throw 'RetroFrame pack failed' }
+          Get-ChildItem feed -Filter RetroFrame*.nupkg | Select-Object -ExpandProperty Name
+      - uses: actions/upload-artifact@v7
         with:
           name: retroio-feed
           path: feed/*.nupkg
@@ -46,15 +61,15 @@ jobs:
     needs: feed
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The repository is public: no path that is only right on one machine may be committed.
       - name: No machine-specific paths
         shell: pwsh
         run: ./src/eng/check-paths.ps1
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/global.json
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: retroio-feed
           path: ${{ runner.temp }}/localfeed

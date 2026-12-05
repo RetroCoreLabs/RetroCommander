@@ -64,7 +64,7 @@ namespace RetroCommander.Desktop.Tests
 
             using var frame = dialog.CaptureRenderedFrame();
             Assert.That(frame, Is.Not.Null);
-            frame!.Save(Path.Combine(dir, name + ".png"));
+            frame!.Save(Path.Combine(dir, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
             dialog.Close();
         }
 
