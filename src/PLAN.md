@@ -1,15 +1,13 @@
 # Plan
 
-**Next:** B4 and B6 - catch each with its message in repeated full runs.
+**Next:** B4 and B6 - catch each with its message in repeated full runs (B6's test now keeps the reason).
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
 1. **B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
    message - needs nobody.
-2. **COSMOS: a file kept in several versions** - D100 holds no ordinary one. `PHILIPS-S;1..3` are
-   listed, but reading any of them, and `PHILIPS-T` with no version, is refused with SINTRAN error
-   18, which RetroIO has not looked up yet; `RONNY:TXT` reads. A versioned data file has to be made
-   on D100 first.
+2. **B8: empty COSMOS files** - RetroIO cannot read an empty file from D100 (BUGS.md B8); RetroIO's
+   to fix, then a RetroCommander test.
 3. **COSMOS Ethernet over UDP** - D100's Ethernet card is set to TCP (`device add ETH 0
    --net=tcp:127.0.0.1:5010` in its RetroCore.ini); UDP needs that line changed, which is Ronny's.
 4. **COSMOS over a serial cable and on a network adapter** - needs the cable and an ND machine on
@@ -37,7 +35,9 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   against D100 as system 19999 (`CosmosD100Tests`, explicit): over its HDLC line 2 (TCP 10362;
   line 1 on 10364 is for another use, Ronny 2026-11-30), and over Ethernet on TCP through the hub on
   127.0.0.1:5010 that D100's Ethernet card dials (RetroServer runs it; 2026-12-05, list, write, read
-  and delete). The CLI takes the link with `--link KEY=VALUE` and opens a machine as
+  and delete). A file kept in several versions lists each version as NAME:TYPE;N and each reads
+  (`RCVER:DATA`, made on D100 for the test, 2026-12-05). A file the machine refuses is an error
+  line from the CLI, not a crash. The CLI takes the link with `--link KEY=VALUE` and opens a machine as
   `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
   adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c) but have never run against a machine.
 - **Properties of a folder on this computer** are still listed as the panel gives them, with no

@@ -137,11 +137,12 @@ namespace RetroCommander.Desktop.Tests
             RetroCommander.Core.Services.SharedSettingsStore store = new RetroCommander.Core.Services.SharedSettingsStore();
             StorageSettings page = new StorageSettings(folders);
             string to = Path.Combine(_root, "BigDrive", "RetroCommander");
-
             System.Threading.Tasks.Task<MoveResult?> move = page.MoveAsync(to);
             while (!move.IsCompleted)
                 Dispatcher.UIThread.RunJobs();
-            Assert.That(move.Result, Is.Not.Null);
+            // Null means the move threw a file error part-way; the page shows why, so the failure carries the page's text
+            // (BUGS.md B6: failed once like this on 2026-12-05 with no reason kept).
+            Assert.That(move.Result, Is.Not.Null, "the page says: " + ShownText(page));
             Assert.That(move.Result!.Value.Outcome, Is.EqualTo(MoveOutcome.Moved));
 
             store.Set("tnfs", new System.Collections.Generic.Dictionary<string, string> { ["port"] = "16384" });
@@ -229,6 +230,23 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(note.Kind, Is.EqualTo(DialogKind.Question));
             Assert.That(note.Heading, Does.Contain("Not enough space"));
             note.Close();
+        }
+
+        // Every visible text on a control and inside it, joined with " | " (the Storage page shows a failed move's
+        // reason in a text line of its own).
+        private static string ShownText(Avalonia.Controls.Control control)
+        {
+            System.Text.StringBuilder all = new System.Text.StringBuilder();
+            AddShownText(control, all);
+            return all.Length == 0 ? "(nothing)" : all.ToString();
+        }
+
+        private static void AddShownText(Avalonia.LogicalTree.ILogical item, System.Text.StringBuilder all)
+        {
+            if (item is Avalonia.Controls.TextBlock text && text.IsVisible && !string.IsNullOrEmpty(text.Text))
+                all.Append(all.Length > 0 ? " | " : string.Empty).Append(text.Text);
+            for (int i = 0; i < item.LogicalChildren.Count; i++)
+                AddShownText(item.LogicalChildren[i], all);
         }
     }
 }

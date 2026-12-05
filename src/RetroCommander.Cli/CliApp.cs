@@ -195,9 +195,11 @@ namespace RetroCommander.Cli
                 return ex.IsUsage ? 2 : 1;
             }
             catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException
-                || ex is InvalidOperationException || ex is NotSupportedException || ex is InvalidDataException)
+                || ex is InvalidOperationException || ex is NotSupportedException || ex is InvalidDataException
+                || ex is RetroIO.Storage.Core.FileSources.FileSourceException)
             {
-                // The drivers' own messages ("Disk full", "Directory full", a bad name) go out as they are.
+                // The drivers' own messages ("Disk full", "Directory full", a bad name) go out as they are; so does a
+                // server's refusal (a COSMOS machine refusing to read a file came out as a crash, 2026-12-05).
                 _err.WriteLine("error: " + ex.Message);
                 return 1;
             }

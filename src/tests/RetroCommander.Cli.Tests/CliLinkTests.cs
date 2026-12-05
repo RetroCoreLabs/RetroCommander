@@ -105,6 +105,24 @@ namespace RetroCommander.Cli.Tests
             Assert.That(listed, Does.Not.Contain("D100/"), "the files of D100, not the machines");
         }
 
+        // A file the server refuses to read is an error line and exit code 1, not a crash (seen 2026-12-05: the
+        // refusal came out as an unhandled exception). RCVER:DATA;2 is a version made on D100 with SYSTEM's
+        // @CREATE-FILE RCVER:DATA;3,0 and never written; D100 refuses to read it (SINTRAN error 18).
+        [Test]
+        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362, with the empty RCVER:DATA;2")]
+        [Category("RealNetwork")]
+        public async Task D100_AFileItRefusesToRead_IsAnErrorNotACrash()
+        {
+            (int code, string shown, string err) = await Run(
+                "view", "cosmos:///D100/RCVER:DATA;2", "--hex",
+                "--link", "system=19999", "--link", "link=hdlc",
+                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=10362",
+                "--state", _dir);
+            Assert.That(code, Is.EqualTo(1), shown + err);
+            Assert.That(err, Does.StartWith("error: "));
+            Assert.That(err, Does.Contain("refused"));
+        }
+
         // A kind with no folder setting takes the address's path as the path inside, not as a setting it
         // would refuse; a kind with one (a folder on this computer) keeps it as its setting.
         [Test]

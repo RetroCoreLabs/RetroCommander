@@ -31,12 +31,33 @@ disk (the test fails), with the stream form it is under a quarter of the disk (t
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
 
-## B6 - One desktop test failed once in a full run; which one is not known
+## B6 - One desktop test failed once in a full run
 
 **Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
+
+**2026-12-05, caught with its name:** in the 5th of five full runs (logs kept),
+`AppFilesTests.HomeMovedOnTheStoragePage_SettingsFollow` failed: RetroFrame's
+`StorageSettings.MoveAsync` returned null, which it does only when moving the data folder throws a
+file error part-way. The page shows the reason, but the test did not read it, so the reason is not
+known. Not known either whether the 2026-12-04 failure was this test. The test now puts the page's
+text in its failure message (checked by making the move fail on purpose: the message names the
+cause). If it fails again, add that message here. The move itself is RetroFrame code.
 
 **Seen:** 2026-12-04, once, in a full run of all three test projects after a change that touched
 only comments (the home folder path in four comments). The run printed `Failed: 1, Passed: 130`,
 but the command that ran it kept only the summary lines, so the test name and message were lost.
 The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
 keep the whole output of every run (write it to a file) so the name and message are there.
+
+## B8 - An empty file on a COSMOS machine cannot be read (in RetroIO)
+
+**Seen:** 2026-12-05, against D100 over HDLC, with
+`retrocommander-cli view cosmos:///D100/RONNY-R:TXT --hex` (D100's own `@COPY-FILE` from that file
+answers `SOURCE EMPTY`). RetroIO answers: `The peer rejected the session: the server sent more
+content than the 0 bytes its open reply declared.` A file with text in it reads. What D100 sends
+after the open reply has not been looked at. The fault is in RetroIO's COSMOS file source; no
+RetroCommander test covers it yet.
+
+Close to it, also seen the same day: a version made with `@CREATE-FILE RCVER:DATA;3,0` and never
+written (`RCVER:DATA;2`) is refused with SINTRAN error 18, which RetroIO has not looked up. Whether
+that error means "empty" is not known.
