@@ -36,31 +36,14 @@ namespace RetroCommander.Core.Tests
                     FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
                     IFileSystemDriver driver = all[i].Provider.Mount(stream, false, all[i].Layout.Id);
                     driver.Dispose();
-                    try
+                    // A program outside this process (most likely the virus scanner, BUGS.md B7) may hold a
+                    // newly written file for a few milliseconds, so the file gets up to 2 seconds to be free
+                    // (Ronny, 2026-12-05). A handle this code leaves open is still held after that and fails.
+                    string? held = HeldAfter(path, 2000);
+                    if (held != null)
                     {
-                        using FileStream again = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                    }
-                    catch (IOException ex)
-                    {
-                        // The failure still counts. Kept with it, for BUGS.md B7: Windows' own reason, and
-                        // whether the file is free 2 seconds later (something outside this process let go of
-                        // it) or still held.
-                        string holders = Holders(path);
-                        System.Threading.Thread.Sleep(2000);
-                        bool freeLater = true;
-                        try
-                        {
-                            using FileStream later = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                        }
-                        catch (IOException)
-                        {
-                            freeLater = false;
-                        }
-
                         locked.Append(' ').Append(all[i].Layout.Id)
-                            .Append(" (").Append(ex.Message.Trim())
-                            .Append("; held by: ").Append(holders)
-                            .Append(freeLater ? "; free 2 s later" : "; still held 2 s later").Append(')');
+                            .Append(" (").Append(held).Append("; held by: ").Append(Holders(path)).Append(')');
                         stream.Dispose();
                     }
                 }
@@ -70,6 +53,30 @@ namespace RetroCommander.Core.Tests
                 Directory.Delete(dir, true);
             }
             Assert.That(locked.ToString(), Is.Empty, "still open after the driver was disposed:");
+        }
+
+        // Tries to open the file with nobody else allowed in, every 50 ms for up to the given time; null once it
+        // opens, otherwise Windows' message from the last try.
+        private static string? HeldAfter(string path, int milliseconds)
+        {
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                try
+                {
+                    using FileStream again = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                    return null;
+                }
+                catch (IOException ex)
+                {
+                    if (clock.ElapsedMilliseconds >= milliseconds)
+                    {
+                        return ex.Message.Trim();
+                    }
+                }
+
+                System.Threading.Thread.Sleep(50);
+            }
         }
 
         // The processes Windows says hold the file, by name and id (the Restart Manager, which is what

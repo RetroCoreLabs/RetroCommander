@@ -1,10 +1,10 @@
 # Plan
 
-**Next:** B7 - catch which program holds a newly written disk file for a few milliseconds.
+**Next:** B4 and B6 - catch each with its message in repeated full runs.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B7, B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
+1. **B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
    message - needs nobody.
 2. **COSMOS: a file kept in several versions** - D100 holds no ordinary one. `PHILIPS-S;1..3` are
    listed, but reading any of them, and `PHILIPS-T` with no version, is refused with SINTRAN error
