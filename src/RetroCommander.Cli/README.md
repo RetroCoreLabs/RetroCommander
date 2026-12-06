@@ -53,12 +53,53 @@ kind; the rest fills its settings:
 | `local:///E:/Disks` | a folder on this computer |
 | `cosmos:///D100` | a kind with no folder setting (COSMOS): the path is moved into after opening, as on a disk |
 
-COSMOS reaches a network of ND machines; its link (our system number, HDLC or Ethernet, host and
-port) is given with `--link`, and its top level lists the machines:
+The command line never reads what the window keeps: no saved connection, no kept password and no
+link settings from the settings dialog. Everything a command needs is on its command line.
+
+#### COSMOS: a network of ND machines
+
+COSMOS reaches SINTRAN machines over XMSG. The top level of `cosmos://` lists the machines the
+nearest one knows (its name table), and a machine opens like a folder: `cosmos:///D100`. A file is
+`NAME:TYPE`, and a file kept in several versions is listed once per version as `NAME:TYPE;N`.
+You are logged in as SYSTEM with no password on each machine.
+
+The link is not part of the address. It is given with `--link KEY=VALUE`, once per setting; a
+setting left out takes RetroIO's default, and a wrong or missing one is refused with the list of
+settings COSMOS takes. The settings, by the way the link runs:
+
+| Setting | Values | Default | Used when |
+|---|---|---|---|
+| `system` | our own system number; the machines must know it | none, always give it | always |
+| `link` | `hdlc` or `ethernet` | `hdlc` | always |
+| `hdlc_mode` | `tcp_client` (dial the line), `tcp_server` (wait for the line), `serial` | `tcp_client` | `link=hdlc` |
+| `hdlc_host`, `hdlc_port` | the computer and TCP port of the machine's HDLC line | `127.0.0.1`, `10364` | `tcp_client` (`tcp_server` uses the port only) |
+| `serial_port`, `serial_speed` | a serial port of this computer, cabled to the line | the first port | `serial` |
+| `ethernet_mode` | `tcp_connect` (dial a hub), `tcp_listen` (wait for one peer), `udp` (multicast), `adapter` (a network card, through Npcap) | `tcp_connect` | `link=ethernet` |
+| `ethernet_host`, `ethernet_port` | the hub to dial, or the port to wait on | `127.0.0.1`, `5010` | `tcp_connect`, `tcp_listen` |
+| `udp_group`, `udp_port` | the multicast network | `239.3.9.4`, `3094` | `udp` |
+| `ethernet_adapter` | the network card | the first card | `adapter` |
+| `peer_system` | the system number of the nearest machine | none | `link=ethernet` |
+
+The link keeps a small state file (a message count per machine). `--state FOLDER` puts it in a
+folder of your choosing; without it, RetroIO's default place is used. Two programs using the same
+system number at the same time get each other's replies, so run one at a time.
 
 ```text
+# HDLC over TCP, to the line a RetroCore machine listens on
 retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=hdlc --link hdlc_host=127.0.0.1 --link hdlc_port=10362
+
+# Ethernet through a TCP hub (RetroServer runs one on port 5010), D100 being system 100
+retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=tcp_connect --link peer_system=100
+
+# Ethernet over UDP multicast, on the default group and port
+retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=udp --link peer_system=100
+
+# copy a file off the machine
+retrocommander-cli copy-out cosmos:///D100/RONNY:TXT . --link system=19999 --link link=hdlc --link hdlc_port=10362
 ```
+
+Those three ways of linking have been run against a real machine (D100). The serial port and the
+network card have been used in other tools but not yet from RetroCommander.
 
 Every setting is checked against RetroIO's description before anything is sent, and the message
 names the setting. A command that only reads opens the source read-only. A password written in

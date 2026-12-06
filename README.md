@@ -66,7 +66,7 @@ with self-contained builds for Windows, Linux and macOS. The application builds 
 | P5 | Disk images to open | Anything useful | `eng\setup-test-data.ps1` in RetroIO creates the junction |
 | P6 | The corpus at `Documents\RetroFS\test-images` (under your user profile) | The Dragon and PC images | They exist **only** there |
 | P7 | **`RETROFS_DATA_PATH` not set** | Finding the corpus at all | `$env:RETROFS_DATA_PATH` must be empty |
-| P8 | A RetroServer, for the TNFS client side | Only the remote tests | `.\build.ps1` in RetroServer |
+| P8 | Servers to connect to: FTP/SFTP, TNFS, Econet, a SINTRAN machine for COSMOS | Only the server tests, which run only when named | See "Connecting to a server" in the file manager's README |
 
 > **The `RETROFS_DATA_PATH` trap.** That variable relocates the data directory **and** the image corpus. If a
 > RetroServer test had you set it, the corpus appears to have vanished here. Clear it first.
@@ -94,7 +94,8 @@ flowchart TB
         NAT["Native directories"]
         TNFS["A TNFS server"]
         ECO["An Econet file server"]
-        NET["FTP, SFTP"]
+        NET["FTP, FTPS, SFTP"]
+        COS["COSMOS<br/>a network of ND machines"]
     end
 
     DRIVERS["RetroIO.Storage.Local<br/>the format drivers"]
@@ -106,6 +107,7 @@ flowchart TB
     VFS --> TNFS
     VFS --> ECO
     VFS --> NET
+    VFS --> COS
     APP --> XAT
 
     classDef app   fill:#2196F3,stroke:#1565C0,stroke-width:2px,color:#fff
@@ -117,7 +119,7 @@ flowchart TB
     class APP app
     class VFS,DRIVERS core
     class IMG,NAT media
-    class TNFS,ECO,NET sock
+    class TNFS,ECO,NET,COS sock
     class XAT ok
 ```
 
@@ -168,6 +170,10 @@ data loss. See `RetroIO.Storage.Core` (`RetroIO/src/RetroIO.Storage.Core/README.
 | `src/tests/RetroCommander.Desktop.Tests` | The windows, run without a screen |
 | `src/tests/RetroCommander.Cli.Tests` | The command-line tool |
 | `src/tests/RetroCommander.Core.Tests` | The shared parts: panels, copying, `.xat` side files, paths |
+
+The tests that need a real server (FTP and SFTP on a Linux machine, Econet's Level 3 server in an emulator,
+COSMOS against a SINTRAN machine run by RetroCore) are marked explicit: they run only when asked for by name, and
+when asked for and the server is not there, they fail rather than skip.
 
 The **drivers** are tested in RetroIO, against real disk images — `src/RetroIO.Storage.Local/tests`. A format bug
 found here belongs there as a test, because a driver fixed only in the file manager is a driver still broken for
