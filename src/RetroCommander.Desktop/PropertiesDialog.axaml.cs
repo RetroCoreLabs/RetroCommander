@@ -82,11 +82,32 @@ namespace RetroCommander.Desktop
         /// <exception cref="ArgumentNullException">
         /// Thrown when <paramref name="entry"/> or <paramref name="source"/> is null.
         /// </exception>
-        public PropertiesDialog(IFileSystemEntry entry, IFileSource source) : this()
+        public PropertiesDialog(IFileSystemEntry entry, IFileSource source) : this(entry, source, entry?.FullPath ?? string.Empty)
+        {
+        }
+
+        /// <summary>
+        /// Creates the dialog for a file whose path in the source is not its path in the panel, such
+        /// as a file on this computer read through a source opened on its folder; call
+        /// <see cref="LoadAsync"/> before showing it.
+        /// </summary>
+        /// <param name="entry">
+        /// The file or folder to show.
+        /// </param>
+        /// <param name="source">
+        /// The source it is read and changed through.
+        /// </param>
+        /// <param name="path">
+        /// The file's path within <paramref name="source"/>.
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="entry"/> or <paramref name="source"/> is null.
+        /// </exception>
+        public PropertiesDialog(IFileSystemEntry entry, IFileSource source, string path) : this()
         {
             ArgumentNullException.ThrowIfNull(entry);
             _source = source ?? throw new ArgumentNullException(nameof(source));
-            _path = entry.FullPath;
+            _path = path;
             Title = "Properties - " + entry.Name;
             NameText.Text = entry.Name;
             PopulateStandardFields(entry);

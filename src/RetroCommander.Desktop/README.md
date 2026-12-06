@@ -32,7 +32,8 @@ it is wrong.
 - Viewing and editing a file in place.
 - Opening a **file server** (FTP, FTPS, SFTP, TNFS, Econet, or a network of ND machines over COSMOS) beside a
   local image; see "Connecting to a server" below.
-- Reading file properties, including the filesystem-specific ones.
+- Reading and changing file properties, including the filesystem-specific ones. For a file on
+  this computer: read-only, hidden, and the created, last written and last read dates.
 
 ## Prerequisites
 
@@ -63,7 +64,7 @@ it is wrong.
 | **NDFS Disk Info** | The NDFS-specific view |
 | **NDFS User Info** | Users, quotas and usage on an NDFS pack |
 | **NDFS Info** | NDFS details for a file or volume |
-| **Properties** | File properties, including filesystem-specific ones |
+| **Properties** | File properties, including filesystem-specific ones; the ones that can change are edited there |
 | **File Viewer** | Look inside a file |
 | **Edit File** | Change it |
 | **Settings** | A tab beside the files, with its sections on the left; the last one, About, shows the version. The theme and the viewer font size apply at once; everything else is written by Save, and leaving with unsaved changes asks first |

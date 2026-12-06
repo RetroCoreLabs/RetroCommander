@@ -652,14 +652,17 @@ public class SmartFileOperations : IFileOperationsManager
         }
     }
 
-    // True when a source keeps properties on its files, by its own declaration.
+    // True when a source keeps the properties of other file systems on its files itself, by its own
+    // declaration, so no side file is needed. A folder on this computer declares only its own
+    // properties (read-only, hidden, the dates; HostPropertiesOnly) and so does NOT count: a disk
+    // file's properties still travel in a side file there. RetroIO says this as
+    // HoldsForeignProperties; asking it rather than rebuilding the rule here keeps the two in step.
     private static bool Holds(IFileSource? source)
     {
         if (source == null)
             return false;
 
-        FileSystemCapabilities caps = source.Describe().Properties;
-        return caps.SupportsExtendedAttributes && caps.SupportedPropertyKeys.Length > 0;
+        return source.Describe().Properties.HoldsForeignProperties;
     }
 
     // The file source a copied file is read from, and its path there. A host file gets a source

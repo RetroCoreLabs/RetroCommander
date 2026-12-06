@@ -11,8 +11,7 @@
 3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
    (2026-12-06): tested earlier in other tools, not in RetroCommander; later, needs the cable and an
    ND machine on the adapter.
-4. **Folder properties editor** - waits for RetroIO.
-5. **Mac keychain test** - needs a Mac; low priority.
+4. **Mac keychain test** - needs a Mac; low priority.
 
 D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it
 is not running.
@@ -42,8 +41,7 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   line from the CLI, not a crash. The CLI takes the link with `--link KEY=VALUE` and opens a machine as
   `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
   adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c); not yet run from RetroCommander.
-- **Properties of a folder on this computer** are still listed as the panel gives them, with no
-  editor, until RetroIO makes the local folder a file source.
+- **Properties of a file on this computer** are shown and changed through RetroIO's local folder source (read-only, hidden and the three dates; RetroIO de7de47, `HostPropertiesUiTests`).
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
   properties of their own.
 - B4 in `BUGS.md`: the suspected cause (a whole blank disk made in memory) is removed and measured;

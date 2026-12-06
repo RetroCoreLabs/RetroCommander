@@ -1616,6 +1616,48 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Builds and loads the properties window for one entry of a pane, the way the pane's kind needs it.
+    /// </summary>
+    /// <remarks>
+    /// The three kinds:
+    ///  - a disk image: the window is built from RetroIO's property descriptions on the same live
+    ///    mount, and can change what RetroIO says can change.
+    ///  - a file on this computer: the same, through RetroIO's local folder source opened on the
+    ///    file's folder (read-only, hidden and the dates, as RetroIO describes them; RetroIO de7de47).
+    ///  - any other pane: shown as the pane gives it.
+    /// </remarks>
+    /// <param name="panel">
+    /// The pane the entry is in.
+    /// </param>
+    /// <param name="entry">
+    /// The entry to show.
+    /// </param>
+    /// <returns>
+    /// The loaded window, and the folder source opened for it (or null); the caller disposes the
+    /// source once the window is closed.
+    /// </returns>
+    internal static async Task<(PropertiesDialog Dialog, IDisposable? Owned)> OpenPropertiesAsync(IFileSystemPanel panel, IFileSystemEntry entry)
+    {
+        if (panel is DriverAdapterFileSystemPanel adapter)
+        {
+            PropertiesDialog image = new PropertiesDialog(entry, adapter.FileSource);
+            await image.LoadAsync();
+            return (image, null);
+        }
+
+        if (panel is NativeFileSystemPanel && System.IO.Path.GetDirectoryName(entry.FullPath) is string folder)
+        {
+            RetroIO.Storage.Providers.FileSources.LocalFolderFileSource local =
+                new RetroIO.Storage.Providers.FileSources.LocalFolderFileSource(folder, readOnly: false);
+            PropertiesDialog host = new PropertiesDialog(entry, local, "/" + System.IO.Path.GetFileName(entry.FullPath));
+            await host.LoadAsync();
+            return (host, local);
+        }
+
+        return (new PropertiesDialog(entry), null);
+    }
+
+    /// <summary>
     /// Right-click "Properties" (see MainWindow.axaml's DataGrid.ContextMenu). Uses the panel's
     /// selection directly rather than the multi-select GetSelection helper (see
     /// SmartFileOperations) — Properties is a single-item concept (unlike Copy/Move/Delete, which
@@ -1629,20 +1671,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        // A disk image: the dialog is built from RetroIO's property descriptions on the same live
-        // mount, and can change what RetroIO says can change. Any other panel: shown as it gives it.
-        PropertiesDialog dialog;
-        if (panel is DriverAdapterFileSystemPanel adapter)
-        {
-            dialog = new PropertiesDialog(panel.SelectedEntry, adapter.FileSource);
-            await dialog.LoadAsync();
-        }
-        else
-        {
-            dialog = new PropertiesDialog(panel.SelectedEntry);
-        }
+        (PropertiesDialog dialog, IDisposable? local) = await OpenPropertiesAsync(panel, panel.SelectedEntry);
 
-        await dialog.ShowDialog(this);
+        try
+        {
+            await dialog.ShowDialog(this);
+        }
+        finally
+        {
+            local?.Dispose();
+        }
 
         if (dialog.Changed)
             await panel.RefreshAsync();
