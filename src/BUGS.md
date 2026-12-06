@@ -105,3 +105,11 @@ came from. It is the same pattern as the disk-file test fixed on 2026-12-05 (a n
 held for a moment by a program outside the process, most likely the virus scanner, not proved).
 Unlike that test, here the failing open is in RetroCommander's own copy, so a user's copy could
 fail the same way.
+
+**The fix (Ronny, 2026-12-06): write the file once and never open it again.**
+- Done: the created and modified times are set through the handle that wrote the file, before it
+  is closed (`NativeFileSystemPanel.CreateFileAsync`; test `CreateFile_WithTimes_KeepsThem`).
+- Waiting for RetroIO: with the parity taken off, `FileCopy.CarryPropertiesAsync` reads the copy
+  back and writes it again. RetroCommander will take the parity off in memory before its one write
+  (RetroIO's public `TextParity`), and RetroIO is asked for a way to write only the side file then.
+  Until that is in, this entry stays open.
