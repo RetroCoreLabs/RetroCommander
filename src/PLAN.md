@@ -1,10 +1,10 @@
 # Plan
 
-**Next:** B4 and B6 - catch each with its message in repeated full runs (B6's test now keeps the reason).
+**Next:** B4 and B11 - catch each with its message in repeated full runs.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B4 and B6** - repeated full test runs with every log kept, to catch each failure with its
+1. **B4 and B11** - repeated full test runs with every log kept, to catch each failure with its
    message - needs nobody.
 2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.

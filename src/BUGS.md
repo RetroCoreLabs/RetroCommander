@@ -33,41 +33,6 @@ proved that this was the failure; if the test fails again, keep the message and 
 
 **2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
-## B6 - One desktop test failed once in a full run
-
-**Test:** one of the 131 in `tests/RetroCommander.Desktop.Tests`; its name was not kept.
-
-**2026-12-05, caught with its name:** in the 5th of five full runs (logs kept),
-`AppFilesTests.HomeMovedOnTheStoragePage_SettingsFollow` failed: RetroFrame's
-`StorageSettings.MoveAsync` returned null, which it does only when moving the data folder throws a
-file error part-way. The page shows the reason, but the test did not read it, so the reason is not
-known. Not known either whether the 2026-12-04 failure was this test. The test now puts the page's
-text in its failure message (checked by making the move fail on purpose: the message names the
-cause). If it fails again, add that message here. The move itself is RetroFrame code.
-
-**2026-12-06, its neighbour:** in the 4th of five more full runs,
-`AppFilesTests.MoveCommand_MovesTheHome_AndShowsStorage` (the same move through the named command)
-failed after 30 s: the data folder never became the new one, again with no reason kept. Both tests
-fail in the same place, the move, so they are kept here together. That test now puts the window's
-text in its message too (checked the same way).
-
-**Seen:** 2026-12-04, once, in a full run of all three test projects after a change that touched
-only comments (the home folder path in four comments). The run printed `Failed: 1, Passed: 130`,
-but the command that ran it kept only the summary lines, so the test name and message were lost.
-The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
-keep the whole output of every run (write it to a file) so the name and message are there.
-
-**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
-
-**2026-12-06, caught (run 11 of 20 more full runs; the other 19 passed everything):**
-`HomeMovedOnTheStoragePage_SettingsFollow`, line 135. The page said: "The data folder could not be
-moved: Access to the path '...\BigDrive\RetroCommander.copying' is denied. Nothing changed; the old
-folder is still in use." The move is RetroFrame's `AppFolders.MoveHome`: it copies the data folder
-into `NEW.copying`, checks the size, then renames `NEW.copying` to `NEW` at once
-(`Directory.Move`). The rename was refused. Same pattern as B10 (fixed): something outside the
-process most likely still had a file open in the folder just written (the virus scanner or the
-search indexer; not proved). The code is in RetroFrame, so the fix is RetroFrame's.
-
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
 **Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
@@ -94,3 +59,27 @@ stopped this time: one test session ran the CosmosD100 tests on the old and the 
 card), so the RetroCore session (retrocore-0f) took it and keeps it in RetroCore's own bug list.
 **If it happens again, do NOT restart D100:** capture line 2 as above, then tell the RetroCore
 session first, so it can read the HDLC card's state through D100's debug port before the restart.
+
+## B11 - A desktop test failed once while the screenless Avalonia was starting
+
+**Test:** `tests/RetroCommander.Desktop.Tests/SettingsFileAssociationsTests.cs`,
+`Tick_KeepsTheSameBoxes_SoKeyboardFocusIsNotLost`; it never got to its own code.
+
+**Seen:** 2026-12-06, once in 5 full runs (run 3), on RetroFrame 0.1.0-local.20261206124833. The
+message:
+
+```text
+System.InvalidOperationException : The calling thread cannot access this object because a different thread owns it.
+   at Avalonia.Threading.Dispatcher.<VerifyAccess>g__ThrowVerifyAccess|17_0()
+   at Avalonia.Rendering.DefaultRenderLoop.Add(IRenderLoopTask i)
+   at Avalonia.Rendering.Composition.Server.ServerCompositor..ctor(...)
+   at Avalonia.Rendering.Composition.Compositor..ctor(IPlatformGraphics gpu, Boolean useUiThreadForSynchronousCommits)
+   at Avalonia.Headless.AvaloniaHeadlessPlatform.Initialize(AvaloniaHeadlessPlatformOptions opts)
+   at Avalonia.Headless.AvaloniaHeadlessPlatformExtensions.<>c__DisplayClass0_0.<UseHeadless>b__0()
+```
+
+**What is known:** Avalonia's headless platform was being set up (`TestAppBuilder`, through
+`[AvaloniaTest]`) on a thread that does not own Avalonia's UI dispatcher. Some plain `[Test]`
+methods in the same project touch window code (`MainWindow.FormatParityNotes`, `AppFrame.OpenWidth`,
+`SidebarItemViewModel`), but whether any of them reached the dispatcher first is not known, and the
+order of the tests is the same every run while this failed once. Not known what failed.
