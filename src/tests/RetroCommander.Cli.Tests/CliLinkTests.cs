@@ -105,22 +105,24 @@ namespace RetroCommander.Cli.Tests
             Assert.That(listed, Does.Not.Contain("D100/"), "the files of D100, not the machines");
         }
 
-        // A file the server refuses to read is an error line and exit code 1, not a crash (seen 2026-12-05: the
-        // refusal came out as an unhandled exception). RCVER:DATA;2 is a version made on D100 with SYSTEM's
-        // @CREATE-FILE RCVER:DATA;3,0 and never written; D100 refuses to read it (SINTRAN error 18).
+        // What the server answers with a refusal is an error line and exit code 1, not a crash (seen 2026-12-05:
+        // D100 refusing to read the never-written RCVER:DATA;2 came out as an unhandled exception). RetroIO
+        // 0fcbbae reads that version as no bytes now, so the refusal here is a machine D100's name table does
+        // not hold. Without the fix in CliApp it is an unhandled exception too (checked 2026-12-06). copy-in
+        // is no good for this: it reports each file's error itself, before the place that was fixed.
         [Test]
-        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362, with the empty RCVER:DATA;2")]
+        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362")]
         [Category("RealNetwork")]
-        public async Task D100_AFileItRefusesToRead_IsAnErrorNotACrash()
+        public async Task D100_AMachineItDoesNotKnow_IsAnErrorNotACrash()
         {
             (int code, string shown, string err) = await Run(
-                "view", "cosmos:///D100/RCVER:DATA;2", "--hex",
+                "ls", "cosmos:///D999",
                 "--link", "system=19999", "--link", "link=hdlc",
                 "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=10362",
                 "--state", _dir);
             Assert.That(code, Is.EqualTo(1), shown + err);
             Assert.That(err, Does.StartWith("error: "));
-            Assert.That(err, Does.Contain("refused"));
+            Assert.That(err, Does.Contain("D999"));
         }
 
         // A kind with no folder setting takes the address's path as the path inside, not as a setting it

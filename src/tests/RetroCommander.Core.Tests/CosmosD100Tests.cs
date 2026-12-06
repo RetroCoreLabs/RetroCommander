@@ -271,6 +271,10 @@ public class CosmosD100Tests
         Assert.That(original, Is.Not.Empty, "RONNY:TXT has text");
         Assert.That(await ReadAll(Find(panel, "RCVER:DATA;1")), Is.EqualTo(original));
         Assert.That(await ReadAll(Find(panel, "RCVER:DATA;3")), Is.EqualTo(original));
+
+        // Version 2 has no pages on disc; D100 refuses a request for its block 0 with SINTRAN error 18,
+        // "No such page", so RetroIO asks for no blocks and it reads as no bytes (RetroIO 0fcbbae).
+        Assert.That(await ReadAll(Find(panel, "RCVER:DATA;2")), Is.Empty);
     }
 
     /// <summary>

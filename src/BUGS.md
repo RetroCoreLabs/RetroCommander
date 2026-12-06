@@ -66,9 +66,13 @@ reports one of its runs failing with `Expected the reply to request 6 but got Re
 while one of mine ran at the same moment (not checked here). What D100 was doing was not looked at. If it happens again,
 capture the traffic on line 2 before restarting it.
 
-## A SINTRAN error not looked up yet
-
-A version made with `@CREATE-FILE RCVER:DATA;3,0` and never written (`RCVER:DATA;2` on D100) is
-refused with SINTRAN error 18, which RetroIO has not looked up; an empty plain file reads (RetroIO
-9657cbc). Whether error 18 means "never written" is not known. `CliLinkTests` uses this refusal to
-check that a refused file is an error line and not a crash.
+**Seen again 2026-12-06 morning, line 2 captured:** D100 had been up since the restart after the first
+time. Tries over line 2 failed the same way, with nobody else connected to port 10362. A loopback
+capture of one try (tshark on port 10362) shows: the TCP connection opens; we send
+`7e 01 3f 4e 1f 0c 18 7e` (address 1, SABM with the poll bit: "start the link") every 3 seconds, ten
+times; D100's side of the TCP connection acknowledges each one but sends not a single HDLC byte back;
+after 30 s we send `7e 01 53 4e 1f e2 b8 7e` (DISC with the poll bit) and close. So the TCP port in
+RetroCore still takes the bytes, but nothing on D100 answers on the line any more. Whether SINTRAN's
+HDLC driver stopped or RetroCore's HDLC card stopped passing frames to it is not known. Before it
+stopped this time: one test session ran the CosmosD100 tests on the old and the new RetroIO package
+(a refused read of RCVER:DATA;2 among them), and retroio tested on D100 live.

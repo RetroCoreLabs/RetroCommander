@@ -37,7 +37,8 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
   and delete), and over Ethernet on UDP multicast with D100's card switched to `--net=udp` for the
   test (2026-12-05; the ini was put back to the TCP hub afterwards). An empty file reads as no bytes
   (RetroIO 9657cbc). A file kept in several versions lists each version as NAME:TYPE;N and each reads
-  (`RCVER:DATA`, made on D100 for the test, 2026-12-05). A file the machine refuses is an error
+  (`RCVER:DATA`, made on D100 for the test, 2026-12-05), version 2, never written and 0 pages on disc,
+  as no bytes (RetroIO 0fcbbae; D100's SINTRAN error 18 is "No such page"). A refusal from the machine is an error
   line from the CLI, not a crash. The CLI takes the link with `--link KEY=VALUE` and opens a machine as
   `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
   adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c); not yet run from RetroCommander.
