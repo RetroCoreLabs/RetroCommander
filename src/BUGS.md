@@ -59,6 +59,15 @@ keep the whole output of every run (write it to a file) so the name and message 
 
 **2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
+**2026-12-06, caught (run 11 of 20 more full runs; the other 19 passed everything):**
+`HomeMovedOnTheStoragePage_SettingsFollow`, line 135. The page said: "The data folder could not be
+moved: Access to the path '...\BigDrive\RetroCommander.copying' is denied. Nothing changed; the old
+folder is still in use." The move is RetroFrame's `AppFolders.MoveHome`: it copies the data folder
+into `NEW.copying`, checks the size, then renames `NEW.copying` to `NEW` at once
+(`Directory.Move`). The rename was refused. Same pattern as B10 (fixed): something outside the
+process most likely still had a file open in the folder just written (the virus scanner or the
+search indexer; not proved). The code is in RetroFrame, so the fix is RetroFrame's.
+
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
 **Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
@@ -80,3 +89,8 @@ RetroCore still takes the bytes, but nothing on D100 answers on the line any mor
 HDLC driver stopped or RetroCore's HDLC card stopped passing frames to it is not known. Before it
 stopped this time: one test session ran the CosmosD100 tests on the old and the new RetroIO package
 (a refused read of RCVER:DATA;2 among them), and retroio tested on D100 live.
+
+**Handed to RetroCore (Ronny, 2026-12-06):** the fault is inside D100 (SINTRAN or RetroCore's HDLC
+card), so the RetroCore session (retrocore-0f) took it and keeps it in RetroCore's own bug list.
+**If it happens again, do NOT restart D100:** capture line 2 as above, then tell the RetroCore
+session first, so it can read the HDLC card's state through D100's debug port before the restart.
