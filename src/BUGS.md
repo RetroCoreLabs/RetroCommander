@@ -31,7 +31,7 @@ disk (the test fails), with the stream form it is under a quarter of the disk (t
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
 
-**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once: B10).
+**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
 ## B6 - One desktop test failed once in a full run
 
@@ -57,7 +57,7 @@ but the command that ran it kept only the summary lines, so the test name and me
 The desktop tests then passed alone, and in four more full runs. Not known what failed. Next time,
 keep the whole output of every run (write it to a file) so the name and message are there.
 
-**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once: B10).
+**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
@@ -80,36 +80,3 @@ RetroCore still takes the bytes, but nothing on D100 answers on the line any mor
 HDLC driver stopped or RetroCore's HDLC card stopped passing frames to it is not known. Before it
 stopped this time: one test session ran the CosmosD100 tests on the old and the new RetroIO package
 (a refused read of RCVER:DATA;2 among them), and retroio tested on D100 live.
-
-## B10 - A copy out of a disk image failed once: the new file was "used by another process"
-
-**Test:** `tests/RetroCommander.Core.Tests/TextParityCopyTests.cs`,
-`CopyBack_OfAFileWithABit7Byte_IsRefused_BeforeAnythingIsWritten`, line 151 (the first copy, off
-the disk into a new host folder, with the text parity taken off).
-
-**Seen:** 2026-12-06, once in 10 full runs (run 2; the other nine and every other test passed). The
-whole message:
-
-```text
-The process cannot access the file '...\Temp\rc_parity_ymtiirv4.zku\host\BAD.SYMB' because it is
-being used by another process.
-Assert.That(outward.Success, Is.True)  Expected: True  But was: False
-```
-
-**What is known:** the folder is new for the test and nothing else in the test touches `BAD.SYMB`
-before that copy. The copy writes the file (`NativeFileSystemPanel.CreateFileAsync`, which closes
-it) and then opens it again at once: to set its times (`ApplyProperties`), and, since the parity
-is taken off, RetroIO's `FileCopy` rewrites it. One of those second opens was refused. Which one,
-and which process held the file, is not known: the copy returns only the message, not where it
-came from. It is the same pattern as the disk-file test fixed on 2026-12-05 (a newly written file
-held for a moment by a program outside the process, most likely the virus scanner, not proved).
-Unlike that test, here the failing open is in RetroCommander's own copy, so a user's copy could
-fail the same way.
-
-**The fix (Ronny, 2026-12-06): write the file once and never open it again.**
-- Done: the created and modified times are set through the handle that wrote the file, before it
-  is closed (`NativeFileSystemPanel.CreateFileAsync`; test `CreateFile_WithTimes_KeepsThem`).
-- Waiting for RetroIO: with the parity taken off, `FileCopy.CarryPropertiesAsync` reads the copy
-  back and writes it again. RetroCommander will take the parity off in memory before its one write
-  (RetroIO's public `TextParity`), and RetroIO is asked for a way to write only the side file then.
-  Until that is in, this entry stays open.

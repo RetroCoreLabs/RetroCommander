@@ -266,7 +266,8 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// <returns>
     /// An entry for the new file.
     /// </returns>
-    public async Task<IFileSystemEntry> CreateFileAsync(
+    // Virtual so a test can stand in for a program that holds a just-written file (BUGS.md B10).
+    public virtual async Task<IFileSystemEntry> CreateFileAsync(
         string name,
         Stream content,
         IPropertyBag? properties = null,

@@ -177,8 +177,37 @@ public class SmartFileOperations : IFileOperationsManager
                     CurrentFile = source.Name
                 });
 
+                // Taking the text parity off is done here, in memory, before the one write: the copy
+                // is never opened again to strip it (BUGS.md B10, Ronny 2026-12-06: a just-closed file
+                // can be held for a moment by a program outside this process). RetroIO's rule is
+                // kept: only when every byte has even parity in bit 7; RetroIO is then told what was
+                // done (FileCopyOptions.CallerParity), so it writes only the side file.
+                CallerTextParity callerParity = CallerTextParity.None;
+                Stream content = sourceStream;
+                MemoryStream? stripped = null;
+                // The same test as the side-file step below (strip), so a copy stripped here always
+                // gets the side file that lets the parity be put back.
+                if (options.StripTextParity && !targetHolds && sourceHolds && CanStripTextParity(source, targetPanel))
+                {
+                    stripped = new MemoryStream();
+                    await sourceStream.CopyToAsync(stripped, cancellationToken);
+                    if (TextParity.IsEvenThroughout(stripped.GetBuffer().AsSpan(0, (int)stripped.Length)))
+                    {
+                        TextParity.Strip(stripped.GetBuffer().AsSpan(0, (int)stripped.Length));
+                        callerParity = CallerTextParity.Stripped;
+                    }
+                    else
+                    {
+                        callerParity = CallerTextParity.NotEvenThroughout;
+                    }
+
+                    stripped.Position = 0;
+                    content = stripped;
+                }
+
                 // Create wrapper stream for progress reporting
-                var progressStream = new ProgressStream(sourceStream, sourceStream.CanSeek ? sourceStream.Length : source.Size, options.Progress, source.Name);
+                using var strippedOwner = stripped;
+                var progressStream = new ProgressStream(content, content.CanSeek ? content.Length : source.Size, options.Progress, source.Name);
 
                 // 7. Create target file with mapped properties
                 var targetEntry = await targetPanel.CreateFileAsync(
@@ -206,7 +235,7 @@ public class SmartFileOperations : IFileOperationsManager
                 bool import = targetHolds && !sourceHolds && options.UseXatMetadataOnImport;
                 if (export || strip || import)
                 {
-                    FileCopyOptions copyOptions = new FileCopyOptions { StripTextParity = options.StripTextParity };
+                    FileCopyOptions copyOptions = new FileCopyOptions { StripTextParity = options.StripTextParity, CallerParity = callerParity };
                     FileCopyResult? carried = await CarryPropertiesAsync(source, targetPanel, targetEntry, copyOptions, cancellationToken);
                     if (carried != null && carried.ParityNote.Length > 0)
                     {

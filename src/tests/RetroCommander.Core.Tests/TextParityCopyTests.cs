@@ -164,6 +164,56 @@ namespace RetroCommander.Core.Tests
                 Assert.That(_disk.Entries[i].Name, Does.Not.StartWith("BAD"), "nothing reached the disk");
         }
 
+        // The copy is never opened again after it is written (BUGS.md B10): a program outside the
+        // process may hold a just-written file, and once it did, the copy failed. Here the host
+        // folder holds every file it writes with nobody else allowed in, as such a program would.
+        // Taking the parity off, and setting the times, must then still work, side file included.
+        [Test]
+        public async Task StripOn_TheCopyIsNeverOpenedAgain_EvenWhileSomethingHoldsIt()
+        {
+            byte[] plain = "HELD, SINTRAN\r\n"u8.ToArray();
+            IFileSystemEntry source = await PutOnDiskAsync("held.symb", WithEvenParity(plain));
+            using HoldingPanel holding = new HoldingPanel(_host!.CurrentPath);
+
+            CopyResult outward = await new SmartFileOperations().CopyAsync(source, holding, new CopyOptions { Overwrite = true, StripTextParity = true });
+
+            Assert.That(outward.Success, Is.True, outward.ErrorMessage);
+            holding.Release();
+            Assert.That(File.ReadAllBytes(Path.Combine(_host.CurrentPath, "HELD.SYMB")), Is.EqualTo(plain), "written once, parity off");
+            string side = File.ReadAllText(Path.Combine(_host.CurrentPath, "HELD.SYMB.xat"));
+            Assert.That(side, Does.Contain("true"), "the side file says the parity was taken off: " + side);
+        }
+
+        // A host folder that, straight after writing a file, opens it with FileShare.None and keeps it.
+        private sealed class HoldingPanel : NativeFileSystemPanel, IDisposable
+        {
+            private readonly System.Collections.Generic.List<FileStream> _held = new System.Collections.Generic.List<FileStream>();
+
+            public HoldingPanel(string folder)
+                : base("host", folder)
+            {
+            }
+
+            public override async Task<IFileSystemEntry> CreateFileAsync(string name, Stream content, IPropertyBag? properties = null, System.Threading.CancellationToken cancellationToken = default)
+            {
+                IFileSystemEntry entry = await base.CreateFileAsync(name, content, properties, cancellationToken);
+                _held.Add(new FileStream(entry.FullPath, FileMode.Open, FileAccess.Read, FileShare.None));
+                return entry;
+            }
+
+            public void Release()
+            {
+                for (int i = 0; i < _held.Count; i++)
+                    _held[i].Dispose();
+                _held.Clear();
+            }
+
+            public void Dispose()
+            {
+                Release();
+            }
+        }
+
         private async Task<IFileSystemEntry> PutOnDiskAsync(string name, byte[] content)
         {
             using (MemoryStream src = new MemoryStream(content))
