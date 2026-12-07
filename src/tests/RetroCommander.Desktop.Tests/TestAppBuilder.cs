@@ -23,6 +23,16 @@ namespace RetroCommander.Desktop.Tests
 {
     public class TestAppBuilder
     {
+        // The headless platform's options. ShouldRenderOnUIThread: draw on the test's own thread when
+        // a test ticks the renderer (ForceRenderTimerTick / CaptureRenderedFrame), never on a
+        // background render timer thread. Such a thread, left running by an earlier test, could take
+        // over Avalonia's UI thread in the moment between two tests (defect B11, fixed 2026-12-07; HeadlessRenderThreadTests).
+        internal static readonly AvaloniaHeadlessPlatformOptions HeadlessOptions = new AvaloniaHeadlessPlatformOptions
+        {
+            UseHeadlessDrawing = false,
+            ShouldRenderOnUIThread = true,
+        };
+
         public static AppBuilder BuildAvaloniaApp()
         {
             // Before the app starts: it loads the settings, and theme choices save themselves.
@@ -39,7 +49,7 @@ namespace RetroCommander.Desktop.Tests
                 // FluentIcons font, and the stand-in cannot load it ("Could not create glyphTypeface"),
                 // so a test that shows MainWindow crashes without this.
                 .UseSkia()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+                .UseHeadless(HeadlessOptions);
         }
     }
 

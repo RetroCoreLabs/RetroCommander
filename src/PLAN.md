@@ -1,10 +1,10 @@
 # Plan
 
-**Next:** B11 and B12 - both caught with their messages on 2026-12-07; find what causes each.
+**Next:** B12 - repeated full runs until it fails again and names the process holding the file.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B4, B11 and B12** - B11 and B12 are caught with their messages (2026-12-07); find each cause.
+1. **B4 and B12** - B12 now names who holds the file when it fails (2026-12-07); catch it again.
    B4 was not seen in 30 more full runs; it stays open until its message is caught.
 2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.

@@ -34,7 +34,7 @@ proved that this was the failure; if the test fails again, keep the message and 
 **2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
 **2026-12-07:** 20 more full runs with every log kept, memory and disk space recorded per run
-(commit 60-71 GB of 143.7 GB, C: 32-76 GB free); not seen. Two other tests failed once each (B11, B12).
+(commit 60-71 GB of 143.7 GB, C: 32-76 GB free); not seen. Two other tests failed once each (B11, fixed since; B12).
 
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
@@ -63,55 +63,6 @@ card), so the RetroCore session (retrocore-0f) took it and keeps it in RetroCore
 **If it happens again, do NOT restart D100:** capture line 2 as above, then tell the RetroCore
 session first, so it can read the HDLC card's state through D100's debug port before the restart.
 
-## B11 - A desktop test failed once while the screenless Avalonia was starting
-
-**Test:** `tests/RetroCommander.Desktop.Tests/SettingsFileAssociationsTests.cs`,
-`Tick_KeepsTheSameBoxes_SoKeyboardFocusIsNotLost`; it never got to its own code.
-
-**Seen:** 2026-12-06, once in 5 full runs (run 3), on RetroFrame 0.1.0-local.20261206124833. The
-message:
-
-```text
-System.InvalidOperationException : The calling thread cannot access this object because a different thread owns it.
-   at Avalonia.Threading.Dispatcher.<VerifyAccess>g__ThrowVerifyAccess|17_0()
-   at Avalonia.Rendering.DefaultRenderLoop.Add(IRenderLoopTask i)
-   at Avalonia.Rendering.Composition.Server.ServerCompositor..ctor(...)
-   at Avalonia.Rendering.Composition.Compositor..ctor(IPlatformGraphics gpu, Boolean useUiThreadForSynchronousCommits)
-   at Avalonia.Headless.AvaloniaHeadlessPlatform.Initialize(AvaloniaHeadlessPlatformOptions opts)
-   at Avalonia.Headless.AvaloniaHeadlessPlatformExtensions.<>c__DisplayClass0_0.<UseHeadless>b__0()
-```
-
-**What is known:** Avalonia's headless platform was being set up (`TestAppBuilder`, through
-`[AvaloniaTest]`) on a thread that does not own Avalonia's UI dispatcher. Some plain `[Test]`
-methods in the same project touch window code (`MainWindow.FormatParityNotes`, `AppFrame.OpenWidth`,
-`SidebarItemViewModel`), but whether any of them reached the dispatcher first is not known, and the
-order of the tests is the same every run while this failed once. Not known what failed.
-
-**Seen again 2026-12-07, run 18 of 20:** the same message and the same stack, in
-`TickAll_LinksEveryKnownType_TickNone_RemovesThemAll`, the same test class
-(`SettingsFileAssociationsTests`) as the first time. The full stack shows where: Avalonia's
-`HeadlessUnitTestSession.EnsureIsolatedApplication` was building a new headless app for the test
-(`AppBuilder.SetupUnsafe` -> `AvaloniaHeadlessPlatform.Initialize` -> new `Compositor`), and adding
-to the render loop found it owned by another thread. So it fails inside Avalonia's per-test app
-setup, before the test's own code. Twice in 25 runs, both in this one class; why this class is not
-known.
-
-**Cause found by reading Avalonia 12.1.3's code (not yet proven by a run), 2026-12-07:**
- - Before each test Avalonia forgets which thread is the UI thread (`Dispatcher.ResetGlobalState`
-   sets `s_uiThread` to null; `HeadlessUnitTestSession.EnsureIsolatedApplication`).
- - After that, the FIRST thread that reads `Dispatcher.UIThread` gets a new dispatcher made on
-   itself, and that dispatcher becomes the UI thread (`Dispatcher.ThreadStorage.cs`:
-   `s_uiThread ?? CurrentDispatcher`, and the constructor's `s_uiThread ??= this`).
- - Each test's headless platform makes its own background render timer
-   (`SleepLoopRenderTimer`, the default because `ShouldRenderOnUIThread` is off). Nothing found
-   stops the old one when the test ends; its compositor stays in its render loop.
- - Every tick of that old timer calls `Dispatcher.UIThread.CheckAccess()` first
-   (`ServerCompositor.ExecuteRender`).
-So if an old timer thread ticks between the reset and the next test's setup, the timer thread
-becomes the UI thread, and the setup's `DefaultRenderLoop.Add` then fails `VerifyAccess` with
-exactly this message. A race in Avalonia's per-test setup; it needs only a window that rendered
-in an earlier test, which fits it being rare.
-
 ## B12 - After a panel was removed, its disk image file was still held once
 
 **Test:** `tests/RetroCommander.Core.Tests/NdfsPersistenceTests.cs`,
@@ -131,3 +82,7 @@ open (for example one that scans new files in %TEMP%). Which of the two it was i
 
 **2026-12-07, alone:** the same test run on its own 100 times (one test process each): 0 failures.
 So far it has failed only inside a full run of the Core tests, where other tests run before it.
+
+**Seen again 2026-12-07, run 9 of 20 (a later set of full runs):** the same message, on a build
+without the holder report. The test now names the process(es) holding the file when it fails
+(`FileHolders`, through Windows' Restart Manager; checked by `FileHoldersTests`).
