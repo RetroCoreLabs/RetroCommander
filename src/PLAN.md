@@ -1,16 +1,22 @@
 # Plan
 
-**Next:** B4 and B11 - catch each with its message in repeated full runs.
+**Next:** B11 and B12 - both caught with their messages on 2026-12-07; find what causes each.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B4 and B11** - repeated full test runs with every log kept, to catch each failure with its
-   message - needs nobody.
+1. **B4, B11 and B12** - B11 and B12 are caught with their messages (2026-12-07); find each cause.
+   B4 was not seen in 30 more full runs; it stays open until its message is caught.
 2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.
 3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
    (2026-12-06): tested earlier in other tools, not in RetroCommander; later, needs the cable and an
    ND machine on the adapter.
+   Serial, how (Ronny, 2026-12-07): two RC422Dev / HDLC gateway boards on USB serial ports with
+   their HDLC lines wired to each other. RetroCommander opens one board's port (`--link
+   hdlc_mode=serial serial_port=COMx`); the HDLC Gateway tool (HdlcGatewayTest repository) holds
+   the other board in its TcpClient role and forwards its frames to D100's HDLC port 10362. Both
+   boards at 307200 bit/s (`BAUD`). Not yet run: whether a board passes RetroIO's frames on
+   unchanged is still to be seen on the bench.
 4. **Mac keychain test** - needs a Mac; low priority.
 
 D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it

@@ -33,6 +33,9 @@ proved that this was the failure; if the test fails again, keep the message and 
 
 **2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
 
+**2026-12-07:** 20 more full runs with every log kept, memory and disk space recorded per run
+(commit 60-71 GB of 143.7 GB, C: 32-76 GB free); not seen. Two other tests failed once each (B11, B12).
+
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
 **Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
@@ -83,3 +86,32 @@ System.InvalidOperationException : The calling thread cannot access this object 
 methods in the same project touch window code (`MainWindow.FormatParityNotes`, `AppFrame.OpenWidth`,
 `SidebarItemViewModel`), but whether any of them reached the dispatcher first is not known, and the
 order of the tests is the same every run while this failed once. Not known what failed.
+
+**Seen again 2026-12-07, run 18 of 20:** the same message and the same stack, in
+`TickAll_LinksEveryKnownType_TickNone_RemovesThemAll`, the same test class
+(`SettingsFileAssociationsTests`) as the first time. The full stack shows where: Avalonia's
+`HeadlessUnitTestSession.EnsureIsolatedApplication` was building a new headless app for the test
+(`AppBuilder.SetupUnsafe` -> `AvaloniaHeadlessPlatform.Initialize` -> new `Compositor`), and adding
+to the render loop found it owned by another thread. So it fails inside Avalonia's per-test app
+setup, before the test's own code. Twice in 25 runs, both in this one class; why this class is not
+known. Not looked at yet: Avalonia's own code for that setup step.
+
+## B12 - After a panel was removed, its disk image file was still held once
+
+**Test:** `tests/RetroCommander.Core.Tests/NdfsPersistenceTests.cs`,
+`PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle`.
+
+**Seen:** 2026-12-07, once in 20 full runs (run 12). The test removes an NDFS panel through
+`PanelManager.RemovePanel` and then opens the image file with no sharing allowed. That open failed:
+
+```text
+System.IO.IOException : The process cannot access the file '...\Temp\rfs_ndfs_persist_<random>\persist.img' because it is being used by another process.
+   at RetroCommander.Core.Tests.NdfsPersistenceTests.PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle() NdfsPersistenceTests.cs:line 129
+```
+
+**What is known:** `RemovePanel` disposes the panel before it returns (PanelManager.cs). Windows
+gives this message both when this process still has the file open and when another program has it
+open (for example one that scans new files in %TEMP%). Which of the two it was is not known.
+
+**2026-12-07, alone:** the same test run on its own 100 times (one test process each): 0 failures.
+So far it has failed only inside a full run of the Core tests, where other tests run before it.
