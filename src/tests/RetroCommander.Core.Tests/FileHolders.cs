@@ -53,11 +53,22 @@ namespace RetroCommander.Core.Tests
                 if (result != ErrorMoreData)
                     return "not asked (RmGetList error " + result + ")";
 
+                // The list can grow between the call that asks how big it is and the call that reads
+                // it (another program opened the file meanwhile; seen 2026-12-07). The second call then
+                // answers ERROR_MORE_DATA with the new size, so ask again with that size, a few times.
                 RmProcessInfo[] infos = new RmProcessInfo[needed];
-                count = needed;
-                result = RmGetList(session, out needed, ref count, infos, out _);
-                if (result != 0)
-                    return "not asked (RmGetList error " + result + ")";
+                int tries = 0;
+                while (true)
+                {
+                    count = (uint)infos.Length;
+                    result = RmGetList(session, out needed, ref count, infos, out _);
+                    if (result == 0)
+                        break;
+                    tries++;
+                    if (result != ErrorMoreData || tries >= 5)
+                        return "not asked (RmGetList error " + result + " after " + tries + " tries)";
+                    infos = new RmProcessInfo[needed + 2];
+                }
 
                 StringBuilder text = new StringBuilder();
                 for (int i = 0; i < count; i++)
