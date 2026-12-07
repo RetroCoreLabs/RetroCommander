@@ -94,7 +94,23 @@ order of the tests is the same every run while this failed once. Not known what 
 (`AppBuilder.SetupUnsafe` -> `AvaloniaHeadlessPlatform.Initialize` -> new `Compositor`), and adding
 to the render loop found it owned by another thread. So it fails inside Avalonia's per-test app
 setup, before the test's own code. Twice in 25 runs, both in this one class; why this class is not
-known. Not looked at yet: Avalonia's own code for that setup step.
+known.
+
+**Cause found by reading Avalonia 12.1.3's code (not yet proven by a run), 2026-12-07:**
+ - Before each test Avalonia forgets which thread is the UI thread (`Dispatcher.ResetGlobalState`
+   sets `s_uiThread` to null; `HeadlessUnitTestSession.EnsureIsolatedApplication`).
+ - After that, the FIRST thread that reads `Dispatcher.UIThread` gets a new dispatcher made on
+   itself, and that dispatcher becomes the UI thread (`Dispatcher.ThreadStorage.cs`:
+   `s_uiThread ?? CurrentDispatcher`, and the constructor's `s_uiThread ??= this`).
+ - Each test's headless platform makes its own background render timer
+   (`SleepLoopRenderTimer`, the default because `ShouldRenderOnUIThread` is off). Nothing found
+   stops the old one when the test ends; its compositor stays in its render loop.
+ - Every tick of that old timer calls `Dispatcher.UIThread.CheckAccess()` first
+   (`ServerCompositor.ExecuteRender`).
+So if an old timer thread ticks between the reset and the next test's setup, the timer thread
+becomes the UI thread, and the setup's `DefaultRenderLoop.Add` then fails `VerifyAccess` with
+exactly this message. A race in Avalonia's per-test setup; it needs only a window that rendered
+in an earlier test, which fits it being rare.
 
 ## B12 - After a panel was removed, its disk image file was still held once
 
