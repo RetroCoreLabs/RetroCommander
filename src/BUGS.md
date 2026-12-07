@@ -118,3 +118,15 @@ server's calls. All now use the window's or control's own `Dispatcher`, and
 `HeadlessRenderThreadTests.TheApp_NeverAsksTheGlobalUiThreadDispatcher` fails if one comes back.
 Which of them took the UI thread in the failing runs is NOT known; open until repeated full runs
 stay clean.
+
+**Not enough either (2026-12-07):** B11 failed once more in the 20 full runs after the second fix
+(run 12), same test class. The server pane tests and this class run together 50 times: 0 failures.
+
+**Probable cause, read in RetroFrame's code (not yet proven by a run):** RetroFrame's settings page,
+Storage section (`StorageSettings.cs:185` in the RetroFrame repository), counts the settings folder's
+size with `Task.Run(...).ContinueWith(t => Dispatcher.UIThread.Post(...), TaskScheduler.Default)`, so
+the continuation reads the global `Dispatcher.UIThread` on a pool thread. Every test in
+`SettingsFileAssociationsTests` opens the settings page, so each starts such a count; one finishing
+during the next test's setup would take the UI thread, which fits the failure always being in this
+class. Sent to the RetroFrame owner (ui-style-guide) to post to the control's own Dispatcher; then a
+package bump here and repeated full runs.
