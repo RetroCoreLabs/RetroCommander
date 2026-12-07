@@ -94,39 +94,5 @@ after the report's retry fix): not seen. In one of them, while a test held a bra
 list grow between two calls). That fits another program opening new files in %TEMP%, but it is not
 shown to be what held persist.img.
 
-## B11 - A desktop test failed while the screenless Avalonia was starting (reopened)
-
-**Message (every time):** `System.InvalidOperationException : The calling thread cannot access this
-object because a different thread owns it.`, thrown inside Avalonia's per-test app setup
-(`HeadlessUnitTestSession.EnsureIsolatedApplication` -> `AvaloniaHeadlessPlatform.Initialize` ->
-new `Compositor` -> `DefaultRenderLoop.Add` -> `VerifyAccess`), before the test's own code. Seen 3
-times, always in `SettingsFileAssociationsTests` (2026-12-06 run 3 of 5; 2026-12-07 run 18 of 20;
-2026-12-07 run 5 of 20, AFTER the first fix). The tests listed just before that class are
-`ServerPaneTests` (server panes, whose connections raise events from background threads).
-
-**What is known (read in Avalonia 12.1.3's code):** before each test Avalonia forgets its UI thread,
-and the first thread that then reads the global `Dispatcher.UIThread` becomes it. Any background
-thread doing that in the gap between two tests causes this failure.
-
-**First fix (c966ece):** the test app renders on the test's own thread (no background render timer
-thread). Not enough: it came back once in the next 60 runs.
-
-**Second fix (2026-12-07):** the app itself asked the global `Dispatcher.UIThread` from background
-threads: the connection state handler in MainWindow (RetroIO raises it on whatever thread noticed
-the change), the mount dialog's start-up detection (a pool thread after 100 ms), and the MCP
-server's calls. All now use the window's or control's own `Dispatcher`, and
-`HeadlessRenderThreadTests.TheApp_NeverAsksTheGlobalUiThreadDispatcher` fails if one comes back.
-Which of them took the UI thread in the failing runs is NOT known; open until repeated full runs
-stay clean.
-
-**Not enough either (2026-12-07):** B11 failed once more in the 20 full runs after the second fix
-(run 12), same test class. The server pane tests and this class run together 50 times: 0 failures.
-
-**Probable cause, read in RetroFrame's code (not yet proven by a run):** RetroFrame's settings page,
-Storage section (`StorageSettings.cs:185` in the RetroFrame repository), counts the settings folder's
-size with `Task.Run(...).ContinueWith(t => Dispatcher.UIThread.Post(...), TaskScheduler.Default)`, so
-the continuation reads the global `Dispatcher.UIThread` on a pool thread. Every test in
-`SettingsFileAssociationsTests` opens the settings page, so each starts such a count; one finishing
-during the next test's setup would take the UI thread, which fits the failure always being in this
-class. Sent to the RetroFrame owner (ui-style-guide) to post to the control's own Dispatcher; then a
-package bump here and repeated full runs.
+**2026-12-07, evening:** 60 more full runs (20 on the second B11 fix, 40 on RetroFrame 89c3ab8):
+not seen. B4 not seen in them either.
