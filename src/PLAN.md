@@ -1,10 +1,10 @@
 # Plan
 
-**Next:** B12 - repeated full runs until it fails again and names the process holding the file.
+**Next:** B11 (reopened) and B12 - repeated full runs; B11 must stay clean, B12 must name its holder.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B4 and B12** - B12 now names who holds the file when it fails (2026-12-07); catch it again.
+1. **B4, B11 and B12** - B11 came back after its first fix; second fix in (2026-12-07). B12 names who holds the file when it fails.
    B4 was not seen in 30 more full runs; it stays open until its message is caught.
 2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.

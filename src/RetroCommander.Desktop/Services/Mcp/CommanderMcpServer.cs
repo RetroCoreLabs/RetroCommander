@@ -170,7 +170,9 @@ internal sealed class CommanderMcpServer : IAsyncDisposable
     {
         try
         {
-            string answer = await Dispatcher.UIThread.InvokeAsync(() => window.RunForMcp(tool, arguments));
+            // The MCP server answers on its own threads; the call goes to the window's own dispatcher,
+            // never the global Dispatcher.UIThread, which a background thread can claim (defect B11).
+            string answer = await window.Dispatcher.InvokeAsync(() => window.RunForMcp(tool, arguments));
             return Result(answer, false);
         }
         catch (ArgumentException ex)

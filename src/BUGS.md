@@ -93,3 +93,28 @@ after the report's retry fix): not seen. In one of them, while a test held a bra
 %TEMP%, another process opened that file at the same moment (the report's own test saw the holder
 list grow between two calls). That fits another program opening new files in %TEMP%, but it is not
 shown to be what held persist.img.
+
+## B11 - A desktop test failed while the screenless Avalonia was starting (reopened)
+
+**Message (every time):** `System.InvalidOperationException : The calling thread cannot access this
+object because a different thread owns it.`, thrown inside Avalonia's per-test app setup
+(`HeadlessUnitTestSession.EnsureIsolatedApplication` -> `AvaloniaHeadlessPlatform.Initialize` ->
+new `Compositor` -> `DefaultRenderLoop.Add` -> `VerifyAccess`), before the test's own code. Seen 3
+times, always in `SettingsFileAssociationsTests` (2026-12-06 run 3 of 5; 2026-12-07 run 18 of 20;
+2026-12-07 run 5 of 20, AFTER the first fix). The tests listed just before that class are
+`ServerPaneTests` (server panes, whose connections raise events from background threads).
+
+**What is known (read in Avalonia 12.1.3's code):** before each test Avalonia forgets its UI thread,
+and the first thread that then reads the global `Dispatcher.UIThread` becomes it. Any background
+thread doing that in the gap between two tests causes this failure.
+
+**First fix (c966ece):** the test app renders on the test's own thread (no background render timer
+thread). Not enough: it came back once in the next 60 runs.
+
+**Second fix (2026-12-07):** the app itself asked the global `Dispatcher.UIThread` from background
+threads: the connection state handler in MainWindow (RetroIO raises it on whatever thread noticed
+the change), the mount dialog's start-up detection (a pool thread after 100 ms), and the MCP
+server's calls. All now use the window's or control's own `Dispatcher`, and
+`HeadlessRenderThreadTests.TheApp_NeverAsksTheGlobalUiThreadDispatcher` fails if one comes back.
+Which of them took the UI thread in the failing runs is NOT known; open until repeated full runs
+stay clean.

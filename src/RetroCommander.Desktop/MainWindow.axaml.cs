@@ -427,9 +427,12 @@ public partial class MainWindow : Window
             connection.StateChanged += OnConnectionStateChanged;
     }
 
+    // RetroIO raises this on whatever thread noticed the change, often a background one. Hand it to
+    // THIS window's own dispatcher: asking the global Dispatcher.UIThread from a background thread can
+    // make that thread the UI thread at the wrong moment (between two headless tests; defect B11).
     private void OnConnectionStateChanged(ConnectedFileSource source, ConnectionState state, string? reason)
     {
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        Dispatcher.Post(() =>
         {
             UpdateConnectionUi(true);
             UpdateConnectionUi(false);
@@ -659,7 +662,7 @@ public partial class MainWindow : Window
         if (e.Property == TextBox.TextProperty && sender is TextBox box && !box.IsFocused)
         {
             // After layout: before it the box has no width yet and does not scroll.
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => box.CaretIndex = box.Text?.Length ?? 0, Avalonia.Threading.DispatcherPriority.Loaded);
+            box.Dispatcher.Post(() => box.CaretIndex = box.Text?.Length ?? 0, Avalonia.Threading.DispatcherPriority.Loaded);
         }
     }
 
