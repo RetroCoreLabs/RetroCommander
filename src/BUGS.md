@@ -35,6 +35,7 @@ proved that this was the failure; if the test fails again, keep the message and 
 
 **2026-12-07:** 20 more full runs with every log kept, memory and disk space recorded per run
 (commit 60-71 GB of 143.7 GB, C: 32-76 GB free); not seen. Two other tests failed once each (B11, fixed since; B12).
+Then 60 more full runs the same day: not seen.
 
 ## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
 
@@ -86,3 +87,9 @@ So far it has failed only inside a full run of the Core tests, where other tests
 **Seen again 2026-12-07, run 9 of 20 (a later set of full runs):** the same message, on a build
 without the holder report. The test now names the process(es) holding the file when it fails
 (`FileHolders`, through Windows' Restart Manager; checked by `FileHoldersTests`).
+
+**2026-12-07, later:** 40 more full runs with the holder report in the build (20 before and 20
+after the report's retry fix): not seen. In one of them, while a test held a brand-new file in
+%TEMP%, another process opened that file at the same moment (the report's own test saw the holder
+list grow between two calls). That fits another program opening new files in %TEMP%, but it is not
+shown to be what held persist.img.
