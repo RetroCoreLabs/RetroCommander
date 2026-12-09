@@ -117,4 +117,13 @@ acknowledged them at link level and never answered.
 **Not known:** why D100 does not answer. Reading, not validated: the old session's unacknowledged
 messages carried over to the new connection, and D100 does not take the fresh count after them. The
 XMSG node and its Ethernet link belong to the retroserver session, so it was handed there with the capture (through the RetroIO session)
-(2026-12-09). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
+(2026-12-09).
+
+**retroserver's decoding (2026-12-09; matches the frame groups seen here):** the fault is at the link
+level, before XMSG. Our connection request and D100's own cross: D100 confirms ours as link 0693 and
+asks for its own as link 0694 in the same millisecond. We confirm 0694 and send everything there; D100
+acknowledges it but XMSG never answers, and it repeats its confirm for 0693, which we never answer,
+then refuses with reason 0105. RetroIO's link layer takes a confirm only while reopening, and sends to
+whichever link id arrived last. What a real ND machine does when two connection requests cross is not
+known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
+two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
