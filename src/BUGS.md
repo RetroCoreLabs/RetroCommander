@@ -64,6 +64,20 @@ card), so the RetroCore session (retrocore-0f) took it and keeps it in RetroCore
 **If it happens again, do NOT restart D100:** capture line 2 as above, then tell the RetroCore
 session first, so it can read the HDLC card's state through D100's debug port before the restart.
 
+**Seen again 2026-12-09, over the real serial cable, on this repository's own D100 copy** (RetroCore.exe built
+2026-12-08 23:17, RetroIO packages 0.1.0-local.20261207184500, which do not have RetroIO's resend on T1).
+Path: RetroCommander on COM18 (Pico RC422Dev 0.2.0) -> real HDLC wire at 307200 bit/s -> ESP board on COM10
+(HDLCGW 0.3.5) -> HDLC Gateway tool, pane A forwarding over TCP -> the copy's HDLC line 2 (port 20662).
+From the tool's frame list: the link came up at 17:51:11.5 and requests and replies went both ways for
+about 1.7 s. At 17:51:13.192 we sent I N(S)=3 N(R)=3 (40 bytes); at 17:51:13.222 D100 answered RR N(R)=3,
+so it did not take frame 3. Our polls (RR with P) at 16.26, 19.28 and 22.30 got no answer, nor did the
+link restarts (SABM) from 17:51:23 on, nor a second run at 17:52:22. The TCP connection stayed up. So the
+serial path itself carries the frames; the stall is the one RetroIO's resend on T1 (266724cf) recovers
+from, which this build does not have yet.
+The copy's debugger (DAP, port 20600) took the connection but answered nothing, not even `initialize`,
+so the HDLC card's state could not be read (Ronny chose to read it, then stop the copy). The copy was
+then stopped by its PID.
+
 ## B12 - After a panel was removed, its disk image file was still held once
 
 **Test:** `tests/RetroCommander.Core.Tests/NdfsPersistenceTests.cs`,
