@@ -14,6 +14,7 @@ using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
+using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.FileSources;
 
 namespace RetroCommander.Core.Tests;
@@ -239,6 +240,67 @@ public class CosmosD100Tests
         await panel.DeleteAsync(written);
         await panel.RefreshAsync();
         Assert.That(Names(panel), Does.Not.Contain("RCUDP:DATA"));
+    }
+
+    /// <summary>
+    /// The same machine over Ethernet straight on a network adapter of this computer, through Npcap: the
+    /// ND-Loopback adapter (192.168.199.1), with D100's card on it in its RetroCore.ini
+    /// (<c>device add ETH 0 --net=select:192.168.199</c>), as system 19999 with D100 (system 100) as the
+    /// nearest machine. The adapter is picked from the choices RetroIO lists, by its name, so no
+    /// machine-specific adapter id is written here.
+    /// </summary>
+    [Test]
+    public async Task D100_OverEthernetOnANetworkAdapter_ListsWritesReadsDeletes()
+    {
+        FileSourceConnections connections = new FileSourceConnections();
+        IFileSourceKind kind = connections.Find("cosmos")!;
+        ((IStatefulKind)kind).StateFolder = Path.Combine(_dir, "cosmos-state");
+        ISharedSettingsKind shared = (ISharedSettingsKind)kind;
+        OptionDescription adapters = shared.SharedSettingsOptions[FindIndex(shared, "ethernet_adapter")];
+        string? adapter = null;
+        for (int i = 0; i < adapters.Choices.Count && adapter == null; i++)
+        {
+            if (adapters.ChoiceLabels[i].Contains("ND-Loopback", StringComparison.Ordinal))
+                adapter = adapters.Choices[i];
+        }
+
+        Assert.That(adapter, Is.Not.Null, "the ND-Loopback adapter is listed (Npcap installed, adapter present)");
+        Dictionary<string, string> link = new Dictionary<string, string>
+        {
+            ["system"] = "19999",
+            ["link"] = "ethernet",
+            ["ethernet_mode"] = "adapter",
+            ["ethernet_adapter"] = adapter!,
+            ["peer_system"] = "100",
+        };
+        Assert.That(shared.CheckSharedSettings(link), Is.Null);
+        shared.ApplySharedSettings(link);
+
+        using FileSourcePanel panel = await FileSourceConnections.OpenAsync(kind, new Dictionary<string, string>());
+        Assert.That(Names(panel), Does.Contain("D100"), "the machines are the top level");
+        await panel.NavigateIntoAsync(Find(panel, "D100"));
+        Assert.That(panel.CurrentPath, Is.EqualTo("/D100"));
+
+        byte[] bytes = new byte[1500];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)('0' + (i % 10));
+        using (MemoryStream content = new MemoryStream(bytes))
+        {
+            await panel.CreateFileAsync("RCNIC:DATA", content);
+        }
+
+        await panel.RefreshAsync();
+        IFileSystemEntry written = Find(panel, "RCNIC:DATA");
+        using (Stream s = await written.OpenReadAsync())
+        using (MemoryStream back = new MemoryStream())
+        {
+            await s.CopyToAsync(back);
+            Assert.That(back.ToArray(), Is.EqualTo(bytes));
+        }
+
+        await panel.DeleteAsync(written);
+        await panel.RefreshAsync();
+        Assert.That(Names(panel), Does.Not.Contain("RCNIC:DATA"));
     }
 
     /// <summary>

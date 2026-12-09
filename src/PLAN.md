@@ -31,6 +31,15 @@ D100 tests: 2 of 2 in 5 minutes). They are slow because D100 sends its file list
 about four a second (seen in a capture of line 2). The copy was then stopped and deleted; make it again
 for the next live test. The two Ethernet tests need a private hub port from the retroserver session.
 
+COSMOS straight on a network card (RetroIO cbc6a7c) was run from RetroCommander the same day: the copy's
+card on the ND-Loopback adapter (`device add ETH 0 --net=pcap:ND-Loopback`; `--net=select` stops at a
+menu), RetroCommander on the same adapter as system 19999. 7 of 11 runs passed; the other 4 did not
+start (BUGS.md B13, with RetroIO).
+
+B9 retest: waits for a RetroIO package with the resend on T1 (RetroIO 266724cf). Ronny, 2026-12-09: no
+RetroIO package until another session's uncommitted disc-image and compression work is committed; the
+RetroIO session sends the stamp.
+
 ## Outstanding
 
 - **A safe place for a kept password, Mac (Ronny, 2026-11-30; low priority 2026-12-05):** the Mac

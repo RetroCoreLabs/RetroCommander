@@ -96,3 +96,25 @@ shown to be what held persist.img.
 
 **2026-12-07, evening:** 60 more full runs (20 on the second B11 fix, 40 on RetroFrame 89c3ab8):
 not seen. B4 not seen in them either.
+
+## B13 - COSMOS over a network card sometimes does not start after the session before it
+
+**Test:** `tests/RetroCommander.Core.Tests/CosmosD100Tests.cs`,
+`D100_OverEthernetOnANetworkAdapter_ListsWritesReadsDeletes` (explicit; needs Npcap, the ND-Loopback
+adapter and this repository's own D100 copy with `device add ETH 0 --net=pcap:ND-Loopback`).
+
+**Seen:** 2026-12-09, 4 of 11 runs against the copy (RetroIO packages 0.1.0-local.20261207184500):
+`The COSMOS link did not come up within 30 s`, always at the start, never part-way. The other 7 runs
+listed, wrote, read back and deleted a file (4 to 6 minutes each).
+
+**What a capture of one failure shows (ND-Loopback, 15:13 to 15:24):** the run before it passed, but
+D100 sent two last data frames (link sequence 3d and 3e) after the test process had ended; nobody
+acknowledged them and D100 kept sending them. When the next run started the link, D100's first two data
+frames on the new connection were those same two old frames, still at the old message count. Then
+RetroCommander sent its reachability request (FFFF) and its first request at a fresh count. D100
+acknowledged them at link level and never answered.
+
+**Not known:** why D100 does not answer. Reading, not validated: the old session's unacknowledged
+messages carried over to the new connection, and D100 does not take the fresh count after them. The
+XMSG node and its Ethernet link belong to the retroserver session, so it was handed there with the capture (through the RetroIO session)
+(2026-12-09). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
