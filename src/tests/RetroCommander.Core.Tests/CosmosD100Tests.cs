@@ -24,8 +24,12 @@ namespace RetroCommander.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <para><b>What it needs, and why it is explicit</b></para>
-/// It runs only when asked for by name: D100 must be running (its HDLC line 2 listens on TCP 10362
-/// on this computer) and must know our system number 19999. When asked for and D100 is not there,
+/// Since 2026-12-09 (Ronny) the D100 used is this repository's own copy, never the real D100 (whose line 2 is
+/// TCP 10362): PLAN.md says how it is made, on port block 20600. The two Ethernet tests below still need a hub
+/// or a network setup of their own; the copy has its Ethernet line switched off, so ask the retroserver session
+/// for a private hub port before running them.
+/// It runs only when asked for by name: D100 must be running (its HDLC line 2 listens on TCP 20662
+/// on this computer; that is this repository's own copy of D100, never the real one, see PLAN.md) and must know our system number 19999. When asked for and D100 is not there,
 /// it fails; it never skips.
 /// <para><b>What it proves</b></para>
 /// Every step goes through what any kind would use: the shared settings kept in a store (in the
@@ -33,7 +37,7 @@ namespace RetroCommander.Core.Tests;
 /// panel, and <see cref="FolderLogin"/>. Only the kind's id, "cosmos", is named.
 /// </remarks>
 [TestFixture]
-[Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362")]
+[Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 20662")]
 [Category("RealNetwork")]
 public class CosmosD100Tests
 {
@@ -76,7 +80,7 @@ public class CosmosD100Tests
             ["link"] = "hdlc",
             ["hdlc_mode"] = ((ISharedSettingsKind)kind).SharedSettingsOptions[FindIndex((ISharedSettingsKind)kind, "hdlc_mode")].Default,
             ["hdlc_host"] = "127.0.0.1",
-            ["hdlc_port"] = "10362",
+            ["hdlc_port"] = "20662",
         });
         Assert.That(store.Apply(kind), Is.Null);
 
@@ -255,7 +259,7 @@ public class CosmosD100Tests
             ["link"] = "hdlc",
             ["hdlc_mode"] = shared.SharedSettingsOptions[FindIndex(shared, "hdlc_mode")].Default,
             ["hdlc_host"] = "127.0.0.1",
-            ["hdlc_port"] = "10362",
+            ["hdlc_port"] = "20662",
         };
         Assert.That(shared.CheckSharedSettings(link), Is.Null);
         shared.ApplySharedSettings(link);
@@ -295,7 +299,7 @@ public class CosmosD100Tests
             ["link"] = "hdlc",
             ["hdlc_mode"] = shared.SharedSettingsOptions[FindIndex(shared, "hdlc_mode")].Default,
             ["hdlc_host"] = "127.0.0.1",
-            ["hdlc_port"] = "10362",
+            ["hdlc_port"] = "20662",
         };
         Assert.That(shared.CheckSharedSettings(link), Is.Null);
         shared.ApplySharedSettings(link);

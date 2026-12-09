@@ -25,6 +25,12 @@ block 20600: HDLC line 2 (XMSG) 20662, HDLC line 1 20664, terminal 20610, consol
 20600, with the hub line (Ethernet, 5010) commented out. The ports named above for earlier tests
 (10362, 10364, 5010) are the real D100's and are history.
 
+2026-12-09: the copy was made, booted like the real D100 and the COSMOS tests over HDLC line 2 passed
+against it (`CosmosD100Tests` without the two Ethernet ones: 3 of 3 in 13 minutes; `CliLinkTests`
+D100 tests: 2 of 2 in 5 minutes). They are slow because D100 sends its file list one entry at a time,
+about four a second (seen in a capture of line 2). The copy was then stopped and deleted; make it again
+for the next live test. The two Ethernet tests need a private hub port from the retroserver session.
+
 ## Outstanding
 
 - **A safe place for a kept password, Mac (Ronny, 2026-11-30; low priority 2026-12-05):** the Mac

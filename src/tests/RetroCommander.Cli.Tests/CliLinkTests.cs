@@ -80,16 +80,16 @@ namespace RetroCommander.Cli.Tests
             Assert.That(err, Does.Contain("--state"));
         }
 
-        // Against D100 (RetroCore, HDLC line 2 on TCP 10362), as system 19999: the machines are listed.
+        // Against D100 (RetroCore, HDLC line 2 on TCP 20662), as system 19999: the machines are listed.
         [Test]
-        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362")]
+        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 20662")]
         [Category("RealNetwork")]
         public async Task D100_IsListed_WithTheLinkOnTheCommandLine()
         {
             (int code, string listed, string err) = await Run(
                 "ls", "cosmos://",
                 "--link", "system=19999", "--link", "link=hdlc",
-                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=10362",
+                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=20662",
                 "--state", _dir);
             Assert.That(code, Is.EqualTo(0), err);
             Assert.That(listed, Does.Contain("D100"));
@@ -98,7 +98,7 @@ namespace RetroCommander.Cli.Tests
             (code, listed, err) = await Run(
                 "ls", "cosmos:///D100",
                 "--link", "system=19999", "--link", "link=hdlc",
-                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=10362",
+                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=20662",
                 "--state", _dir);
             Assert.That(code, Is.EqualTo(0), err);
             Assert.That(listed, Is.Not.Empty);
@@ -111,14 +111,14 @@ namespace RetroCommander.Cli.Tests
         // not hold. Without the fix in CliApp it is an unhandled exception too (checked 2026-12-06). copy-in
         // is no good for this: it reports each file's error itself, before the place that was fixed.
         [Test]
-        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 10362")]
+        [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 20662")]
         [Category("RealNetwork")]
         public async Task D100_AMachineItDoesNotKnow_IsAnErrorNotACrash()
         {
             (int code, string shown, string err) = await Run(
                 "ls", "cosmos:///D999",
                 "--link", "system=19999", "--link", "link=hdlc",
-                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=10362",
+                "--link", "hdlc_host=127.0.0.1", "--link", "hdlc_port=20662",
                 "--state", _dir);
             Assert.That(code, Is.EqualTo(1), shown + err);
             Assert.That(err, Does.StartWith("error: "));
