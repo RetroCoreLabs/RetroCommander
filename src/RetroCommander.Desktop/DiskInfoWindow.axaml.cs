@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
@@ -337,7 +338,7 @@ public partial class DiskInfoWindow : Window
         {
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Avalonia.Application.Current?.FindResource("FluentTextSecondaryBrush") as Avalonia.Media.IBrush
+            Foreground = Avalonia.Application.Current?.FindResource("UiTextSecondaryBrush") as Avalonia.Media.IBrush
         };
         swatchAndLabel.Children.Add(labelText);
 

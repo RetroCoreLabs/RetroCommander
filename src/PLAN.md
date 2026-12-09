@@ -1,12 +1,32 @@
 # Plan
 
-**Next:** the Mac keychain test on a Mac; COSMOS serial and network-adapter links on a machine.
+**Next:** B12 - when it fails again it names the process holding the file; B4 likewise waits for its message.
+
+## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
+
+1. **B4 and B12** - not seen in the last 60 full runs (2026-12-07). B12 names who holds the file when it fails.
+   B4 was not seen in 30 more full runs; it stays open until its message is caught.
+2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
+   line 2 if it happens again.
+3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
+   (2026-12-06): tested earlier in other tools, not in RetroCommander; later, needs the cable and an
+   ND machine on the adapter.
+   Serial, how (Ronny, 2026-12-07): two RC422Dev / HDLC gateway boards on USB serial ports with
+   their HDLC lines wired to each other. RetroCommander opens one board's port (`--link
+   hdlc_mode=serial serial_port=COMx`); the HDLC Gateway tool (HdlcGatewayTest repository) holds
+   the other board in its TcpClient role and forwards its frames to D100's HDLC port 10362. Both
+   boards at 307200 bit/s (`BAUD`). Not yet run: whether a board passes RetroIO's frames on
+   unchanged is still to be seen on the bench.
+4. **Mac keychain test** - needs a Mac; low priority.
+
+D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it
+is not running.
 
 ## Outstanding
 
-- **A safe place for a kept password, Mac (Ronny, 2026-11-30):** the Mac keychain is written
-  (`MacKeychainStore`, through Security.framework) but has never run on a Mac. To do: run the explicit
-  test `TheMacKeychain_KeepsReadsAndRemovesASecret` on a Mac (Ronny: build now, test later).
+- **A safe place for a kept password, Mac (Ronny, 2026-11-30; low priority 2026-12-05):** the Mac
+  keychain is written (`MacKeychainStore`, through Security.framework) but has never run on a Mac.
+  To do: run the explicit test `TheMacKeychain_KeepsReadsAndRemovesASecret` on a Mac.
 
 The rule (Ronny, 2026-11-29): RetroCommander hard-codes nothing RetroIO knows. Formats, servers,
 options and file properties come from RetroIO metadata; when that is not enough, RetroIO gets more.
@@ -15,17 +35,19 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - Servers proved: FTP, FTPS and SFTP against the Linux test machine as test1 (`FtpServerTests`,
   `SftpServerTests`, explicit); TNFS and Econet against RetroIO's own servers; Econet against Acorn's
   Level 3 file server 1.25 in BeebEm (`EconetLevel3Tests`, explicit, 2026-11-30).
-- **COSMOS, what is left:** works in the Open window, through the shared link settings and the
-  per-machine login, and is proved against D100 over its HDLC line 2 (TCP 10362), as system 19999
-  (`CosmosD100Tests`, explicit; about 4 minutes). D100's HDLC line 1 (TCP 10364) is set up for another use (Ronny,
-  2026-11-30); line 2 is the one to use. HDLC over a serial port
-  and Ethernet straight on a network adapter (Npcap) are offered in the Open window (RetroIO 3c5a045,
-  cbc6a7c) but have never run against a machine: they need a serial cable to D100 and an ND machine
-  on a network adapter; its Ethernet over UDP
-  and TCP has never run against a machine. A file kept in several versions (NAME:TYPE;N) has not
-  been read on a machine. The CLI has no way yet to give the shared link settings.
-- **Properties of a folder on this computer** are still listed as the panel gives them, with no
-  editor, until RetroIO makes the local folder a file source.
+- **COSMOS, what is proved:** the Open window, the shared link settings and the per-machine login,
+  against D100 as system 19999 (`CosmosD100Tests`, explicit): over its HDLC line 2 (TCP 10362;
+  line 1 on 10364 is for another use, Ronny 2026-11-30), and over Ethernet on TCP through the hub on
+  127.0.0.1:5010 that D100's Ethernet card dials (RetroServer runs it; 2026-12-05, list, write, read
+  and delete), and over Ethernet on UDP multicast with D100's card switched to `--net=udp` for the
+  test (2026-12-05; the ini was put back to the TCP hub afterwards). An empty file reads as no bytes
+  (RetroIO 9657cbc). A file kept in several versions lists each version as NAME:TYPE;N and each reads
+  (`RCVER:DATA`, made on D100 for the test, 2026-12-05), version 2, never written and 0 pages on disc,
+  as no bytes (RetroIO 0fcbbae; D100's SINTRAN error 18 is "No such page"). A refusal from the machine is an error
+  line from the CLI, not a crash. The CLI takes the link with `--link KEY=VALUE` and opens a machine as
+  `cosmos:///D100` (`CliLinkTests`). HDLC over a serial port and Ethernet straight on a network
+  adapter (Npcap) are offered (RetroIO 3c5a045, cbc6a7c); not yet run from RetroCommander.
+- **Properties of a file on this computer** are shown and changed through RetroIO's local folder source (read-only, hidden and the three dates; RetroIO de7de47, `HostPropertiesUiTests`).
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
   properties of their own.
 - B4 in `BUGS.md`: the suspected cause (a whole blank disk made in memory) is removed and measured;

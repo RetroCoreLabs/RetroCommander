@@ -3,360 +3,456 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="using:RetroCommander.Desktop"
+        xmlns:frame="using:RetroFrame.Avalonia.Controls"
         xmlns:controls="using:RetroCommander.Desktop.Controls"
         xmlns:fluentIcons="using:FluentIcons.Avalonia"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="RetroCommander.Desktop.MainWindow"
-        Title="RetroCommander - Retro Filesystem Manager"
+        Title="RetroCommander"
         Width="1200" Height="700"
         MinWidth="800" MinHeight="500"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}">
+        Background="{DynamicResource UiWindowBrush}">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
-        <!-- Menu Bar -->
-        <Menu Grid.Row="0" Background="{DynamicResource FluentBackgroundSecondaryBrush}">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Mount" Click="OnF9Mount" InputGesture="F9"/>
-                <!-- ONE entry point for creating any image format (NDFS / PC / Commodore).
-                     The old separate "New Commodore Disk..." item is now a format in this dialog. -->
-                <MenuItem Header="_New Image..." Click="OnF2NewImage" InputGesture="F2"/>
-                <!-- Raw (.img/.hdd) <-> fixed VHD (.vhd); always writes a new file. -->
-                <MenuItem Header="_Convert disk image..." Click="OnConvertDiskImageClick"/>
-                <!-- Disk Info is always available: NDFS panels get the rich NDFS window,
-                     every other filesystem gets the generic VolumeInfo window. -->
-                <MenuItem Header="Disk _Info..." Click="OnDiskInfoClick"/>
-                <MenuItem Header="NDFS Disk _Info..." Name="NdfsDiskInfoMenuItem"
-                          Click="OnNdfsDiskInfoClick" IsVisible="False"/>
-                <MenuItem Header="Directory _listing..." Name="ListingMenuItem"
-                          Click="OnListingClick" IsVisible="False"/>
-                <Separator/>
-                <MenuItem Header="_Settings..." Click="OnSettingsClick"/>
-                <Separator/>
-                <MenuItem Header="E_xit" Click="OnF10Quit" InputGesture="F10"/>
-            </MenuItem>
-            <MenuItem Header="_Help">
-                <MenuItem Header="_Help" Click="OnF1Help" InputGesture="F1"/>
-                <MenuItem Header="_Log" Click="OnLogClick"/>
-                <MenuItem Header="Supported _formats..." Click="OnSupportedFormatsClick"/>
-                <MenuItem Header="_About" Click="OnAboutClick"/>
-            </MenuItem>
-        </Menu>
+    <!-- The frame every Retro app uses (RetroFrame AppFrame, UI style guide sections 1 and 2): title row with the
+         side-panel button and the menu, side panel (open, narrow strip, hidden: button or Ctrl+B), error strip,
+         the two panes, the F-key row and the bottom row. -->
+    <frame:AppFrame Name="Frame" AppName="RetroCommander" WorkMargin="12" StatusText="Ready">
+        <!-- What is being worked on: the active pane's drive, folder, disk image or server. The app's name is in the
+             window's own title (UI style guide section 12). -->
+        <frame:AppFrame.TitleSubject>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                <frame:ItemTile Name="SubjectTile"/>
+                <TextBlock Name="SubjectName" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
+        </frame:AppFrame.TitleSubject>
+        <frame:AppFrame.TitleMenu>
+                <!-- Every item names its command in Tag (MainWindow.Commands.cs); keys and F-key buttons run the same one. -->
+                <Menu Name="AppMenu">
+                    <MenuItem Header="_File">
+                        <!-- ONE entry point for creating any image format (NDFS / PC / Commodore).
+                             The old separate "New Commodore Disk..." item is now a format in this dialog. -->
+                        <MenuItem Header="_New image..." Tag="ui.image.new" InputGesture="F2"/>
+                        <MenuItem Header="_View" Tag="ui.file.view" InputGesture="F3"/>
+                        <MenuItem Header="_Edit" Tag="ui.file.edit" InputGesture="F4"/>
+                        <Separator/>
+                        <!-- Raw (.img/.hdd) <-> fixed VHD (.vhd); always writes a new file. -->
+                        <MenuItem Header="_Convert disk image..." Tag="ui.image.convert"/>
+                        <!-- Disk Info is always available: NDFS panels get the rich NDFS window,
+                             every other filesystem gets the generic VolumeInfo window. -->
+                        <MenuItem Header="Disk _info..." Tag="ui.disk.info"/>
+                        <MenuItem Header="N_DFS disk info..." Name="NdfsDiskInfoMenuItem"
+                                  Tag="ui.disk.ndfsinfo" IsVisible="False"/>
+                        <MenuItem Header="Directory _listing..." Name="ListingMenuItem"
+                                  Tag="ui.disk.listing" IsVisible="False"/>
+                        <Separator/>
+                        <MenuItem Header="_Settings..." Tag="ui.settings.open" InputGesture="Ctrl+OemComma"/>
+                        <Separator/>
+                        <MenuItem Header="E_xit" Tag="ui.app.quit" InputGesture="F10"/>
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem Header="_Copy" Tag="ui.file.copy" InputGesture="F5"/>
+                        <MenuItem Header="_Move" Tag="ui.file.move" InputGesture="F6"/>
+                        <MenuItem Header="_Rename..." Tag="ui.file.rename"/>
+                        <MenuItem Header="New _folder..." Tag="ui.folder.new" InputGesture="F7"/>
+                        <Separator/>
+                        <MenuItem Header="_Delete" Tag="ui.file.delete" InputGesture="F8"/>
+                    </MenuItem>
+                    <MenuItem Header="_View">
+                        <MenuItem Header="_Back" Tag="ui.pane.back"/>
+                        <MenuItem Header="_Up one folder" Tag="ui.pane.up"/>
+                        <MenuItem Header="_Refresh" Tag="ui.pane.refresh"/>
+                        <MenuItem Header="_Type a path" Tag="ui.path.edit" InputGesture="Ctrl+L"/>
+                        <MenuItem Header="_Other pane" Tag="ui.pane.switch" InputGesture="Tab"/>
+                        <Separator/>
+                        <MenuItem Header="_Side panel">
+                            <MenuItem Header="_Open" Tag="ui.sidepanel.set" CommandParameter="open"/>
+                            <MenuItem Header="_Narrow strip" Tag="ui.sidepanel.set" CommandParameter="narrow"/>
+                            <MenuItem Header="_Hidden" Tag="ui.sidepanel.set" CommandParameter="hidden"/>
+                        </MenuItem>
+                    </MenuItem>
+                    <!-- Below the separator: what is mounted now, filled when the menu opens (FillMountsMenu). -->
+                    <MenuItem Header="_Mounts" Name="MountsMenu">
+                        <MenuItem Header="_Mount..." Tag="ui.mount.open" InputGesture="F9"/>
+                        <Separator/>
+                    </MenuItem>
+                    <MenuItem Header="_Help">
+                        <MenuItem Header="_Help" Tag="ui.help.open" InputGesture="F1"/>
+                        <MenuItem Header="_Log" Tag="ui.log.open"/>
+                        <MenuItem Header="Supported _formats..." Tag="ui.formats.open"/>
+                        <MenuItem Header="_About" Tag="ui.about.open"/>
+                    </MenuItem>
+                </Menu>
+        </frame:AppFrame.TitleMenu>
 
-        <!-- Unified toolbar: Back + drive/folder hot-links + Mounts/Recents dropdowns -->
-        <controls:QuickAccessBar Grid.Row="1"
-                                 x:Name="QuickAccess"
-                                 ItemSelected="OnQuickAccessItemSelected"/>
+        <frame:AppFrame.SidePanel>
+                <controls:NavigationSidebar  
+                                           x:Name="NavigationSidebar"
+                                           ItemSelected="OnSidebarItemSelected"/>
+        </frame:AppFrame.SidePanel>
 
-        <!-- Main Content: Sidebar + Dual Panels -->
-        <Grid Grid.Row="3" ColumnDefinitions="200,5,*" Margin="5">
-            <!-- Navigation Sidebar -->
-            <controls:NavigationSidebar Grid.Column="0" 
-                                       x:Name="NavigationSidebar"
-                                       ItemSelected="OnSidebarItemSelected"/>
+        <!-- The two panes are the pinned Files tab; the settings open as a tab beside it (MainWindow.Tabs.cs). -->
+        <frame:AppFrame.Work>
+            <Grid Name="FilesPage">
+                <!-- Dual Panel Layout -->
+                <Grid ColumnDefinitions="*,5,*">
+                    <!-- Left Panel -->
+                    <Border Grid.Column="0" Classes="panel-border panel-active" x:Name="LeftPanelBorder" PointerPressed="OnLeftPanelClick">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <!-- Left Panel Header -->
+                            <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Name="BtnLeftBack" Tag="ui.pane.back" CommandParameter="left"
+                                                Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
+                                        </Button>
+                                        <Button Name="BtnLeftUp" Tag="ui.pane.up" CommandParameter="left"
+                                                Classes="icon" AutomationProperties.Name="Up one folder"
+                                                ToolTip.Tip="Go up one directory">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
+                                        </Button>
+                                    </StackPanel>
+                                    <DockPanel Grid.Column="1" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Name="LeftPanelFsType" Text="FAT32"/>
+                                        </Border>
+                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                        <Border Name="LeftConnectionBadge" DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="False">
+                                            <TextBlock Name="LeftConnectionText"/>
+                                        </Border>
+                                        <!-- The pane's folder: click (or Ctrl+L) to type a path, Enter goes there, Esc puts the old one back. -->
+                                        <TextBox Name="LeftPanelPath" Classes="pane-path" MinWidth="80" Margin="4,0,0,0" VerticalAlignment="Center"
+                                                 KeyDown="OnLeftPathKeyDown" LostFocus="OnLeftPathLostFocus"
+                                                 ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
+                                    </DockPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                        <Button Name="LeftConnectionButton" Tag="ui.pane.connection" CommandParameter="left" Height="22" Padding="6,0"
+                                                Classes="fluent-button" IsVisible="False"/>
+                                        <Button Name="BtnLeftRefresh" Tag="ui.pane.refresh" CommandParameter="left"
+                                                Classes="icon" AutomationProperties.Name="Refresh"
+                                                ToolTip.Tip="Refresh left panel">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
 
-            <!-- Splitter -->
-            <GridSplitter Grid.Column="1" Background="{DynamicResource FluentBorderLightBrush}" HorizontalAlignment="Stretch"/>
+                            <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
+                            <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
 
-            <!-- Dual Panel Layout -->
-            <Grid Grid.Column="2" ColumnDefinitions="*,5,*">
-                <!-- Left Panel -->
-                <Border Grid.Column="0" Classes="panel-border panel-active" x:Name="LeftPanelBorder" PointerPressed="OnLeftPanelClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <!-- Left Panel Header -->
-                        <Border Grid.Row="0" Background="{DynamicResource FluentSurfaceAltBrush}" BorderBrush="{DynamicResource FluentBorderLightBrush}" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Name="LeftPanelPath" Text="C:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>
-                                    <Border Classes="fs-badge" Margin="0,0,8,0">
-                                        <TextBlock Name="LeftPanelFsType" Text="FAT32"/>
-                                    </Border>
-                                    <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
-                                    <Border Name="LeftConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
-                                        <TextBlock Name="LeftConnectionText"/>
-                                    </Border>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                    <Button Name="LeftConnectionButton" Click="OnLeftConnectionClick" Height="22" Padding="6,0"
-                                            Classes="fluent-button" IsVisible="False"/>
-                                    <Button Name="BtnLeftUp" Click="OnLeftUpClick" Width="24" Height="22" Padding="0"
-                                            Classes="fluent-button"
-                                            ToolTip.Tip="Go up one directory">
-                                        <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
-                                    </Button>
-                                    <Button Name="BtnLeftRefresh" Click="OnLeftRefreshClick" Width="24" Height="22" Padding="0"
-                                            Classes="fluent-button"
-                                            ToolTip.Tip="Refresh left panel">
-                                        <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            <!-- Left Panel Content -->
+                            <DataGrid Grid.Row="1" Name="LeftPanel"
+                                      Classes="fluent-datagrid"
+                                      SelectionMode="Extended" IsReadOnly="True"
+                                      DoubleTapped="OnLeftDoubleClick"
+                                      KeyDown="OnLeftPanelKeyDown"
+                                      SelectionChanged="OnLeftSelectionChanged"
+                                      PointerPressed="OnLeftPanelClick"
+                                      PointerMoved="OnLeftPanelPointerMoved"
+                                      DragDrop.AllowDrop="True"
+                                      CanUserResizeColumns="True"
+                                      CanUserReorderColumns="True"
+                                      AutoGenerateColumns="False"
+                                      GridLinesVisibility="Horizontal"
+                                      Margin="2">
+                                <DataGrid.Columns>
+                                                                        <!-- Name with an icon: up arrow for the ".." row, folder, or file. -->
+                                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="150" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="Name">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                            ToolTip.Tip="{Binding Name}">
+                                                    <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <!-- Right-aligned Size (numeric values read better flush-right) -->
+                                    <DataGridTemplateColumn Header="Size"
+                                                       Width="120"
+                                                       MinWidth="80"
+                                                       CanUserResize="True"
+                                                       CanUserReorder="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding SizeFormatted}" Classes="mono"
+                                                           HorizontalAlignment="Stretch"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Modified" Width="150" MinWidth="120" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="ModifiedFormatted">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <TextBlock Text="{Binding ModifiedFormatted}" Classes="mono" TextAlignment="Right"
+                                                           HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu Opening="OnLeftContextMenuOpening">
+                                        <MenuItem Header="Open Read/_Write" Tag="ui.image.open.readwrite" CommandParameter="left"/>
+                                        <MenuItem Header="Open Read _Only" Tag="ui.image.open.readonly" CommandParameter="left"/>
+                                        <Separator/>
+                                        <MenuItem Header="Properties" Tag="ui.file.properties" CommandParameter="left"/>
+                                        <MenuItem Header="Disk Info..." Tag="ui.disk.info" CommandParameter="left"/>
+                                        <!-- Shown by the Opening handler for a disk image on the local disk:
+                                             one or the other, by what the file holds (VHD footer or not). -->
+                                        <MenuItem Header="Convert to .vhd..." Name="LeftConvertToVhdMenuItem"
+                                                  Tag="ui.image.convert" CommandParameter="left" IsVisible="False"/>
+                                        <MenuItem Header="Convert to .img..." Name="LeftConvertToImgMenuItem"
+                                                  Tag="ui.image.convert" CommandParameter="left" IsVisible="False"/>
+                                        <MenuItem Header="NDFS Disk Info..." Name="LeftNdfsDiskInfoMenuItem"
+                                                  Tag="ui.disk.ndfsinfo" CommandParameter="left" IsVisible="False"/>
+                                        <MenuItem Header="Directory listing..." Name="LeftListingMenuItem"
+                                                  Tag="ui.disk.listing" CommandParameter="left" IsVisible="False"/>
+                                        <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
+                                        <MenuItem Header="Log in as..." Name="LeftLoginMenuItem"
+                                                  Tag="ui.pane.login" CommandParameter="left" IsVisible="False"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                            </DataGrid>
 
-                        <!-- Left Panel Content -->
-                        <DataGrid Grid.Row="1" Name="LeftPanel"
-                                  Classes="fluent-datagrid"
-                                  SelectionMode="Extended" IsReadOnly="True"
-                                  DoubleTapped="OnLeftDoubleClick"
-                                  KeyDown="OnLeftPanelKeyDown"
-                                  SelectionChanged="OnLeftSelectionChanged"
-                                  PointerPressed="OnLeftPanelClick"
-                                  PointerMoved="OnLeftPanelPointerMoved"
-                                  DragDrop.AllowDrop="True"
-                                  CanUserResizeColumns="True"
-                                  CanUserReorderColumns="True"
-                                  AutoGenerateColumns="False"
-                                  GridLinesVisibility="Horizontal"
-                                  Margin="2">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" 
-                                                   Binding="{Binding Name, Mode=OneWay}" 
-                                                   Width="*" 
-                                                   MinWidth="150"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True"/>
-                                <!-- Right-aligned Size (numeric values read better flush-right) -->
-                                <DataGridTemplateColumn Header="Size"
-                                                   Width="120"
-                                                   MinWidth="80"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding SizeFormatted}"
-                                                       HorizontalAlignment="Stretch"
-                                                       TextAlignment="Right"
-                                                       VerticalAlignment="Center"
-                                                       Margin="0,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Modified"
-                                                   Binding="{Binding ModifiedFormatted, Mode=OneWay}"
-                                                   Width="180"
-                                                   MinWidth="120"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True"/>
-                            </DataGrid.Columns>
-                            <DataGrid.ContextMenu>
-                                <ContextMenu Opening="OnLeftContextMenuOpening">
-                                    <MenuItem Header="Open Read/_Write" Click="OnLeftOpenReadWriteClick"/>
-                                    <MenuItem Header="Open Read _Only" Click="OnLeftOpenReadOnlyClick"/>
-                                    <Separator/>
-                                    <MenuItem Header="Properties" Click="OnLeftPropertiesClick"/>
-                                    <MenuItem Header="Disk Info..." Click="OnLeftDiskInfoClick"/>
-                                    <!-- Shown by the Opening handler for a disk image on the local disk:
-                                         one or the other, by what the file holds (VHD footer or not). -->
-                                    <MenuItem Header="Convert to .vhd..." Name="LeftConvertToVhdMenuItem"
-                                              Click="OnLeftConvertClick" IsVisible="False"/>
-                                    <MenuItem Header="Convert to .img..." Name="LeftConvertToImgMenuItem"
-                                              Click="OnLeftConvertClick" IsVisible="False"/>
-                                    <MenuItem Header="NDFS Disk Info..." Name="LeftNdfsDiskInfoMenuItem"
-                                              Click="OnLeftNdfsDiskInfoClick" IsVisible="False"/>
-                                    <MenuItem Header="Directory listing..." Name="LeftListingMenuItem"
-                                              Click="OnLeftListingClick" IsVisible="False"/>
-                                    <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
-                                    <MenuItem Header="Log in as..." Name="LeftLoginMenuItem"
-                                              Click="OnLeftLoginClick" IsVisible="False"/>
-                                </ContextMenu>
-                            </DataGrid.ContextMenu>
-                        </DataGrid>
+                            <!-- Left Panel Footer -->
+                            <Border Grid.Row="2" Classes="status-bar" Height="20">
+                                <TextBlock Name="LeftPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
+                            </Border>
+                        </Grid>
+                    </Border>
 
-                        <!-- Left Panel Footer -->
-                        <Border Grid.Row="2" Classes="status-bar" Height="20">
-                            <TextBlock Name="LeftPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
-                        </Border>
-                    </Grid>
-                </Border>
+                    <!-- Splitter -->
+                    <GridSplitter Grid.Column="1" Background="{DynamicResource UiLineBrush}" HorizontalAlignment="Stretch"/>
 
-                <!-- Splitter -->
-                <GridSplitter Grid.Column="1" Background="{DynamicResource FluentBorderLightBrush}" HorizontalAlignment="Stretch"/>
+                    <!-- Right Panel -->
+                    <Border Grid.Column="2" Classes="panel-border panel-inactive" x:Name="RightPanelBorder" PointerPressed="OnRightPanelClick">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <!-- Right Panel Header -->
+                            <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <Button Name="BtnRightBack" Tag="ui.pane.back" CommandParameter="right"
+                                                Classes="icon" AutomationProperties.Name="Back" IsEnabled="False" ToolTip.Tip="Back to the previous folder">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowLeft" FontSize="14"/>
+                                        </Button>
+                                        <Button Name="BtnRightUp" Tag="ui.pane.up" CommandParameter="right"
+                                                Classes="icon" AutomationProperties.Name="Up one folder"
+                                                ToolTip.Tip="Go up one directory">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
+                                        </Button>
+                                    </StackPanel>
+                                    <DockPanel Grid.Column="1" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Name="RightPanelFsType" Text="NTFS"/>
+                                        </Border>
+                                        <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
+                                        <Border Name="RightConnectionBadge" DockPanel.Dock="Right" Classes="fs-badge" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="False">
+                                            <TextBlock Name="RightConnectionText"/>
+                                        </Border>
+                                        <!-- The pane's folder: click (or Ctrl+L) to type a path, Enter goes there, Esc puts the old one back. -->
+                                        <TextBox Name="RightPanelPath" Classes="pane-path" MinWidth="80" Margin="4,0,0,0" VerticalAlignment="Center"
+                                                 KeyDown="OnRightPathKeyDown" LostFocus="OnRightPathLostFocus"
+                                                 ToolTip.Tip="Folder - click to type a path, Enter to go there"/>
+                                    </DockPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                        <Button Name="RightConnectionButton" Tag="ui.pane.connection" CommandParameter="right" Height="22" Padding="6,0"
+                                                Classes="fluent-button" IsVisible="False"/>
+                                        <Button Name="BtnRightRefresh" Tag="ui.pane.refresh" CommandParameter="right"
+                                                Classes="icon" AutomationProperties.Name="Refresh"
+                                                ToolTip.Tip="Refresh right panel">
+                                            <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
 
-                <!-- Right Panel -->
-                <Border Grid.Column="2" Classes="panel-border panel-inactive" x:Name="RightPanelBorder" PointerPressed="OnRightPanelClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <!-- Right Panel Header -->
-                        <Border Grid.Row="0" Background="{DynamicResource FluentSurfaceAltBrush}" BorderBrush="{DynamicResource FluentBorderLightBrush}" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Height="27" Margin="8,0">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Name="RightPanelPath" Text="D:\" Classes="fluent-text-header panel-path" VerticalAlignment="Center"/>
-                                    <Border Classes="fs-badge" Margin="0,0,8,0">
-                                        <TextBlock Name="RightPanelFsType" Text="NTFS"/>
-                                    </Border>
-                                    <!-- Shown only for a server: remote, and whether it is connected (see SetPane). -->
-                                    <Border Name="RightConnectionBadge" Classes="fs-badge" Margin="0,0,8,0" IsVisible="False">
-                                        <TextBlock Name="RightConnectionText"/>
-                                    </Border>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                    <Button Name="RightConnectionButton" Click="OnRightConnectionClick" Height="22" Padding="6,0"
-                                            Classes="fluent-button" IsVisible="False"/>
-                                    <Button Name="BtnRightUp" Click="OnRightUpClick" Width="24" Height="22" Padding="0"
-                                            Classes="fluent-button"
-                                            ToolTip.Tip="Go up one directory">
-                                        <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14"/>
-                                    </Button>
-                                    <Button Name="BtnRightRefresh" Click="OnRightRefreshClick" Width="24" Height="22" Padding="0"
-                                            Classes="fluent-button"
-                                            ToolTip.Tip="Refresh right panel">
-                                        <fluentIcons:SymbolIcon Symbol="ArrowClockwise" FontSize="14"/>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
+                            <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
 
-                        <!-- Right Panel Content -->
-                        <DataGrid Grid.Row="1" Name="RightPanel"
-                                  Classes="fluent-datagrid"
-                                  SelectionMode="Extended" IsReadOnly="True"
-                                  DoubleTapped="OnRightDoubleClick"
-                                  KeyDown="OnRightPanelKeyDown"
-                                  SelectionChanged="OnRightSelectionChanged"
-                                  PointerPressed="OnRightPanelClick"
-                                  PointerMoved="OnRightPanelPointerMoved"
-                                  DragDrop.AllowDrop="True"
-                                  CanUserResizeColumns="True"
-                                  CanUserReorderColumns="True"
-                                  AutoGenerateColumns="False"
-                                  GridLinesVisibility="Horizontal"
-                                  Margin="2">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" 
-                                                   Binding="{Binding Name, Mode=OneWay}" 
-                                                   Width="*" 
-                                                   MinWidth="150"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True"/>
-                                <!-- Right-aligned Size (numeric values read better flush-right) -->
-                                <DataGridTemplateColumn Header="Size"
-                                                   Width="120"
-                                                   MinWidth="80"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding SizeFormatted}"
-                                                       HorizontalAlignment="Stretch"
-                                                       TextAlignment="Right"
-                                                       VerticalAlignment="Center"
-                                                       Margin="0,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Modified"
-                                                   Binding="{Binding ModifiedFormatted, Mode=OneWay}"
-                                                   Width="180"
-                                                   MinWidth="120"
-                                                   CanUserResize="True"
-                                                   CanUserReorder="True"/>
-                            </DataGrid.Columns>
-                            <DataGrid.ContextMenu>
-                                <ContextMenu Opening="OnRightContextMenuOpening">
-                                    <MenuItem Header="Open Read/_Write" Click="OnRightOpenReadWriteClick"/>
-                                    <MenuItem Header="Open Read _Only" Click="OnRightOpenReadOnlyClick"/>
-                                    <Separator/>
-                                    <MenuItem Header="Properties" Click="OnRightPropertiesClick"/>
-                                    <MenuItem Header="Disk Info..." Click="OnRightDiskInfoClick"/>
-                                    <!-- Shown by the Opening handler for a disk image on the local disk:
-                                         one or the other, by what the file holds (VHD footer or not). -->
-                                    <MenuItem Header="Convert to .vhd..." Name="RightConvertToVhdMenuItem"
-                                              Click="OnRightConvertClick" IsVisible="False"/>
-                                    <MenuItem Header="Convert to .img..." Name="RightConvertToImgMenuItem"
-                                              Click="OnRightConvertClick" IsVisible="False"/>
-                                    <MenuItem Header="NDFS Disk Info..." Name="RightNdfsDiskInfoMenuItem"
-                                              Click="OnRightNdfsDiskInfoClick" IsVisible="False"/>
-                                    <MenuItem Header="Directory listing..." Name="RightListingMenuItem"
-                                              Click="OnRightListingClick" IsVisible="False"/>
-                                    <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
-                                    <MenuItem Header="Log in as..." Name="RightLoginMenuItem"
-                                              Click="OnRightLoginClick" IsVisible="False"/>
-                                </ContextMenu>
-                            </DataGrid.ContextMenu>
-                        </DataGrid>
+                            <!-- Right Panel Content -->
+                            <DataGrid Grid.Row="1" Name="RightPanel"
+                                      Classes="fluent-datagrid"
+                                      SelectionMode="Extended" IsReadOnly="True"
+                                      DoubleTapped="OnRightDoubleClick"
+                                      KeyDown="OnRightPanelKeyDown"
+                                      SelectionChanged="OnRightSelectionChanged"
+                                      PointerPressed="OnRightPanelClick"
+                                      PointerMoved="OnRightPanelPointerMoved"
+                                      DragDrop.AllowDrop="True"
+                                      CanUserResizeColumns="True"
+                                      CanUserReorderColumns="True"
+                                      AutoGenerateColumns="False"
+                                      GridLinesVisibility="Horizontal"
+                                      Margin="2">
+                                <DataGrid.Columns>
+                                                                        <!-- Name with an icon: up arrow for the ".." row, folder, or file. -->
+                                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="150" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="Name">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                            ToolTip.Tip="{Binding Name}">
+                                                    <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
+                                                    <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <!-- Right-aligned Size (numeric values read better flush-right) -->
+                                    <DataGridTemplateColumn Header="Size"
+                                                       Width="120"
+                                                       MinWidth="80"
+                                                       CanUserResize="True"
+                                                       CanUserReorder="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding SizeFormatted}" Classes="mono"
+                                                           HorizontalAlignment="Stretch"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Modified" Width="150" MinWidth="120" CanUserResize="True" CanUserReorder="True"
+                                                            SortMemberPath="ModifiedFormatted">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="local:FileEntryViewModel">
+                                                <TextBlock Text="{Binding ModifiedFormatted}" Classes="mono" TextAlignment="Right"
+                                                           HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu Opening="OnRightContextMenuOpening">
+                                        <MenuItem Header="Open Read/_Write" Tag="ui.image.open.readwrite" CommandParameter="right"/>
+                                        <MenuItem Header="Open Read _Only" Tag="ui.image.open.readonly" CommandParameter="right"/>
+                                        <Separator/>
+                                        <MenuItem Header="Properties" Tag="ui.file.properties" CommandParameter="right"/>
+                                        <MenuItem Header="Disk Info..." Tag="ui.disk.info" CommandParameter="right"/>
+                                        <!-- Shown by the Opening handler for a disk image on the local disk:
+                                             one or the other, by what the file holds (VHD footer or not). -->
+                                        <MenuItem Header="Convert to .vhd..." Name="RightConvertToVhdMenuItem"
+                                                  Tag="ui.image.convert" CommandParameter="right" IsVisible="False"/>
+                                        <MenuItem Header="Convert to .img..." Name="RightConvertToImgMenuItem"
+                                                  Tag="ui.image.convert" CommandParameter="right" IsVisible="False"/>
+                                        <MenuItem Header="NDFS Disk Info..." Name="RightNdfsDiskInfoMenuItem"
+                                                  Tag="ui.disk.ndfsinfo" CommandParameter="right" IsVisible="False"/>
+                                        <MenuItem Header="Directory listing..." Name="RightListingMenuItem"
+                                                  Tag="ui.disk.listing" CommandParameter="right" IsVisible="False"/>
+                                        <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
+                                        <MenuItem Header="Log in as..." Name="RightLoginMenuItem"
+                                                  Tag="ui.pane.login" CommandParameter="right" IsVisible="False"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                            </DataGrid>
 
-                        <!-- Right Panel Footer -->
-                        <Border Grid.Row="2" Classes="status-bar" Height="20">
-                            <TextBlock Name="RightPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
-                        </Border>
-                    </Grid>
-                </Border>
+                            <!-- Right Panel Footer -->
+                            <Border Grid.Row="2" Classes="status-bar" Height="20">
+                                <TextBlock Name="RightPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Grid>
-        </Grid>
+        </frame:AppFrame.Work>
 
-        <!-- Status Bar -->
-        <Border Grid.Row="4" Classes="status-bar" Height="20">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Name="StatusText" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0">
-                    <TextBlock Name="LeftPanelInfo" Text="Left: 0 files" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <TextBlock Name="RightPanelInfo" Text="Right: 0 files" Classes="fluent-text-secondary" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+        <!-- Key-command row (UI style guide section 2): F1-F10 as key caps with plain-word labels; F8 Delete
+             in the fault colour. Clicking a key does the same as pressing it. -->
+        <frame:AppFrame.KeyRow>
+            <Border Classes="key-row">
+                <Grid Name="KeyGrid" ColumnDefinitions="*,*,*,*,*,*,*,*,*,*">
+                    <Button Grid.Column="0" Name="KeyF1" Classes="key-command" Tag="ui.help.open" ToolTip.Tip="Help"
+                            AutomationProperties.Name="F1 Help">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F1"/></Border>
+                            <TextBlock Classes="key-label" Text="Help"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Name="KeyF2" Classes="key-command" Tag="ui.image.new" ToolTip.Tip="Create a new disk image"
+                            AutomationProperties.Name="F2 New image">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F2"/></Border>
+                            <TextBlock Classes="key-label" Text="New image"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Name="KeyF3" Classes="key-command" Tag="ui.file.view" ToolTip.Tip="View the selected file"
+                            AutomationProperties.Name="F3 View">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F3"/></Border>
+                            <TextBlock Classes="key-label" Text="View"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Name="KeyF4" Classes="key-command" Tag="ui.file.edit" ToolTip.Tip="Edit the selected file"
+                            AutomationProperties.Name="F4 Edit">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F4"/></Border>
+                            <TextBlock Classes="key-label" Text="Edit"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="4" Name="KeyF5" Classes="key-command" Tag="ui.file.copy" ToolTip.Tip="Copy to the other pane"
+                            AutomationProperties.Name="F5 Copy">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F5"/></Border>
+                            <TextBlock Classes="key-label" Text="Copy"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="5" Name="KeyF6" Classes="key-command" Tag="ui.file.move" ToolTip.Tip="Move to the other pane, or rename"
+                            AutomationProperties.Name="F6 Move">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F6"/></Border>
+                            <TextBlock Classes="key-label" Text="Move"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="6" Name="KeyF7" Classes="key-command" Tag="ui.folder.new" ToolTip.Tip="Make a new folder"
+                            AutomationProperties.Name="F7 New folder">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F7"/></Border>
+                            <TextBlock Classes="key-label" Text="New folder"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="7" Name="KeyF8" Classes="key-command danger" Tag="ui.file.delete" ToolTip.Tip="Delete the selected files"
+                            AutomationProperties.Name="F8 Delete">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F8"/></Border>
+                            <TextBlock Classes="key-label" Text="Delete"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="8" Name="KeyF9" Classes="key-command" Tag="ui.mount.open" ToolTip.Tip="Mount a disk image or a server"
+                            AutomationProperties.Name="F9 Mount">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F9"/></Border>
+                            <TextBlock Classes="key-label" Text="Mount"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="9" Name="KeyF10" Classes="key-command" Tag="ui.app.quit" ToolTip.Tip="Quit RetroCommander"
+                            AutomationProperties.Name="F10 Quit">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Classes="key-cap"><TextBlock Text="F10"/></Border>
+                            <TextBlock Classes="key-label" Text="Quit"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </frame:AppFrame.KeyRow>
 
-        <!-- F-Key Bar (modern keycap + label function-key strip) -->
-        <Border Grid.Row="5" Classes="fkey-bar" Height="34">
-            <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*">
-                <Button Grid.Column="0" Classes="fkey" Click="OnF1Help" ToolTip.Tip="Help">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F1"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Help"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="1" Classes="fkey" Click="OnF2NewImage" ToolTip.Tip="Create new NDFS disk image">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F2"/></Border>
-                        <TextBlock Classes="fkey-label" Text="New Img"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="fkey" Click="OnF3View" ToolTip.Tip="View selected file">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F3"/></Border>
-                        <TextBlock Classes="fkey-label" Text="View"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="3" Classes="fkey" Click="OnF4Edit" ToolTip.Tip="Edit selected file">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F4"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Edit"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="4" Classes="fkey" Click="OnF5Copy" ToolTip.Tip="Copy">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F5"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Copy"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="5" Classes="fkey" Click="OnF6Move" ToolTip.Tip="Move / rename">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F6"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Move"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="6" Classes="fkey" Click="OnF7Mkdir" ToolTip.Tip="Make directory">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F7"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Mkdir"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="7" Classes="fkey" Click="OnF8Delete" ToolTip.Tip="Delete">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F8"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Delete"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="8" Classes="fkey" Click="OnF9Mount" ToolTip.Tip="Mount filesystem">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F9"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Mount"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="9" Classes="fkey" Click="OnF10Quit" ToolTip.Tip="Quit">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Border Classes="fkey-cap"><TextBlock Text="F10"/></Border>
-                        <TextBlock Classes="fkey-label" Text="Quit"/>
-                    </StackPanel>
-                </Button>
-            </Grid>
-        </Border>
-    </Grid>
+        <!-- Right of the bottom row: how many disks and servers are mounted, and the version. -->
+        <frame:AppFrame.BottomRight>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Name="MountCountText" Text="No mounts"/>
+                <TextBlock Name="McpText" Text="MCP off"/>
+                <TextBlock Name="VersionText"/>
+            </StackPanel>
+        </frame:AppFrame.BottomRight>
+    </frame:AppFrame>
 </Window>

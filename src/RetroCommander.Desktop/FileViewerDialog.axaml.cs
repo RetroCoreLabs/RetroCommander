@@ -18,7 +18,8 @@ namespace RetroCommander.Desktop;
 /// Read-only viewer for a file's contents, shown either as text or as a hex dump.
 /// </summary>
 /// <remarks>
-/// Text mode can wrap lines and clear bit 7 of every byte before showing it. Data that looks binary
+/// Text mode can wrap lines and clear bit 7 of every byte before showing it; text stored with parity
+/// (see <see cref="HasTextParity"/>) opens with bit 7 cleared. Data that looks binary
 /// (see <see cref="IsBinaryData"/>) opens in hex mode.
 /// </remarks>
 public partial class FileViewerDialog : Window
@@ -65,6 +66,14 @@ public partial class FileViewerDialog : Window
         Title = $"File Viewer - {fileName}";
         FileNameText.Text = fileName;
         FileSizeText.Text = FormatFileSize(data.Length);
+
+        // Text stored with parity (SINTRAN III: bit 7 makes every byte hold an even number of ones) opens with bit 7
+        // cleared, so it reads as text; the box stays there to see the stored bytes.
+        if (HasTextParity(data))
+        {
+            _clearBit7 = true;
+            ClearBit7CheckBox.IsChecked = true;
+        }
 
         // Auto-detect binary data and default to hex mode
         if (IsBinaryData(data))
@@ -249,6 +258,26 @@ public partial class FileViewerDialog : Window
 
         ContentViewer.Text = sb.ToString();
         PositionText.Text = $"{_fileData.Length:N0} bytes, {lineCount:N0} lines";
+    }
+
+    /// <summary>
+    /// Tells whether data is text stored with parity: every byte holds an even number of ones, and at least one has
+    /// bit 7 set.
+    /// </summary>
+    /// <remarks>
+    /// The same even-parity rule as the copy that takes the parity off (RetroIO's <c>TextParity</c>). A file with no
+    /// byte above 127 is plain 7-bit text, not parity text, even when its bytes happen to be even.
+    /// </remarks>
+    /// <param name="data">
+    /// The file's bytes.
+    /// </param>
+    /// <returns>
+    /// True when bit 7 should be cleared to read it; false for empty data.
+    /// </returns>
+    public static bool HasTextParity(byte[] data)
+    {
+        return RetroIO.Storage.Core.FileSources.TextParity.FirstEightBitByte(data) >= 0
+            && RetroIO.Storage.Core.FileSources.TextParity.IsEvenThroughout(data);
     }
 
     // Exposed for OnF4Edit (MainWindow.axaml.cs) to decide whether a file is safe to open in the

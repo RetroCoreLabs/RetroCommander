@@ -83,16 +83,15 @@ public partial class GenericMountDialog : Window
         // Default to auto-detect
         FilesystemTypeCombo.SelectedIndex = 0;
 
-        // Auto-detect partitions on startup
-        System.Threading.Tasks.Task.Run(async () =>
+        // Auto-detect partitions on startup, 100 ms later to let the UI settle. A one-shot UI timer,
+        // made here in the constructor on the UI thread, so no background thread is involved: a pool thread that asks
+        // for the global Dispatcher.UIThread at the wrong moment (between two headless tests, when
+        // Avalonia has forgotten the UI thread) becomes the UI thread itself (defect B11).
+        Avalonia.Threading.DispatcherTimer.RunOnce(async () =>
         {
-            await System.Threading.Tasks.Task.Delay(100); // Small delay to let UI settle
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
-            {
-                await DetectBsdPartitionsAsync();
-                await LoadDetailsTabAsync();
-            });
-        });
+            await DetectBsdPartitionsAsync();
+            await LoadDetailsTabAsync();
+        }, TimeSpan.FromMilliseconds(100), Avalonia.Threading.DispatcherPriority.Background);
     }
 
     // The Mount tab's content is DYNAMIC: the "BSD Partition Selection" panel is revealed
@@ -487,8 +486,8 @@ public partial class GenericMountDialog : Window
             var metadata = await System.Threading.Tasks.Task.Run(() =>
                 _metadataService.ReadMetadata(_imagePath));
 
-            // Update UI on UI thread
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            // Update UI on this window's own UI thread (its Dispatcher, never the global one; B11)
+            await Dispatcher.InvokeAsync(() =>
             {
                 if (metadata == null || metadata.HasErrors)
                 {
@@ -541,7 +540,7 @@ public partial class GenericMountDialog : Window
         }
         catch (Exception ex)
         {
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            await Dispatcher.InvokeAsync(() =>
             {
                 DetailsLoadingPanel.IsVisible = false;
                 DetailsErrorPanel.IsVisible = true;
@@ -555,11 +554,17 @@ public partial class GenericMountDialog : Window
         public string FilesystemType { get; set; } = "";
         public float Confidence { get; set; }
         public string ConfidenceText => $"{Confidence:P0}";
-        public Avalonia.Media.IBrush ConfidenceColor => Confidence >= 0.8f ?
-            Avalonia.Media.Brushes.Green :
-            Confidence >= 0.5f ?
-            Avalonia.Media.Brushes.Orange :
-            Avalonia.Media.Brushes.Red;
+
+        // The theme's own success, warning and fault colours, looked up each time so a theme change is followed.
+        public Avalonia.Media.IBrush? ConfidenceColor
+        {
+            get
+            {
+                string key = Confidence >= 0.8f ? "UiSuccessBrush" : Confidence >= 0.5f ? "UiWarningBrush" : "UiFaultBrush";
+                Avalonia.Application? app = Avalonia.Application.Current;
+                return app != null && app.TryGetResource(key, app.ActualThemeVariant, out object? brush) ? brush as Avalonia.Media.IBrush : null;
+            }
+        }
     }
 
     /// <summary>

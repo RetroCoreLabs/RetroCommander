@@ -126,7 +126,19 @@ namespace RetroCommander.Core.Tests
 
             // If RemovePanel disposed the panel, the file handle is released — an EXCLUSIVE open
             // now succeeds (it would throw IOException if the handle were still held).
-            using (var exclusive = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            FileStream exclusive;
+            try
+            {
+                exclusive = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException ex)
+            {
+                // BUGS.md B12: this failed once in a full run. Say who held the file, then fail.
+                Assert.Fail(ex.Message + " Held by: " + FileHolders.Describe(imagePath));
+                throw;
+            }
+
+            using (exclusive)
             {
                 Assert.That(exclusive.Length, Is.GreaterThan(0));
             }

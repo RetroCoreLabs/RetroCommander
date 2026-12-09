@@ -10,9 +10,9 @@
         WindowStartupLocation="CenterOwner"
         CanResize="True"
         SizeToContent="Height"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <!-- All colours come from the app theme (RetroCommander.Desktop.Themes.ThemeManager) so this
          dialog follows Light / Dark / Solarized / Nord / High Contrast like the rest of the UI. -->
@@ -23,15 +23,15 @@
         <Style Selector="TextBlock.SectionHeader">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{DynamicResource FluentAccentBlueBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
             <Setter Property="Margin" Value="0,8,0,3"/>
         </Style>
         <Style Selector="TextBlock.Label">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
             <Setter Property="Margin" Value="20,1,0,1"/>
         </Style>
         <Style Selector="TextBlock.Value">
-            <Setter Property="Foreground" Value="{DynamicResource FluentTextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="5,1,0,1"/>
         </Style>
@@ -60,14 +60,14 @@
 
                         <!-- Detection Results -->
                         <TextBlock Text="🔍 Detection Results" Classes="SectionHeader"/>
-                        <Border Background="{DynamicResource FluentSurfaceAltBrush}"
-                                BorderBrush="{DynamicResource FluentBorderLightBrush}"
+                        <Border Background="{DynamicResource UiRaisedBrush}"
+                                BorderBrush="{DynamicResource UiLineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10" Margin="0,2">
                             <StackPanel Spacing="5">
                                 <TextBlock Name="DetectionStatusText"
-                                           Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                                           Foreground="{DynamicResource UiTextSecondaryBrush}"
                                            TextWrapping="Wrap"/>
                                 <ItemsControl Name="DetectionConfidenceList" Margin="10,5,0,0">
                                     <ItemsControl.ItemTemplate>
@@ -75,7 +75,7 @@
                                             <Grid ColumnDefinitions="200,*,Auto">
                                                 <TextBlock Grid.Column="0"
                                                            Text="{Binding FilesystemType}"
-                                                           Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                                                           Foreground="{DynamicResource UiTextBrush}"/>
                                                 <ProgressBar Grid.Column="1"
                                                              Value="{Binding Confidence}"
                                                              Maximum="1"
@@ -83,7 +83,7 @@
                                                              Foreground="{Binding ConfidenceColor}"/>
                                                 <TextBlock Grid.Column="2"
                                                            Text="{Binding ConfidenceText}"
-                                                           Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                                                           Foreground="{DynamicResource UiTextSecondaryBrush}"
                                                            Margin="10,0,0,0" MinWidth="60"/>
                                             </Grid>
                                         </DataTemplate>
@@ -94,10 +94,10 @@
 
                         <!-- Warning Panel (if detection failed or uncertain) -->
                         <Border Name="WarningPanel"
-                                Background="{DynamicResource FluentErrorBackgroundBrush}"
-                                BorderBrush="{DynamicResource FluentErrorBorderBrush}"
+                                Background="{DynamicResource UiFaultBackgroundBrush}"
+                                BorderBrush="{DynamicResource UiFaultBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10"
                                 Margin="0,6,0,0"
                                 IsVisible="False">
@@ -105,9 +105,9 @@
                                 <TextBlock Text="⚠️ Detection Warning"
                                            FontSize="13"
                                            FontWeight="Bold"
-                                           Foreground="{DynamicResource FluentErrorTextBrush}"/>
+                                           Foreground="{DynamicResource UiFaultTextBrush}"/>
                                 <TextBlock Name="WarningTextBlock"
-                                           Foreground="{DynamicResource FluentErrorTextBrush}"
+                                           Foreground="{DynamicResource UiFaultTextBrush}"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
@@ -132,16 +132,16 @@
                         <!-- BSD Partition Selection -->
                         <Border Name="BsdPartitionPanel"
                                 IsVisible="False"
-                                Background="{DynamicResource FluentSurfaceAltBrush}"
-                                BorderBrush="{DynamicResource FluentBorderLightBrush}"
+                                Background="{DynamicResource UiRaisedBrush}"
+                                BorderBrush="{DynamicResource UiLineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10"
                                 Margin="0,4">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="🗂️ BSD Partition Selection" Classes="SectionHeader"/>
                                 <TextBlock Text="Select which partition to mount:"
-                                           Foreground="{DynamicResource FluentTextSecondaryBrush}"/>
+                                           Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                                 <ComboBox Name="BsdPartitionCombo"
                                           Classes="fluent-combobox"
                                           HorizontalAlignment="Stretch"
@@ -154,7 +154,7 @@
                                         Classes="fluent-button"
                                         HorizontalAlignment="Left"/>
                                 <TextBlock Name="PartitionInfoText"
-                                           Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                                           Foreground="{DynamicResource UiTextSecondaryBrush}"
                                            TextWrapping="Wrap"
                                            IsVisible="False"/>
                             </StackPanel>
@@ -162,13 +162,13 @@
 
                         <!-- URN Preview -->
                         <TextBlock Text="🔗 URN Preview" Classes="SectionHeader"/>
-                        <Border Background="{DynamicResource FluentSurfaceAltBrush}"
-                                BorderBrush="{DynamicResource FluentBorderLightBrush}"
+                        <Border Background="{DynamicResource UiRaisedBrush}"
+                                BorderBrush="{DynamicResource UiLineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10">
                             <TextBlock Name="UrnPreviewText"
-                                       Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                                       Foreground="{DynamicResource UiTextBrush}"
                                        FontFamily="Consolas, Courier New, monospace"
                                        TextWrapping="Wrap"
                                        Text="urn://"/>
@@ -182,33 +182,33 @@
                     <StackPanel Spacing="8">
                         <!-- Loading indicator -->
                         <Border Name="DetailsLoadingPanel"
-                                Background="{DynamicResource FluentSurfaceAltBrush}"
-                                BorderBrush="{DynamicResource FluentBorderLightBrush}"
+                                Background="{DynamicResource UiRaisedBrush}"
+                                BorderBrush="{DynamicResource UiLineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="20"
                                 HorizontalAlignment="Center"
                                 IsVisible="True">
                             <TextBlock Text="Loading detailed information..."
-                                       Foreground="{DynamicResource FluentTextSecondaryBrush}"
+                                       Foreground="{DynamicResource UiTextSecondaryBrush}"
                                        HorizontalAlignment="Center"/>
                         </Border>
 
                         <!-- Error panel -->
                         <Border Name="DetailsErrorPanel"
-                                Background="{DynamicResource FluentErrorBackgroundBrush}"
-                                BorderBrush="{DynamicResource FluentErrorBorderBrush}"
+                                Background="{DynamicResource UiFaultBackgroundBrush}"
+                                BorderBrush="{DynamicResource UiFaultBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="14"
                                 IsVisible="False">
                             <StackPanel Spacing="3">
                                 <TextBlock Text="❌ Error Loading Details"
                                            FontSize="13"
                                            FontWeight="Bold"
-                                           Foreground="{DynamicResource FluentErrorTextBrush}"/>
+                                           Foreground="{DynamicResource UiFaultTextBrush}"/>
                                 <TextBlock Name="DetailsErrorText"
-                                           Foreground="{DynamicResource FluentErrorTextBrush}"
+                                           Foreground="{DynamicResource UiFaultTextBrush}"
                                            TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
@@ -241,22 +241,22 @@
 
                         <!-- Warnings Panel (if metadata has warnings) -->
                         <Border Name="DetailsWarningsPanel"
-                                Background="{DynamicResource FluentWarningBackgroundBrush}"
-                                BorderBrush="{DynamicResource FluentWarningBorderBrush}"
+                                Background="{DynamicResource UiWarningBackgroundBrush}"
+                                BorderBrush="{DynamicResource UiWarningBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{DynamicResource FluentCornerRadiusSmall}"
+                                CornerRadius="{DynamicResource UiCornerSmall}"
                                 Padding="10"
                                 IsVisible="False">
                             <StackPanel Spacing="3">
                                 <TextBlock Text="⚠️ Warnings"
                                            FontSize="13"
                                            FontWeight="Bold"
-                                           Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                                           Foreground="{DynamicResource UiTextBrush}"/>
                                 <ItemsControl Name="WarningsList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding}"
-                                                       Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                                                       Foreground="{DynamicResource UiTextBrush}"
                                                        TextWrapping="Wrap"
                                                        Margin="0,2"/>
                                         </DataTemplate>
@@ -276,14 +276,14 @@
                 <CheckBox Grid.Column="0"
                           Name="DontShowCheckBox"
                           Content="Don't show this dialog for confident detections"
-                          Foreground="{DynamicResource FluentTextPrimaryBrush}"
+                          Foreground="{DynamicResource UiTextBrush}"
                           VerticalAlignment="Center"
                           IsVisible="False"/>
 
                 <!-- Buttons -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                    <Button Name="MountButton" Content="Mount" Click="OnMountClick" Classes="dialog-primary"/>
-                    <Button Name="CancelButton" Content="Cancel" Click="OnCancelClick" Classes="dialog-secondary"/>
+                    <Button Name="MountButton" Content="Mount" Click="OnMountClick" IsDefault="True" Classes="dialog-primary"/>
+                    <Button Name="CancelButton" Content="Cancel" Click="OnCancelClick" IsCancel="True" Classes="dialog-secondary"/>
                 </StackPanel>
             </Grid>
         </Border>

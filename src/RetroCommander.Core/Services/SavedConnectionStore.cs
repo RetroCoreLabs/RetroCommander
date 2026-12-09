@@ -57,8 +57,14 @@ public sealed class SavedConnectionStore
     private const string SecretPrefix = "enc1:";
     private const string StorePrefix = "store:";
 
-    private readonly string _file;
-    private readonly string _keyFile;
+    private readonly string _fixedFile;
+    private readonly string? _settingsName;
+
+    // The file written: the user's own looked up now, or the one a test gave.
+    private string _file => _settingsName != null ? Configuration.RetroCommanderSettings.FilePath(_settingsName) : _fixedFile;
+
+    // The key file, beside the list.
+    private string _keyFile => Path.ChangeExtension(_file, ".key");
     private readonly List<Stored> _list = new();
     private readonly ISecretStore? _secrets;
 
@@ -67,8 +73,11 @@ public sealed class SavedConnectionStore
     /// password store when it has one (<see cref="SecretStores.ForThisComputer"/>).
     /// </summary>
     public SavedConnectionStore()
-        : this(Path.Combine(Path.GetDirectoryName(Configuration.RetroCommanderSettings.GetSettingsPath())!, "connections.json"), SecretStores.ForThisComputer())
+        : this(Configuration.RetroCommanderSettings.FilePath("connections.json"), SecretStores.ForThisComputer())
     {
+        // The user's own file is looked up each time it is written, so a home folder moved while the program runs
+        // (the Storage page) is used at once.
+        _settingsName = "connections.json";
     }
 
     /// <summary>
@@ -100,8 +109,7 @@ public sealed class SavedConnectionStore
     /// </param>
     public SavedConnectionStore(string file)
     {
-        _file = file;
-        _keyFile = Path.ChangeExtension(file, ".key");
+        _fixedFile = file;
         if (!File.Exists(file))
             return;
 

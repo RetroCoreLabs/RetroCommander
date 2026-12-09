@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using RetroCommander.Core.Configuration;
 
 namespace RetroCommander.Desktop.ViewModels
 {
@@ -43,31 +44,26 @@ namespace RetroCommander.Desktop.ViewModels
 
     /// <summary>
     /// Persists the user's pinned favorites as a single JSON document at
-    /// %APPDATA%\RetroCommander\favorites.json. Mirrors the best-effort pattern used by UiSettings:
+    /// %USERPROFILE%\RetroCommander\Settings\favorites.json. Mirrors the best-effort pattern used by UiSettings:
     /// IO failures never break the app, they just mean favorites are not saved/restored this run.
     /// </summary>
     public static class FavoritesStore
     {
         /// <summary>
         /// Test seam: when set, favorites are read/written under this directory instead of
-        /// %APPDATA%\RetroCommander. Lets unit tests use a temp directory without ever touching the
+        /// %USERPROFILE%\RetroCommander\Settings. Lets unit tests use a temp directory without ever touching the
         /// real user's favorites file. Null in normal operation.
         /// </summary>
         internal static string? DirectoryOverride { get; set; }
 
-        private static string GetDirectory()
-        {
-            if (!string.IsNullOrEmpty(DirectoryOverride))
-                return DirectoryOverride!;
-
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "RetroCommander");
-        }
-
         private static string GetPath()
         {
-            return Path.Combine(GetDirectory(), "favorites.json");
+            if (!string.IsNullOrEmpty(DirectoryOverride))
+                return Path.Combine(DirectoryOverride!, "favorites.json");
+
+            // %USERPROFILE%\RetroCommander\Settings, or the old place when the new one had no room for it.
+            _ = AppFiles.Folders;
+            return RetroCommanderSettings.FilePath("favorites.json");
         }
 
         /// <summary>

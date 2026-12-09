@@ -67,6 +67,8 @@ namespace RetroCommander.Cli
             "\n" +
             "  Any command: --ro (open read-only), --as LAYOUT (open an empty disk as that layout),\n" +
             "  --partition N (a partition of a hard disk). DISK is an image file or a URN.\n" +
+            "  A server whose connections share settings (cosmos://): --link KEY=VALUE for each,\n" +
+            "  --state FOLDER for the small state file it keeps.\n" +
             "  Exit code: 0 done, 1 the command failed, 2 the command line was wrong.\n";
 
         private readonly TextWriter _out;
@@ -193,9 +195,11 @@ namespace RetroCommander.Cli
                 return ex.IsUsage ? 2 : 1;
             }
             catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException
-                || ex is InvalidOperationException || ex is NotSupportedException || ex is InvalidDataException)
+                || ex is InvalidOperationException || ex is NotSupportedException || ex is InvalidDataException
+                || ex is RetroIO.Storage.Core.FileSources.FileSourceException)
             {
-                // The drivers' own messages ("Disk full", "Directory full", a bad name) go out as they are.
+                // The drivers' own messages ("Disk full", "Directory full", a bad name) go out as they are; so does a
+                // server's refusal (a COSMOS machine refusing to read a file came out as a crash, 2026-12-05).
                 _err.WriteLine("error: " + ex.Message);
                 return 1;
             }

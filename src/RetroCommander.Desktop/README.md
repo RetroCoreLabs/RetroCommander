@@ -30,8 +30,10 @@ it is wrong.
 - **Creating blank images** — NDFS and PC — that are valid rather than merely zeroed.
 - Inspecting an NDFS pack: disc information, users, quotas.
 - Viewing and editing a file in place.
-- Mounting a **remote** share — TNFS, Econet, FTP, SFTP — beside a local image.
-- Reading file properties, including the filesystem-specific ones.
+- Opening a **file server** (FTP, FTPS, SFTP, TNFS, Econet, or a network of ND machines over COSMOS) beside a
+  local image; see "Connecting to a server" below.
+- Reading and changing file properties, including the filesystem-specific ones. For a file on
+  this computer: read-only, hidden, and the created, last written and last read dates.
 
 ## Prerequisites
 
@@ -43,7 +45,7 @@ it is wrong.
 | P4 | Images to open | Anything useful | The test corpus, or your own |
 | P5 | **`RETROFS_DATA_PATH` not set** | Finding the corpus | `$env:RETROFS_DATA_PATH` must be empty |
 | P6 | A copy of anything you will modify | It writes in place | Copy it to a scratch directory first |
-| P7 | A running TNFS or Econet server | The remote providers only | Optional |
+| P7 | A server to connect to | Only for the servers | Optional; see "Connecting to a server" |
 
 > **Work on copies.** Editing a file, writing to an image, or repairing one changes the image you opened. The test
 > corpus is not a scratch directory.
@@ -52,8 +54,8 @@ it is wrong.
 
 | Window / dialog | What it does |
 |---|---|
-| **Main** | Two panes, navigation sidebar, quick-access bar |
-| **Mount** / **Generic Mount** | Mount an image or a provider |
+| **Main** | A menu, the side panel (open with an edge to drag, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed |
+| **Open** (F9, or Mounts menu "Mount...") | Open a file server, a folder on this computer or a disk image into the active pane; see "Connecting to a server" |
 | **New Image** | Create a blank image |
 | **Create NDFS Image** | A blank NDFS pack, with initial users |
 | **Create PC Image** | A blank FAT floppy or hard disk |
@@ -62,10 +64,77 @@ it is wrong.
 | **NDFS Disk Info** | The NDFS-specific view |
 | **NDFS User Info** | Users, quotas and usage on an NDFS pack |
 | **NDFS Info** | NDFS details for a file or volume |
-| **Properties** | File properties, including filesystem-specific ones |
+| **Properties** | File properties, including filesystem-specific ones; the ones that can change are edited there |
 | **File Viewer** | Look inside a file |
 | **Edit File** | Change it |
-| **Settings** | Application settings |
+| **Settings** | A tab beside the files, with its sections on the left; the last one, About, shows the version. The theme and the viewer font size apply at once; everything else is written by Save, and leaving with unsaved changes asks first |
+
+## Connecting to a server
+
+Press **F9** (or Mounts menu, "Mount...") to get the Open window. It opens what you choose into the active pane.
+
+1. **Pick the kind** in the list: a folder on this computer, FTP, FTPS, SFTP, TNFS, Econet, COSMOS, or a disk
+   image file (the last entry). The list, the text under it and every setting below come from RetroIO, so a kind
+   RetroIO adds shows up here with no change to RetroCommander.
+2. **Fill in its settings**: host, port, user, password, the folder to show as the top, and anything else that
+   kind has. Settings that only matter for one choice appear when that choice is made.
+3. **Open.** The settings are checked first; then RetroCommander connects. A wrong host or password is shown in
+   the window, which stays open so you can correct it.
+
+**Saving a connection.** Type a name under "Save as" before you press Open. The connection then appears under
+"Saved:" at the top of the Open window and in the side panel, and choosing it fills in everything again.
+"Remove" forgets it. The saved list is `connections.json` in the RetroCommander settings folder
+(`%APPDATA%\RetroCommander` on Windows).
+
+**Keeping the password.** Leave "Keep the password" off and you are asked for it at every connect. Turn it on
+and the password is kept:
+
+- on Windows, in the Windows Credential Manager; the saved list holds only a key to it;
+- elsewhere, encrypted in the settings folder with a key kept beside it. The window says so: anyone who can read
+  your files there can get the password back. A Mac keychain store is written but has not been run on a Mac yet.
+
+**Settings a kind shares between all its connections.** Some kinds have settings that belong to the kind rather
+than to one server. COSMOS is one: the link to the ND network (our system number, HDLC or Ethernet, the line or
+hub to use). For such a kind the Open window shows an extra button, named by RetroIO; it opens a settings window,
+and Save keeps the values in `shared-settings.json` in the settings folder. RetroIO checks them first and a
+refusal is shown with nothing kept. The settings themselves are listed in the command line's README, under
+"COSMOS".
+
+**Logging in as another user for one folder.** Where a server keeps a login per part of its tree (COSMOS keeps
+one per machine), right-click in the pane and choose "Log in as...". When the server refuses a folder because of
+the login, you are asked for a user and password, and the pane stays where it was.
+
+**When the connection is lost.** The badge beside the pane's path says whether its server is connected, and the
+button beside it connects or disconnects. When an operation fails because the link went, RetroCommander
+connects again once with the same settings:
+
+- something that only reads (a listing, opening a file to read) is then done again, and you see only a line in
+  the log;
+- something that changes the server (a write, a delete, a rename, a new folder) is not done again, because it may
+  have arrived before the link went; it is reported as failed;
+- if connecting again fails, the pane is marked disconnected and nothing is tried until you press the button.
+
+A login given for one folder is given again after the reconnect. Every connect, refusal and error is in the log
+window (Help menu, "Log").
+
+**Servers tested from RetroCommander:** FTP, FTPS and SFTP against a Linux machine; TNFS and Econet against
+RetroIO's own servers; Econet against Acorn's Level 3 file server in an emulator; COSMOS against a SINTRAN machine
+(D100 in RetroCore) over HDLC, over Ethernet through a TCP hub, and over Ethernet on UDP. COSMOS over a serial
+cable or straight on a network card has not been run from RetroCommander yet.
+
+## The MCP server
+
+While RetroCommander runs it is also an MCP server on `http://127.0.0.1:5722/mcp`, on this computer only. There is
+nothing else to start, and several clients can be connected at once. If the port is taken, the program says so and
+runs on without the server; it never picks another port. The bottom row shows whether it runs.
+
+```powershell
+claude mcp add --transport http retrocommander http://127.0.0.1:5722/mcp
+```
+
+Each tool is one of the window's named commands, the same ones the menu, the buttons and the keys run. Read
+`ui_state` first. A command that asks a question opens it on screen, and it must be answered with `ui_dialog_answer`;
+no tool skips a question. Not reachable this way: the system's own file pickers, dragging, and sorting by a column.
 
 ## What it is built on
 
@@ -76,7 +145,7 @@ flowchart TB
     FACT["DriverFactory<br/>confidence-scored detection"]
     DRV["The format drivers<br/>(RetroIO.Storage.Local)"]
     NDFS["RetroIO.Storage.Ndfs<br/>users, quotas, image creation"]
-    PROV["Providers: native, TNFS,<br/>Econet, FTP, SFTP"]
+    PROV["Providers: native, TNFS,<br/>Econet, FTP, FTPS, SFTP, COSMOS"]
     CAPS["FileSystemCapabilities<br/>what the target can hold"]
     XAT["NdfsXatSerializer<br/>.xat sidecars"]
 

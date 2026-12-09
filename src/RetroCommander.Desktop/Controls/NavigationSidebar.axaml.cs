@@ -6,10 +6,13 @@
 //
 
 using System;
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Data;
 using Avalonia.Interactivity;
+using RetroFrame.Avalonia.Controls;
 using RetroCommander.Desktop.ViewModels;
 
 namespace RetroCommander.Desktop.Controls
@@ -105,28 +108,59 @@ namespace RetroCommander.Desktop.Controls
             InitializeComponent();
             ViewModel = new NavigationSidebarViewModel();
             DataContext = ViewModel;
+            SidebarSectionViewModel[] sections = Sections();
+            for (int i = 0; i < sections.Length; i++)
+                sections[i].Items.CollectionChanged += OnItemsChanged;
+            ShowRows();
         }
 
-        private void OnSectionHeaderClicked(object? sender, PointerPressedEventArgs e)
+        // The sections, top to bottom.
+        private SidebarSectionViewModel[] Sections() => new[]
         {
-            if (sender is Border border && border.Tag is string sectionName)
-            {
-                var section = sectionName switch
-                {
-                    "ThisPC" => ViewModel.ThisPcSection,
-                    "UserFolders" => ViewModel.UserFoldersSection,
-                    "Favorites" => ViewModel.FavoritesSection,
-                    "Recents" => ViewModel.RecentsSection,
-                    "Mounts" => ViewModel.MountsSection,
-                    "Servers" => ViewModel.ServersSection,
-                    _ => null
-                };
+            ViewModel.ThisPcSection, ViewModel.UserFoldersSection, ViewModel.FavoritesSection,
+            ViewModel.RecentsSection, ViewModel.MountsSection, ViewModel.ServersSection,
+        };
 
-                if (section != null)
-                {
-                    section.IsExpanded = !section.IsExpanded;
-                }
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ShowRows();
+
+        // A heading per section that folds, then a row per item. Built again whenever a section's items change: the
+        // menu reads its rows when it is given new ones.
+        private void ShowRows()
+        {
+            StackPanel rows = new StackPanel { Spacing = 2 };
+            SidebarSectionViewModel[] sections = Sections();
+            for (int s = 0; s < sections.Length; s++)
+            {
+                SidebarSectionViewModel section = sections[s];
+                SideNavGroup group = new SideNavGroup { Text = section.Title, Picture = section.Icon, CanFold = true };
+                group[!!SideNavGroup.IsExpandedProperty] = new Binding(nameof(SidebarSectionViewModel.IsExpanded)) { Source = section, Mode = BindingMode.TwoWay };
+
+                rows.Children.Add(group);
+
+                ContextMenu menu = (ContextMenu)Resources[section == ViewModel.FavoritesSection ? "FavoriteItemContextMenu" : "SidebarItemContextMenu"]!;
+                for (int i = 0; i < section.Items.Count; i++)
+                    rows.Children.Add(Row(section.Items[i], menu));
             }
+
+            Menu.Rows = rows;
+        }
+
+        private SideNavItem Row(SidebarItemViewModel place, ContextMenu menu)
+        {
+            SideNavItem row = new SideNavItem
+            {
+                DataContext = place,
+                Tag = place,
+                Kind = place.Kind,
+                Icon = place.Icon,
+                Indent = 1,
+                ContextMenu = menu,
+            };
+            row[!SideNavItem.TextProperty] = new Binding(nameof(SidebarItemViewModel.Name));
+            row[!SideNavItem.NoteProperty] = new Binding(nameof(SidebarItemViewModel.FilesystemType));
+            row.Click += OnItemButtonClicked;
+            row.AddHandler(PointerPressedEvent, OnItemPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            return row;
         }
 
         private void OnItemPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -284,9 +318,13 @@ namespace RetroCommander.Desktop.Controls
         private void OnPinToFavorites(object? sender, RoutedEventArgs e)
         {
             var item = SelectedItem ?? ViewModel.SelectedItem;
-            if (item == null)
-                return;
+            if (item != null)
+                TogglePin(item);
+        }
 
+        // Pins a place to the favorites, or takes it off when it is pinned.
+        internal void TogglePin(SidebarItemViewModel item)
+        {
             // Toggle: if this exact target is already a favorite, un-pin it; otherwise add it.
             if (ViewModel.IsFavorite(item.Path))
             {

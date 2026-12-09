@@ -266,7 +266,8 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// <returns>
     /// An entry for the new file.
     /// </returns>
-    public async Task<IFileSystemEntry> CreateFileAsync(
+    // Virtual so a test can stand in for a program that holds a just-written file (BUGS.md B10).
+    public virtual async Task<IFileSystemEntry> CreateFileAsync(
         string name,
         Stream content,
         IPropertyBag? properties = null,
@@ -277,6 +278,16 @@ public class NativeFileSystemPanel : IFileSystemPanel
         using (var fileStream = File.Create(filePath))
         {
             await content.CopyToAsync(fileStream, cancellationToken);
+
+            // The times are set through the handle that wrote the file, before it is closed: opening
+            // a just-closed file again can be refused while a program outside this process (most
+            // likely the virus scanner) holds it for a moment (BUGS.md B10, Ronny 2026-12-06: write
+            // the file once, never open it again for this).
+            if (properties != null)
+            {
+                await fileStream.FlushAsync(cancellationToken);
+                ApplyTimes(fileStream.SafeFileHandle, properties);
+            }
         }
 
         var fileInfo = new FileInfo(filePath);
@@ -406,19 +417,24 @@ public class NativeFileSystemPanel : IFileSystemPanel
         return Task.CompletedTask;
     }
 
-    private void ApplyProperties(FileInfo fileInfo, IPropertyBag properties)
+    // The created and modified times, set through an open handle of the file (see CreateFileAsync).
+    private static void ApplyTimes(Microsoft.Win32.SafeHandles.SafeFileHandle handle, IPropertyBag properties)
     {
-        // Apply timestamps
         if (properties.TryGetProperty<DateTime?>(StandardProperties.CreatedDate, out var created) && created.HasValue)
         {
-            fileInfo.CreationTimeUtc = created.Value;
+            File.SetCreationTimeUtc(handle, created.Value);
         }
 
         if (properties.TryGetProperty<DateTime?>(StandardProperties.ModifiedDate, out var modified) && modified.HasValue)
         {
-            fileInfo.LastWriteTimeUtc = modified.Value;
+            File.SetLastWriteTimeUtc(handle, modified.Value);
         }
+    }
 
+    // The attributes, set by name once the file is closed (read-only must come last: a read-only
+    // file could not be written). The times are set before, in CreateFileAsync.
+    private void ApplyProperties(FileInfo fileInfo, IPropertyBag properties)
+    {
         // Apply read-only attribute
         if (properties.TryGetProperty<bool>(StandardProperties.IsReadOnly, out var isReadOnly))
         {

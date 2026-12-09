@@ -30,3 +30,69 @@ and `BlankImageCatalogue.Create` now writes through it. The new test
 disk (the test fails), with the stream form it is under a quarter of the disk (the test passes).
 The entry stays open because the original failure message was never captured, so it is not
 proved that this was the failure; if the test fails again, keep the message and add it here.
+
+**2026-12-06:** 10 more full runs with every log kept; not seen (another test failed once, B10, since fixed).
+
+**2026-12-07:** 20 more full runs with every log kept, memory and disk space recorded per run
+(commit 60-71 GB of 143.7 GB, C: 32-76 GB free); not seen. Two other tests failed once each (B11, fixed since; B12).
+Then 60 more full runs the same day: not seen.
+
+## B9 - D100 stopped bringing up any COSMOS link until it was restarted; cause not known
+
+**Seen:** 2026-12-06 about 00:00, about 20 minutes after D100 was restarted on TCP. Every try, over
+HDLC line 2 and over Ethernet through the TCP hub, ended `The COSMOS link did not come up within
+30 s`, with the new RetroIO package and with the old one alike, and with saved state and without.
+D100's console still answered and its ports were listening. Restarting D100 brought it back. Before
+it stopped: many test and CLI runs from two sessions, both as system 19999; the other session
+reports one of its runs failing with `Expected the reply to request 6 but got ReserveFileEntry 1`
+while one of mine ran at the same moment (not checked here). What D100 was doing was not looked at. If it happens again,
+capture the traffic on line 2 before restarting it.
+
+**Seen again 2026-12-06 morning, line 2 captured:** D100 had been up since the restart after the first
+time. Tries over line 2 failed the same way, with nobody else connected to port 10362. A loopback
+capture of one try (tshark on port 10362) shows: the TCP connection opens; we send
+`7e 01 3f 4e 1f 0c 18 7e` (address 1, SABM with the poll bit: "start the link") every 3 seconds, ten
+times; D100's side of the TCP connection acknowledges each one but sends not a single HDLC byte back;
+after 30 s we send `7e 01 53 4e 1f e2 b8 7e` (DISC with the poll bit) and close. So the TCP port in
+RetroCore still takes the bytes, but nothing on D100 answers on the line any more. Whether SINTRAN's
+HDLC driver stopped or RetroCore's HDLC card stopped passing frames to it is not known. Before it
+stopped this time: one test session ran the CosmosD100 tests on the old and the new RetroIO package
+(a refused read of RCVER:DATA;2 among them), and retroio tested on D100 live.
+
+**Handed to RetroCore (Ronny, 2026-12-06):** the fault is inside D100 (SINTRAN or RetroCore's HDLC
+card), so the RetroCore session (retrocore-0f) took it and keeps it in RetroCore's own bug list.
+**If it happens again, do NOT restart D100:** capture line 2 as above, then tell the RetroCore
+session first, so it can read the HDLC card's state through D100's debug port before the restart.
+
+## B12 - After a panel was removed, its disk image file was still held once
+
+**Test:** `tests/RetroCommander.Core.Tests/NdfsPersistenceTests.cs`,
+`PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle`.
+
+**Seen:** 2026-12-07, once in 20 full runs (run 12). The test removes an NDFS panel through
+`PanelManager.RemovePanel` and then opens the image file with no sharing allowed. That open failed:
+
+```text
+System.IO.IOException : The process cannot access the file '...\Temp\rfs_ndfs_persist_<random>\persist.img' because it is being used by another process.
+   at RetroCommander.Core.Tests.NdfsPersistenceTests.PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle() NdfsPersistenceTests.cs:line 129
+```
+
+**What is known:** `RemovePanel` disposes the panel before it returns (PanelManager.cs). Windows
+gives this message both when this process still has the file open and when another program has it
+open (for example one that scans new files in %TEMP%). Which of the two it was is not known.
+
+**2026-12-07, alone:** the same test run on its own 100 times (one test process each): 0 failures.
+So far it has failed only inside a full run of the Core tests, where other tests run before it.
+
+**Seen again 2026-12-07, run 9 of 20 (a later set of full runs):** the same message, on a build
+without the holder report. The test now names the process(es) holding the file when it fails
+(`FileHolders`, through Windows' Restart Manager; checked by `FileHoldersTests`).
+
+**2026-12-07, later:** 40 more full runs with the holder report in the build (20 before and 20
+after the report's retry fix): not seen. In one of them, while a test held a brand-new file in
+%TEMP%, another process opened that file at the same moment (the report's own test saw the holder
+list grow between two calls). That fits another program opening new files in %TEMP%, but it is not
+shown to be what held persist.img.
+
+**2026-12-07, evening:** 60 more full runs (20 on the second B11 fix, 40 on RetroFrame 89c3ab8):
+not seen. B4 not seen in them either.

@@ -6,9 +6,9 @@
         MinWidth="560" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         CanResize="True"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <!-- The directory as the machine draws it: every name pixel for pixel from the character ROM
          the user chose. The listing area keeps fixed screen colours on purpose; it shows the
@@ -17,20 +17,20 @@
         <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Grid.Column="0" Text="Character ROM:" VerticalAlignment="Center"
-                           Foreground="{DynamicResource FluentTextSecondaryBrush}"/>
+                           Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                 <TextBlock Grid.Column="1" Name="RomPathText" Margin="8,0" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource FluentTextPrimaryBrush}"/>
+                           Foreground="{DynamicResource UiTextBrush}"/>
                 <Button Grid.Column="2" Content="Choose..." Click="OnChooseRomClick"/>
             </Grid>
             <Grid ColumnDefinitions="Auto,Auto,*">
                 <TextBlock Grid.Column="0" Text="Character set:" VerticalAlignment="Center"
-                           Foreground="{DynamicResource FluentTextSecondaryBrush}"/>
+                           Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                 <ComboBox Grid.Column="1" Name="SetCombo" Margin="8,0" MinWidth="220"
                           SelectionChanged="OnSetChanged"/>
             </Grid>
             <TextBlock Name="MessageText" TextWrapping="Wrap" IsVisible="False"
-                       Foreground="{DynamicResource FluentTextSecondaryBrush}"/>
+                       Foreground="{DynamicResource UiTextSecondaryBrush}"/>
         </StackPanel>
 
         <Border Background="#352879" Padding="16" CornerRadius="2">

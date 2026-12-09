@@ -275,5 +275,29 @@ namespace RetroCommander.Core.Tests
             Assert.That(panel.SelectedEntry!.Name, Is.EqualTo("pick.txt"));
             Assert.That(panel.SelectedEntry.IsDirectory, Is.False);
         }
+
+        // A new file gets the created and modified times it was given, set while it is still open
+        // from writing (BUGS.md B10: the file is never opened a second time for them), and closing
+        // it afterwards does not move the modified time.
+        [Test]
+        public async Task CreateFile_WithTimes_KeepsThem()
+        {
+            NativeFileSystemPanel panel = new NativeFileSystemPanel("host", _tempDir);
+            DateTime created = new DateTime(1986, 3, 4, 5, 6, 8, DateTimeKind.Utc);
+            DateTime modified = new DateTime(1987, 9, 10, 11, 12, 14, DateTimeKind.Utc);
+            RetroCommander.Core.PropertyBags.PropertyBag times = new RetroCommander.Core.PropertyBags.PropertyBag();
+            times.SetProperty<DateTime?>(RetroCommander.Core.PropertyBags.StandardProperties.CreatedDate, created);
+            times.SetProperty<DateTime?>(RetroCommander.Core.PropertyBags.StandardProperties.ModifiedDate, modified);
+
+            using (MemoryStream content = new MemoryStream(Pattern(70000)))
+            {
+                await panel.CreateFileAsync("dated.bin", content, times);
+            }
+
+            FileInfo written = new FileInfo(Path.Combine(_tempDir, "dated.bin"));
+            Assert.That(written.Length, Is.EqualTo(70000));
+            Assert.That(written.CreationTimeUtc, Is.EqualTo(created));
+            Assert.That(written.LastWriteTimeUtc, Is.EqualTo(modified));
+        }
     }
 }

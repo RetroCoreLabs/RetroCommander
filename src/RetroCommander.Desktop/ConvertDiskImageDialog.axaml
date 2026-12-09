@@ -7,9 +7,9 @@
         WindowStartupLocation="CenterOwner"
         CanResize="True"
         SizeToContent="Height"
-        Background="{DynamicResource FluentBackgroundPrimaryBrush}"
-        FontFamily="{DynamicResource FluentFontFamily}"
-        FontSize="{DynamicResource FluentFontSize}">
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
 
     <!-- Converts a PC hard-disk image between raw (.img/.hdd) and fixed VHD (.vhd). The direction
          comes from the source file's contents (a VHD footer at the end, or none). Always writes a
@@ -22,17 +22,17 @@
             <TextBlock Text="Disk image to convert:" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox Name="SourceInput" x:FieldModifier="internal" Grid.Column="0" Classes="fluent-textbox"
-                         Watermark="Select a disk image..."/>
+                         PlaceholderText="Select a disk image..."/>
                 <Button Grid.Column="1" Content="Browse..." Click="OnBrowseSourceClick"
                         Classes="fluent-button" Margin="5,0,0,0" Padding="15,5"/>
             </Grid>
             <TextBlock Name="DirectionText" x:FieldModifier="internal" Text=""
-                       Foreground="{DynamicResource FluentTextSecondaryBrush}" TextWrapping="Wrap"/>
+                       Foreground="{DynamicResource UiTextSecondaryBrush}" TextWrapping="Wrap"/>
 
             <TextBlock Text="New file:" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox Name="TargetInput" x:FieldModifier="internal" Grid.Column="0" Classes="fluent-textbox"
-                         Watermark="Where to write the new image..."/>
+                         PlaceholderText="Where to write the new image..."/>
                 <Button Grid.Column="1" Content="Browse..." Click="OnBrowseTargetClick"
                         Classes="fluent-button" Margin="5,0,0,0" Padding="15,5"/>
             </Grid>
@@ -51,11 +51,11 @@
                     <TextBox Grid.Column="5" Name="SectorsInput" x:FieldModifier="internal" Classes="fluent-textbox"/>
                 </Grid>
                 <TextBlock Name="GeometryNote" x:FieldModifier="internal" Text="" FontSize="11"
-                           Foreground="{DynamicResource FluentTextSecondaryBrush}" TextWrapping="Wrap"/>
+                           Foreground="{DynamicResource UiTextSecondaryBrush}" TextWrapping="Wrap"/>
             </StackPanel>
 
             <TextBlock Name="ProblemText" x:FieldModifier="internal" Text="" TextWrapping="Wrap"
-                       Foreground="{DynamicResource FluentErrorTextBrush}"/>
+                       Foreground="{DynamicResource UiFaultTextBrush}"/>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,15,0,0">
