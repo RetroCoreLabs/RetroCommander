@@ -14,13 +14,16 @@
    Serial, how (Ronny, 2026-12-07): two RC422Dev / HDLC gateway boards on USB serial ports with
    their HDLC lines wired to each other. RetroCommander opens one board's port (`--link
    hdlc_mode=serial serial_port=COMx`); the HDLC Gateway tool (HdlcGatewayTest repository) holds
-   the other board in its TcpClient role and forwards its frames to D100's HDLC port 10362. Both
+   the other board in its TcpClient role and forwards its frames to HDLC line 2 of this session's own D100 copy (port 20662, see below). Both
    boards at 307200 bit/s (`BAUD`). Not yet run: whether a board passes RetroIO's frames on
    unchanged is still to be seen on the bench.
 4. **Mac keychain test** - needs a Mac; low priority.
 
-D100 is `F:\RC\RonnyTest\HDLC1\RetroCore.exe` (it reads RetroCore.ini there); start it there when it
-is not running.
+**D100 (Ronny, 2026-12-09): the real D100 is left alone.** Every live test runs on this repository's
+own copy of D100, made as described in `D100-QUEUE.md` in the folder above this repository, on port
+block 20600: HDLC line 2 (XMSG) 20662, HDLC line 1 20664, terminal 20610, console 20611, debugger
+20600, with the hub line (Ethernet, 5010) commented out. The ports named above for earlier tests
+(10362, 10364, 5010) are the real D100's and are history.
 
 ## Outstanding
 
