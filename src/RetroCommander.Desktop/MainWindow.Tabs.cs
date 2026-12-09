@@ -89,10 +89,20 @@ public partial class MainWindow
                 throw new ArgumentException("The folder is a full path, for example D:\\RetroCommander.");
             OpenSettings();
             _settingsPage!.Tab.SelectedSection = SettingsPage.StorageTitle;
-            _ = _settingsPage.Storage.MoveAsync(folder);
+            StorageMove = _settingsPage.Storage.MoveAsync(folder);
             return "Moving the home folder to " + folder + "; the Storage section of the settings shows the result.";
         });
     }
+
+    /// <summary>
+    /// Gets the last move of the home folder started by the <c>ui.storage.move</c> command, or null when none was started.
+    /// </summary>
+    /// <remarks>
+    /// The move sets the new home first and writes the note that names it (data-root.json, through a side file) after,
+    /// on a background thread. Something that must not run until the move is over (a test that deletes the folders)
+    /// waits for this task, not for the new home to show (CI on main, 2026-12-09: the cleanup met the side file).
+    /// </remarks>
+    internal Task<RetroFrame.Storage.MoveResult?>? StorageMove { get; private set; }
 
     private void OpenSettings()
     {

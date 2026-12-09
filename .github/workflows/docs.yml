@@ -1,11 +1,13 @@
 # Build the DocFX API reference from src/docfx and publish it to GitHub Pages:
 #   https://retrocorelabs.github.io/RetroCommander/
 #
-# DocFX compiles RetroCommander.Core and RetroCommander.Desktop to read their XML docs, and both
-# reference RetroIO.* packages as 0.1.0-local.*, which are not on nuget.org yet. So, as in
-# build.yml, RetroCoreLabs/RetroIO is checked out and packed into a local folder feed first, and
-# the nuget.config source called `local` is pointed at it. When the packages are on nuget.org,
-# delete the three RetroIO steps.
+# DocFX compiles RetroCommander.Core and RetroCommander.Desktop to read their XML docs, and they
+# reference RetroIO.* and RetroFrame.Avalonia packages as 0.1.0-local.*, which are not on nuget.org
+# yet. So, as in build.yml, RetroCoreLabs/RetroIO and RetroCoreLabs/RetroFrame are checked out and
+# packed into a local folder feed first, and the nuget.config source called `local` is pointed at
+# it. When the packages are on nuget.org, delete the checkout and pack steps.
+# (RetroFrame was missing here until 2026-12-09: the first run on main after the UI redesign
+# failed with NU1101 "Unable to find package RetroFrame.Avalonia".)
 #
 # The build runs on Windows because that is where the RetroIO pack is proved (build.yml).
 name: docs
@@ -34,6 +36,7 @@ concurrency:
 
 env:
   RETROIO_REF: main
+  RETROFRAME_REF: main
 
 jobs:
   build:
@@ -59,6 +62,18 @@ jobs:
           if (-not $sln) { throw 'no RetroIO.slnx or RetroIO.sln in the checkout' }
           dotnet pack $sln -c Release -nodeReuse:false -o "${{ runner.temp }}/localfeed" -p:VersionSuffix="local.$stamp"
           if ($LASTEXITCODE -ne 0) { throw 'pack failed' }
+      # RetroFrame (the shared UI package, RetroFrame.Avalonia 0.1.0-local.*) goes into the same feed.
+      - uses: actions/checkout@v7
+        with:
+          repository: RetroCoreLabs/RetroFrame
+          ref: ${{ env.RETROFRAME_REF }}
+          path: retroframe
+      - name: Pack RetroFrame into the feed folder
+        shell: pwsh
+        run: |
+          $stamp = Get-Date -Format 'yyyyMMddHHmmss'
+          dotnet pack retroframe/src/RetroFrame.slnx -c Release -nodeReuse:false -o "${{ runner.temp }}/localfeed" -p:VersionSuffix="local.$stamp"
+          if ($LASTEXITCODE -ne 0) { throw 'RetroFrame pack failed' }
       - name: Point the local feed at the RetroIO packages
         shell: pwsh
         run: dotnet nuget update source local --source "${{ runner.temp }}/localfeed" --configfile src/nuget.config
