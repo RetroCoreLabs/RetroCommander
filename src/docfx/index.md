@@ -3,18 +3,22 @@
 **A file manager for vintage disk images.** One window, two panes, and every format RetroIO can
 read - D64, NDFS, DragonDOS, FAT, UNIX V7, FFS and the rest - alongside ordinary directories and
 remote shares. A D64, a TNFS share and a folder on your disk are all just volumes, so copying
-between them is one operation. Metadata the destination filesystem cannot hold is kept in a
-sidecar rather than dropped.
+between them is one operation. File properties a folder on your PC cannot hold are kept in a
+`.xat` side file beside the copy rather than dropped.
 
 This site is the reference for the code, generated from its XML documentation. The source, issues
 and releases are on [GitHub](https://github.com/RetroCoreLabs/RetroCommander).
 
-## The two projects
+## The projects
+
+The API reference covers the first two; the command-line tool is described in its
+[README](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Cli/README.md).
 
 | Project | What it is |
 |---|---|
 | `RetroCommander.Core` | The library: volumes and panels, mounting by URN, file operations between filesystems, property mapping, caching and logging. |
 | `RetroCommander` (`RetroCommander.Desktop`) | The Avalonia application: the two-pane window, dialogs, sidebar and themes. |
+| `retrocommander-cli` (`RetroCommander.Cli`) | The same work from a command line or a script. |
 
 ## A short example
 

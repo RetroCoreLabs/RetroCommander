@@ -13,8 +13,10 @@ namespace — and work with them the way you would work with folders.
 Because the alternative is a different command-line tool per format, and none at all for several of them.
 
 The thing it does that nothing else here does is **copy between formats**. Getting a file from an NDFS pack onto a
-FAT floppy image means reading one layout and writing another, and deciding what happens to the metadata the
-destination cannot hold. That decision is made properly: a `.xat` JSON sidecar preserves it rather than dropping it.
+FAT floppy image means reading one layout and writing another, and deciding what happens to the file properties the
+destination cannot hold. Onto another disk, the target keeps the properties it understands; into a folder on your
+PC, they go into a `.xat` JSON side file beside the copy, and come back when the file is copied onto a disk again
+(see [File properties and .xat files](../RetroCommander.Cli/README.md#file-properties-and-xat-files)).
 
 It is also where NDFS gets a face. Creating an image, inspecting users and quotas, reading the disc information —
 all of that exists as library calls and as `ndfs-analyzer`, but seeing a user's quota in a window is how you notice
@@ -23,8 +25,10 @@ it is wrong.
 ## What you can use it for
 
 - **Browsing and extracting** from any format RetroIO reads.
-- **Copying between formats**, with metadata preserved in a sidecar when the target cannot hold it natively.
-- **Creating blank images** — NDFS and PC — that are valid rather than merely zeroed.
+- **Copying between formats**, with file properties kept in a `.xat` side file when the copy goes into a folder.
+- **Creating blank images** — every format marked **New disk** in the
+  [Supported filesystems](https://github.com/RetroCoreLabs/RetroCommander#supported-filesystems) table — that are
+  formatted, not merely zeroed.
 - Inspecting an NDFS pack: disc information, users, quotas.
 - Viewing and editing a file in place.
 - Opening a **file server** (FTP, FTPS, SFTP, TNFS, Econet, or a network of ND machines over COSMOS) beside a

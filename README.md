@@ -99,8 +99,8 @@ at all, and a different one for the next format. Copying a file *between* two fo
 intermediate directory.
 
 This is the ordinary answer: mount them all in one namespace and drag. A D64 and a TNFS share and a folder on your
-disk are all just volumes, so copying between them is one operation rather than three steps — and the metadata that
-the destination filesystem cannot hold is preserved in a sidecar rather than silently dropped.
+disk are all just volumes, so copying between them is one operation rather than three steps — and the file
+properties a folder on your PC cannot hold are kept in a `.xat` side file beside the copy rather than dropped.
 
 It is also the most demanding consumer of RetroIO. A file manager touches **every** driver, which makes it the place
 a format bug shows up first.
@@ -116,15 +116,15 @@ a format bug shows up first.
 
 ## Status
 
-Released: `v0.1.0` is on the [Releases page](https://github.com/RetroCoreLabs/RetroCommander/releases),
+The latest release is on the [Releases page](https://github.com/RetroCoreLabs/RetroCommander/releases),
 with self-contained builds for Windows, Linux and macOS. The application builds and runs.
 
-- **The solution builds in Release with no errors**, and two test projects cover it.
+- **The solution builds in Release with no errors**, and three test projects cover it (see [Tests](#tests)).
 - **Every driver RetroIO has is reachable** from the two panes, alongside ordinary
   directories and remote shares. A file manager touches all of them, which makes this the
   place a format bug appears first.
-- **Metadata the destination filesystem cannot hold is preserved in a sidecar** rather than
-  silently dropped.
+- **File properties a folder on your PC cannot hold are kept in a `.xat` side file** rather than
+  dropped, and set again when the file is copied back onto a disk.
 - **Not yet measured:** copy throughput between formats. No number is claimed here.
 
 ---
@@ -253,6 +253,12 @@ Some tests read real disk images from `Documents\RetroFS\test-images` under your
 images exist only there; RetroIO's `src\eng\setup-test-data.ps1` sets the folder up). **`RETROFS_DATA_PATH` must not
 be set**: it moves that folder, and the images then seem to have vanished.
 
+The CP/M tests (TIKI-100, Kaypro and Osborne disks) read the collection that the environment variable
+`RETROIO_TEST_IMAGES` names, the same one RetroIO's tests use; without it they are skipped. The pictures in this
+README are made by `src/eng/make-showcase-pictures.ps1`: it runs the explicit tests `ShowcaseScreenshots` and
+`ShowcaseTours` without a screen and turns their frames into GIFs with ffmpeg. The tours open the disk images in the
+`showcase` folder of that same collection.
+
 The tests that need a real server (FTP and SFTP on a Linux machine, Econet's Level 3 server in an emulator,
 COSMOS against a SINTRAN machine run by RetroCore) are marked explicit: they run only when asked for by name, and
 when asked for and the server is not there, they fail rather than skip.
@@ -273,9 +279,10 @@ machine had its own, and they do not resemble each other.
 **D64** is a Commodore 64 floppy: 35 tracks, a directory at track 18, and a sector-chain
 layout that predates the idea of a file allocation table. **NDFS** is what a Norsk Data
 ND-100 minicomputer boots SINTRAN III from. **DragonDOS** belongs to the Dragon 32/64.
-**ADFS** is Acorn's, on the BBC Micro and the Archimedes. **UNIX V7** and **FFS** are the
-early UNIX filesystems, which is where most of the ideas in a modern one come from. **FAT12,
-16 and 32** are the DOS and Windows ones, and the only family still in everyday use.
+**CP/M** ran on hundreds of 8-bit machines, the TIKI-100 among them, and **OS-9** on the
+Color Computer and the Dragon. **UNIX V7** and **FFS** are the early UNIX filesystems, which
+is where most of the ideas in a modern one come from. **FAT12 and 16** are the DOS ones, the
+family still in everyday use. The full list is in [Supported filesystems](#supported-filesystems).
 
 Getting a file out of one of these usually means a format-specific command-line tool, if one
 exists at all, and a different tool for the next format. Copying *between* two formats means
