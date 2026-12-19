@@ -32,7 +32,8 @@ namespace RetroCommander.Cli
             "retrocommander-cli - RetroCommander's disk functions as commands\n" +
             "\n" +
             "  version (or --version)           which build this is: version, commit, build date and time\n" +
-            "  formats                          every disk format, with machines and what it can do\n" +
+            "  formats [--markdown]             every disk format, with machines and what it can do\n" +
+            "                                   (--markdown: as the README's table)\n" +
             "  new --list                       the blank disks that can be made, with their options\n" +
             "  new FILE --disk DISK [--machine MACHINE] [--set NAME=VALUE]... [--unformatted]\n" +
             "                                   make a blank disk (DISK is an id or a name from new --list)\n" +
@@ -127,7 +128,7 @@ namespace RetroCommander.Cli
                 switch (o.Words[0])
                 {
                     case "formats":
-                        Formats();
+                        Formats(o.Flags.Contains("--markdown"));
                         return 0;
                     case "new":
                         New(o);
@@ -207,8 +208,15 @@ namespace RetroCommander.Cli
 
         // ---------------------------------------------------------------- formats
 
-        private void Formats()
+        private void Formats(bool markdown)
         {
+            if (markdown)
+            {
+                // The README's table, from the same metadata.
+                _out.Write(SupportedFormats.MarkdownTable());
+                return;
+            }
+
             // One block per format, not a table: some driver descriptions are long, and a table
             // as wide as the longest one does not fit a terminal.
             SupportedFormat[] formats = SupportedFormats.List();

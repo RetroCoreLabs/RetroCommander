@@ -138,8 +138,13 @@ retrocommander-cli 0.1.0, commit d74769394dc8 on main, built 24.Nov.2026 01:38:2
 
 ### formats
 
+```text
+formats [--markdown]
+```
+
 Every disk format the drivers know: the machines, the file extensions, and whether each can be
-written and made blank.
+written and made blank. `--markdown` prints the same as a Markdown table; the repository's README
+holds that table, and a test fails when the two differ.
 
 ### new
 

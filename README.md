@@ -10,9 +10,9 @@ shares. Copy files onto a disk image as easily as off it, rename, delete, make f
 [![licence](https://img.shields.io/github/license/RetroCoreLabs/RetroCommander)](LICENSE)
 [![downloads](https://img.shields.io/github/downloads/RetroCoreLabs/RetroCommander/total)](https://github.com/RetroCoreLabs/RetroCommander/releases)
 
-[What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [Filesystems](#supported-filesystems) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
+[What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [See it at work](#see-it-at-work) · [Filesystems](#supported-filesystems) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
-![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
+![RetroCommander on a Norsk Data ND-100 SINTRAN disc: the list of users, into SYSTEM and down its files, then back to the users and into NOTIS, the word processing system, and down its files.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-sintran.gif)
 
 | | |
 |---|---|
@@ -21,6 +21,38 @@ shares. Copy files onto a disk image as easily as off it, rename, delete, make f
 | ![The New image window: a list of machines on the left, Norsk Data ND-100 chosen, and a 75 MB SINTRAN disc with its directory name, boot loader and size details; dark theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/new-image-dark.png) | ![The Open window with a saved SFTP connection filled in: host, port, user, key file and host key check; light theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/open-light.png) |
 | New disk images for many machines | Saved connections to FTP, SFTP, TNFS and COSMOS servers |
 
+## See it at work
+
+Every picture here is the real program, opening real disk images.
+
+**Commodore 64 and 128** - D64 and D81 disks, the directory drawn the way the C64 draws it, PETSCII art and all.
+
+![Six Commodore disks one after another, each in the file manager and then in the listing window: separator lines, block letters and logos made of PETSCII graphics characters, light blue on dark blue.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-c64.gif)
+
+Copying is the same for every format: pick the files, press F5.
+
+![Three programs on a Commodore 64 disk picked one by one in the left pane, copied with F5, and shown in the folder in the right pane.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
+
+**TIKI-100 (CP/M)** - an 8 MB hard disk: user 0's files, then the user areas 1, 6 and 9 as folders, and a floppy beside it.
+
+![A TIKI-100 hard disk scrolled through, then its user areas USER1, USER6 and USER9 opened one after another, and a TIKI-100 floppy opened in the right pane.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-tiki.gif)
+
+**UNIX V7 filesystem** - a 2.11BSD boot disk: /bin, /etc and /dev.
+
+![A 2.11BSD disk: the root folder, then /bin scrolled through, then /etc and /dev.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-unix.gif)
+
+**Berkeley Fast File System** - a Sun-2 disk with SunOS 3.2.
+
+![A SunOS 3.2 disk: the root folder, then /bin scrolled through, then /etc and /dev.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-ffs.gif)
+
+**OS-9** - NitrOS-9 for the Tandy Color Computer 3: CMDS, SYS and DEFS.
+
+![A NitrOS-9 disk: the root folder, then CMDS scrolled through, then SYS and DEFS.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-os9.gif)
+
+**IBM PC (FAT12)** - an IBM PC-DOS 3.30 floppy.
+
+![An IBM PC-DOS 3.30 floppy scrolled through, then a TIKI-100 floppy opened beside it.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc.gif)
+
 ## Supported filesystems
 
 RetroCommander does not only read retro disks: on every format marked **Write** it copies files onto the disk,
@@ -28,29 +60,31 @@ renames, deletes and makes folders (where the filesystem has them), and changes 
 you change (`retrocommander-cli props` marks them with `*`). **New disk** means it can also make a blank,
 formatted disk image of that kind (F2, or `retrocommander-cli new`).
 
+<!-- generated: retrocommander-cli formats --markdown; FormatsTableTests fails when this differs -->
 | Filesystem | Machines | File types | Read | Write | New disk |
 |---|---|---|:-:|:-:|:-:|
-| Commodore disk images (D64, D71, D81) | Commodore 64 (1541), Commodore 128 (1571, 1581) | `.d64 .d71 .d81` | ✅ | ✅ | ✅ |
-| CP/M | Commodore 128 and 64, Kaypro II and 4, Osborne 1, Amstrad CPC and PCW, IBM PC and PC-XT (CP/M-86), TIKI-100 | `.d64 .d71 .d81 .img .dsk .imd` | ✅ | ✅ | ✅ |
-| DragonDOS: DSK and JVC (35, 40 and 80 tracks) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dsk .jvc` | ✅ | ✅ | ✅ |
-| DragonDOS: VDK (40 and 80 tracks) | Dragon 32, Dragon 64 | `.vdk` | ✅ | ✅ | ✅ |
-| DMK images (DragonDOS, DECB, OS-9) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dmk` | ✅ | ✅ | ✅ |
-| NDFS, the Nord disk file system | Norsk Data ND-100, ND-500 | `.nd .ndfs .nord .ndf` | ✅ | ✅ | ✅ |
-| PC floppy disks, FAT12 and FAT16 (360 KB to 2.88 MB) | IBM PC | `.img .ima .vfd .flp .hdd .vhd` | ✅ | ✅ | ✅ |
 | Berkeley Fast File System (FFS/UFS) | — | `.ffs .ufs .img .dsk` | ✅ | — | — |
-| UNIX V7 filesystem (1979) | — | `.bsd .img .dsk` | ✅ | — | — |
+| Commodore CRT cartridge image | Commodore 64 | `.crt` | ✅ | — | — |
+| Commodore disk images (D64/D71/D81) | Commodore 64 (1541), Commodore 128 (1571, 1581) | `.d64 .d71 .d81` | ✅ | ✅ | ✅ |
+| Commodore PC64 program container (.P00) | Commodore 64 | `.p00` | ✅ | — | — |
+| Commodore PRG program file | Commodore 8-bit computers | `.prg` | ✅ | — | — |
 | Commodore T64 tape archive | Commodore 64 | `.t64` | ✅ | — | — |
 | Commodore TAP tape image | Commodore 8-bit computers | `.tap` | ✅ | — | — |
-| Commodore CRT cartridge image | Commodore 64 | `.crt` | ✅ | — | — |
-| Commodore PC64 program container | Commodore 64 | `.p00` | ✅ | — | — |
-| Commodore PRG program file | Commodore 8-bit computers | `.prg` | ✅ | — | — |
+| CP/M disk (Commodore 128 and 64 CP/M on D64, D71 and D81 images; Kaypro II and 4 and Osborne 1 raw or ImageDisk images; Amstrad CPC DSK; Amstrad PCW DSK; CP/M-86 on 160 KB IBM PC and 320 KB IBM PC-XT floppies; TIKI-100 floppies and 8 MB hard disk) | Commodore 128, Commodore 64, Kaypro II, Kaypro 4, Osborne 1, Amstrad CPC, Amstrad PCW, IBM PC (CP/M-86), IBM PC-XT (CP/M-86), TIKI-100 | `.d64 .d71 .d81 .img .dsk .imd` | ✅ | ✅ | ✅ |
+| Dragon 32/64 DSK/JVC disk images (35/40/80 tracks, DragonDOS) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dsk .jvc` | ✅ | ✅ | ✅ |
+| Dragon 32/64 VDK disk images (40/80 tracks, DragonDOS) | Dragon 32, Dragon 64 | `.vdk` | ✅ | ✅ | ✅ |
+| Dragon and Color Computer DMK disk images (DragonDOS, DECB, OS-9) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dmk` | ✅ | ✅ | ✅ |
+| Nord Disk File System | Norsk Data ND-100, Norsk Data ND-500 | `.nd .ndfs .nord .ndf` | ✅ | ✅ | ✅ |
+| PC floppy disk images (360KB-2.88MB, FAT12/FAT16) | IBM PC | `.img .ima .vfd .flp .hdd .vhd` | ✅ | ✅ | ✅ |
+| UNIX V7 filesystem (1979) | — | `.bsd .img .dsk` | ✅ | — | — |
+<!-- end of generated table -->
 
 Ordinary folders on your own computer are read and written as usual. The remote servers the
 [file manager](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Desktop/README.md) connects to — FTP, FTPS, SFTP, TNFS, Econet and COSMOS — are
 described there.
 
-The list comes from RetroIO, the library that does the work; `retrocommander-cli formats` prints it for the build
-you have.
+The table is made from RetroIO, the library that does the work: `retrocommander-cli formats --markdown` prints it
+for the build you have, and a test fails when this README's copy differs.
 
 ## How this code was written
 

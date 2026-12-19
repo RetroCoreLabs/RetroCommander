@@ -141,5 +141,37 @@ namespace RetroCommander.Core.Services
             }
             return sb.ToString();
         }
+
+        /// <summary>
+        /// The formats as a Markdown table: filesystem, machines, file types, and a mark for read,
+        /// write and new blank disk. The README's "Supported filesystems" table is this text, and a
+        /// test fails when the two differ, so the README follows RetroIO.
+        /// </summary>
+        /// <returns>
+        /// The table, one line per format, each line ending in a line feed.
+        /// </returns>
+        public static string MarkdownTable()
+        {
+            SupportedFormat[] formats = List();
+            System.Text.StringBuilder table = new System.Text.StringBuilder();
+            table.Append("| Filesystem | Machines | File types | Read | Write | New disk |\n");
+            table.Append("|---|---|---|:-:|:-:|:-:|\n");
+            for (int i = 0; i < formats.Length; i++)
+            {
+                SupportedFormat f = formats[i];
+                string machines = f.Machines.Length == 0 || f.Machines == "-" ? "—" : f.Machines;
+                table.Append("| ").Append(Cell(f.Description))
+                    .Append(" | ").Append(Cell(machines))
+                    .Append(" | `").Append(f.Extensions).Append('`')
+                    .Append(" | ✅")
+                    .Append(" | ").Append(f.CanWrite ? "✅" : "—")
+                    .Append(" | ").Append(f.CanCreate ? "✅" : "—")
+                    .Append(" |\n");
+            }
+            return table.ToString();
+        }
+
+        // A table cell: a "|" in the text would end the cell, so it is escaped.
+        private static string Cell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
     }
 }
