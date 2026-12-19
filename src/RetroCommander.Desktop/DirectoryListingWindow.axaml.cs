@@ -41,9 +41,11 @@ namespace RetroCommander.Desktop
         // Each ROM pixel is drawn as Scale by Scale screen pixels, with no smoothing.
         private const int Scale = 2;
 
-        // The screen colours, as BGRA words for the bitmap and as brushes for the text beside it.
-        private const uint InkBgra = 0xFFB55E6C;
-        private const uint PaperBgra = 0xFF792835;
+        // The screen colours, for the bitmap and as a brush for the text beside it. The bitmap is
+        // Bgra8888 (the bytes blue, green, red, alpha in memory), so a pixel written as one
+        // little-endian word reads 0xAARRGGBB: ink 6C 5E B5 (light blue), paper 35 28 79 (dark blue).
+        private const uint InkBgra = 0xFF6C5EB5;
+        private const uint PaperBgra = 0xFF352879;
         private static readonly IBrush s_ink = new SolidColorBrush(Color.FromRgb(0x6C, 0x5E, 0xB5));
 
         private readonly IRawDirectoryNames? _raw;

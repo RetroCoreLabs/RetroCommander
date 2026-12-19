@@ -147,6 +147,38 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
+        // The bitmap is Bgra8888: each pixel is the bytes blue, green, red, alpha in memory. The
+        // names must come out in the screen's light blue on dark blue - the ink is the same colour as
+        // the text beside each name (6C 5E B5), the paper the dark blue under it (35 28 79). Both
+        // colours were once written with red and blue swapped, so every name was drawn pink on brown.
+        [AvaloniaTest]
+        public void TheNames_AreDrawnLightBlueOnDarkBlue_LikeTheTextBesideThem()
+        {
+            IRawDirectoryNames raw = DrawnDisk(out IFileSystemDriver driver);
+            using (driver)
+            {
+                RawDirectoryLayout layout = raw.RawLayout;
+                byte[] name = new byte[layout.NameLength];
+                Array.Fill(name, layout.PadByte);
+                name[0] = 0x41;
+                raw.InsertSeparator(0, name);
+
+                DirectoryListingWindow window = new DirectoryListingWindow(raw, "test", Rom(layout), null);
+                Image drawn = NameImage(window, 1);
+                Assert.That(Bytes(drawn, 0, 0), Is.EqualTo(new byte[] { 0xB5, 0x5E, 0x6C, 0xFF }), "ink: blue B5, green 5E, red 6C");
+                Assert.That(Bytes(drawn, 1, 0), Is.EqualTo(new byte[] { 0x79, 0x28, 0x35, 0xFF }), "paper: blue 79, green 28, red 35");
+            }
+        }
+
+        private static byte[] Bytes(Image image, int x, int y)
+        {
+            WriteableBitmap bitmap = (WriteableBitmap)image.Source!;
+            using ILockedFramebuffer frame = bitmap.Lock();
+            byte[] four = new byte[4];
+            Marshal.Copy(frame.Address + (y * frame.RowBytes) + (x * 4), four, 0, 4);
+            return four;
+        }
+
         [AvaloniaTest]
         public void NoRom_AsksForOne_AndDrawsNothing()
         {
