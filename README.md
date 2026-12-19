@@ -20,7 +20,7 @@ DragonDOS, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and
 
 ## How this code was written
 
-Some of the code in this repository was written with the help of AI, mostly Claude (Anthropic).
+Some of the code in this repository was written with the help of AI.
 Ronny Hansen directs the work, tests it against real hardware and emulators, and is responsible for
 what is in the repository. We say so plainly so you know what you are using.
 

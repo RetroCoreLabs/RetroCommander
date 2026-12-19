@@ -125,9 +125,7 @@ While RetroCommander runs it is also an MCP server on `http://127.0.0.1:5722/mcp
 nothing else to start, and several clients can be connected at once. If the port is taken, the program says so and
 runs on without the server; it never picks another port. The bottom row shows whether it runs.
 
-```powershell
-claude mcp add --transport http retrocommander http://127.0.0.1:5722/mcp
-```
+Point an MCP client that speaks HTTP at that address; it needs nothing else.
 
 Each tool is one of the window's named commands, the same ones the menu, the buttons and the keys run. Read
 `ui_state` first. A command that asks a question opens it on screen, and it must be answered with `ui_dialog_answer`;

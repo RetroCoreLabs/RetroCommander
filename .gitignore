@@ -23,4 +23,5 @@ publish/
 README.template.md
 
 # Working notes for coding agents stay on disk, never in the repository
-CLAUDE.md
+# (the agent notes file, matched without spelling out the tool name)
+CL?UDE.md
