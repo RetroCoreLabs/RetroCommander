@@ -141,3 +141,30 @@ then refuses with reason 0105. RetroIO's link layer takes a confirm only while r
 whichever link id arrived last. What a real ND machine does when two connection requests cross is not
 known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
 two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
+
+## B14 - The window cannot open a partitioned PC-XT hard disk that the command line opens
+
+**Seen:** 2026-12-20, opening the MartyPC XT hard disk (`default_xtide.vhd`, 32 MB, one FAT
+partition) in the right pane of the window (`ShowcaseTours`, before it was taken out of the PC tour).
+
+**What happens:** the Mount window shows "Uncertain detection: PC-Floppy (confidence: 50%)", and
+pressing Mount gives the error strip `Mount failed: Could not mount pc-xt-hd.vhd`. The command
+line opens the same file with `--partition 0` (`retrocommander-cli ls <file> --partition 0` lists
+IO.SYS, MSDOS.SYS, COMMAND.COM and the folders). Other partitioned images, like the 10 MB
+`hd10.img` behave the same on the command line without `--partition` (`Invalid bytes per sector`).
+
+**Not known:** whether the window's Mount window offers a partition choice for MBR disks at all;
+the detection shows only floppy-sized FAT candidates.
+
+## B15 - A disk image stayed open after its window closed, in the showcase tours
+
+**Seen:** 2026-12-20, once. In `ShowcaseTours.PcDos`, after the right pane failed to open the XT
+hard disk (B14), the window was closed; the PC-DOS floppy image that had been open in the left
+pane could still not be deleted 10 seconds later (`The process cannot access the file
+'pc-dos-330.img' because it is being used by another process`). The next tours, which used the same
+folder, then failed in their set-up.
+
+**Not known:** whether this process or another program (a virus scanner reading new files in
+%TEMP%) held the file - the holder was not recorded (`FileHolders` was not used there), and it has
+not been seen again: each tour now has its own folder, and the XT disk is no longer opened.
+Related to B12 only in the message.

@@ -5,9 +5,11 @@
 # RetroCommander - Dual-pane file manager for retro disk images
 #
 
-# Makes the pictures in src/docs/images again: runs the ShowcaseScreenshots test (headless, nothing
-# appears on the screen, the user's settings are not touched) and turns its gif-NN.png frames into
-# demo.gif with ffmpeg. Needs ffmpeg on the PATH. Run from anywhere.
+# Makes the pictures in src/docs/images again: runs the ShowcaseScreenshots and ShowcaseTours tests
+# (headless, nothing appears on the screen, the user's settings are not touched) and turns their
+# frames into GIFs with ffmpeg: demo.gif, and tour-<name>.gif for each filesystem tour. Needs ffmpeg
+# on the PATH, and RETROIO_TEST_IMAGES naming the personal test-image collection, whose showcase
+# folder holds the disk images the tours open. Run from anywhere.
 
 $ErrorActionPreference = 'Stop'
 $src = Split-Path -Parent $PSScriptRoot
@@ -18,8 +20,9 @@ try {
     $env:RC_SCREENSHOT_DIR = $frames
     dotnet build (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release -nodeReuse:false
     if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
-    dotnet test (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release --no-build -nodeReuse:false --filter 'FullyQualifiedName~ShowcaseScreenshots'
-    if ($LASTEXITCODE -ne 0) { throw 'the showcase test failed' }
+    if (-not $env:RETROIO_TEST_IMAGES) { throw 'RETROIO_TEST_IMAGES is not set; it names the test-image collection' }
+    dotnet test (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release --no-build -nodeReuse:false --filter 'FullyQualifiedName~ShowcaseScreenshots|FullyQualifiedName~ShowcaseTours'
+    if ($LASTEXITCODE -ne 0) { throw 'the showcase tests failed' }
 
     New-Item -ItemType Directory -Force $out | Out-Null
     foreach ($name in 'c64-dark', 'c64-light', 'ndfs-dark', 'ndfs-light', 'new-image-dark', 'new-image-light', 'open-dark', 'open-light') {
@@ -31,6 +34,15 @@ try {
         -vf 'fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none' `
         -loop 0 (Join-Path $out 'demo.gif')
     if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed' }
+
+    # One GIF per tour. Frames differ in size (a listing window beside the main window), so each is
+    # fitted into 960 by 570 and padded with the window's dark grey. 1.4 s a frame.
+    foreach ($tour in Get-ChildItem $frames -Directory) {
+        ffmpeg -v error -y -framerate 0.7 -i (Join-Path $tour.FullName '%02d.png') `
+            -vf 'scale=960:570:force_original_aspect_ratio=decrease:flags=lanczos,pad=960:570:(ow-iw)/2:(oh-ih)/2:color=0x1e1f22,fps=10,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none' `
+            -loop 0 (Join-Path $out ('tour-' + $tour.Name + '.gif'))
+        if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on the $($tour.Name) tour" }
+    }
 }
 finally {
     Remove-Item Env:RC_SCREENSHOT_DIR -ErrorAction SilentlyContinue
