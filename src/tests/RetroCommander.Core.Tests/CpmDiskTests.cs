@@ -165,6 +165,116 @@ namespace RetroCommander.Core.Tests
             }
         }
 
+        // TIKI-100 floppies of every size (90, 200, 400 and 800 KB), disks from the TIKI software
+        // library, and the 8 MB hard disks. Each test works on a copy in the temporary folder; the
+        // image in the collection is never opened for writing.
+        [TestCase("tiki100/t90.dsk")]
+        [TestCase("tiki100/t200.dsk")]
+        [TestCase("tiki100/t400.dsk")]
+        [TestCase("tiki100/t800.dsk")]
+        [TestCase("tiki100/FD0001.dsk")]
+        [TestCase("tiki100/FD0002.dsk")]
+        [TestCase("tiki100/FD0023.dsk")]
+        [TestCase("tiki100/tiko_kjerne_v4.01.dsk")]
+        [TestCase("tiki100/HD0.dsk")]
+        [TestCase("tiki100/HD1.dsk")]
+        [TestCase("tiki100/NYHD_HD1.dsk")]
+        public async Task TikiImage_CopyIn_AndCopyOut_SurviveOpeningTheDiskAgain(string relative)
+        {
+            string source = CpmImage(relative);
+            string temp = Path.Combine(Path.GetTempPath(), "rc_tiki_" + Path.GetRandomFileName() + ".dsk");
+            File.Copy(source, temp, overwrite: true);
+            try
+            {
+                // 1000 bytes: more than one 128-byte record, and not a whole number of them.
+                byte[] written = new byte[1000];
+                for (int i = 0; i < written.Length; i++)
+                {
+                    written[i] = (byte)(i * 7 + 3);
+                }
+
+                string? existing = null;
+                byte[] copiedOut = Array.Empty<byte>();
+                int before;
+
+                IFileSystemPanel panel = await DriverFactoryBuilderPanel(temp);
+                try
+                {
+                    await panel.RefreshAsync();
+                    Assert.That(panel.FileSystemType, Is.EqualTo("CPM"), relative);
+                    Assert.That(panel.IsReadOnly, Is.False, relative + " opens for writing");
+                    before = panel.Entries.Count;
+
+                    // Copy out: the first file the disk lists. The blank boot floppies (t90 to
+                    // t800) have none; on those the copy out below is of the file copied in.
+                    IFileSystemEntry? first = FirstFile(panel);
+                    if (first != null)
+                    {
+                        existing = first.Name;
+                        copiedOut = await ReadAll(first);
+                        Assert.That(copiedOut.Length, Is.GreaterThan(0), existing + " has bytes");
+                    }
+
+                    // Copy in.
+                    using (MemoryStream src = new MemoryStream(written))
+                    {
+                        await panel.CreateFileAsync("RCTEST.DAT", src);
+                    }
+                }
+                finally
+                {
+                    (panel as IDisposable)?.Dispose();
+                }
+
+                // Opened again from the saved image: the new file is there with its bytes, every
+                // file that was there before is still there, and the copied-out file reads the same.
+                IFileSystemPanel again = await DriverFactoryBuilderPanel(temp);
+                try
+                {
+                    await again.RefreshAsync();
+                    Assert.That(again.Entries.Count, Is.EqualTo(before + 1), relative + ": one more file than before");
+                    IFileSystemEntry? added = Find(again, "RCTEST.DAT");
+                    Assert.That(added, Is.Not.Null, "RCTEST.DAT is on the disk after opening it again");
+                    AssertCpmContent(await ReadAll(added!), written);
+
+                    if (existing != null)
+                    {
+                        IFileSystemEntry? old = Find(again, existing);
+                        Assert.That(old, Is.Not.Null, existing + " is still there");
+                        Assert.That(await ReadAll(old!), Is.EqualTo(copiedOut), existing + " reads the same after the write");
+                    }
+                }
+                finally
+                {
+                    (again as IDisposable)?.Dispose();
+                }
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
+        }
+
+        private static IFileSystemEntry? FirstFile(IFileSystemPanel panel)
+        {
+            for (int i = 0; i < panel.Entries.Count; i++)
+            {
+                if (!panel.Entries[i].IsDirectory && panel.Entries[i].Name != "..")
+                {
+                    return panel.Entries[i];
+                }
+            }
+            return null;
+        }
+
+        private static async Task<byte[]> ReadAll(IFileSystemEntry entry)
+        {
+            using Stream read = await entry.OpenReadAsync();
+            using MemoryStream into = new MemoryStream();
+            await read.CopyToAsync(into);
+            return into.ToArray();
+        }
+
         private static async Task<IFileSystemPanel> DriverFactoryBuilderPanel(string path)
         {
             VolumeProviderFactory factory = new VolumeProviderFactory(null, DriverFactoryBuilder.CreateWithAllDrivers());
