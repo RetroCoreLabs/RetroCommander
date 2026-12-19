@@ -9,6 +9,7 @@ shares. Copy files onto a disk image as easily as off it, rename, delete, make f
 [![release](https://img.shields.io/github/v/release/RetroCoreLabs/RetroCommander)](https://github.com/RetroCoreLabs/RetroCommander/releases)
 [![licence](https://img.shields.io/github/license/RetroCoreLabs/RetroCommander)](LICENSE)
 [![downloads](https://img.shields.io/github/downloads/RetroCoreLabs/RetroCommander/total)](https://github.com/RetroCoreLabs/RetroCommander/releases)
+
 [What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [Filesystems](#supported-filesystems) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
 ![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
