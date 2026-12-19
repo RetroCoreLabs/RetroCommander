@@ -1,13 +1,15 @@
 # RetroCommander
 
-**A file manager for vintage disk images.** One window, two panes, and every format RetroIO can read — D64, NDFS,
-DragonDOS, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and remote shares.
+**A file manager for vintage disk images that reads _and writes_ them.** One window, two panes, and every format
+RetroIO knows — D64, NDFS, DragonDOS, CP/M, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and remote
+shares. Copy files onto a disk image as easily as off it, rename, delete, make folders, and make new blank disks; see
+[Supported filesystems](#supported-filesystems) for which formats can be written.
 
 [![build](https://github.com/RetroCoreLabs/RetroCommander/actions/workflows/build.yml/badge.svg)](https://github.com/RetroCoreLabs/RetroCommander/actions/workflows/build.yml)
 [![release](https://img.shields.io/github/v/release/RetroCoreLabs/RetroCommander)](https://github.com/RetroCoreLabs/RetroCommander/releases)
 [![licence](https://img.shields.io/github/license/RetroCoreLabs/RetroCommander)](LICENSE)
 [![downloads](https://img.shields.io/github/downloads/RetroCoreLabs/RetroCommander/total)](https://github.com/RetroCoreLabs/RetroCommander/releases)
-[What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
+[What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [Filesystems](#supported-filesystems) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
 ![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
 
@@ -17,6 +19,37 @@ DragonDOS, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and
 | A Commodore 64 disk beside a folder | A Norsk Data SINTRAN disc, files by user |
 | ![The New image window: a list of machines on the left, Norsk Data ND-100 chosen, and a 75 MB SINTRAN disc with its directory name, boot loader and size details; dark theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/new-image-dark.png) | ![The Open window with a saved SFTP connection filled in: host, port, user, key file and host key check; light theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/open-light.png) |
 | New disk images for many machines | Saved connections to FTP, SFTP, TNFS and COSMOS servers |
+
+## Supported filesystems
+
+RetroCommander does not only read retro disks: on every format marked **Write** it copies files onto the disk,
+renames, deletes and makes folders (where the filesystem has them), and changes the file properties the disk lets
+you change (`retrocommander-cli props` marks them with `*`). **New disk** means it can also make a blank,
+formatted disk image of that kind (F2, or `retrocommander-cli new`).
+
+| Filesystem | Machines | File types | Read | Write | New disk |
+|---|---|---|:-:|:-:|:-:|
+| Commodore disk images (D64, D71, D81) | Commodore 64 (1541), Commodore 128 (1571, 1581) | `.d64 .d71 .d81` | ✅ | ✅ | ✅ |
+| CP/M | Commodore 128 and 64, Kaypro II and 4, Osborne 1, Amstrad CPC and PCW, IBM PC and PC-XT (CP/M-86), TIKI-100 | `.d64 .d71 .d81 .img .dsk .imd` | ✅ | ✅ | ✅ |
+| DragonDOS: DSK and JVC (35, 40 and 80 tracks) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dsk .jvc` | ✅ | ✅ | ✅ |
+| DragonDOS: VDK (40 and 80 tracks) | Dragon 32, Dragon 64 | `.vdk` | ✅ | ✅ | ✅ |
+| DMK images (DragonDOS, DECB, OS-9) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dmk` | ✅ | ✅ | ✅ |
+| NDFS, the Nord disk file system | Norsk Data ND-100, ND-500 | `.nd .ndfs .nord .ndf` | ✅ | ✅ | ✅ |
+| PC floppy disks, FAT12 and FAT16 (360 KB to 2.88 MB) | IBM PC | `.img .ima .vfd .flp .hdd .vhd` | ✅ | ✅ | ✅ |
+| Berkeley Fast File System (FFS/UFS) | — | `.ffs .ufs .img .dsk` | ✅ | — | — |
+| UNIX V7 filesystem (1979) | — | `.bsd .img .dsk` | ✅ | — | — |
+| Commodore T64 tape archive | Commodore 64 | `.t64` | ✅ | — | — |
+| Commodore TAP tape image | Commodore 8-bit computers | `.tap` | ✅ | — | — |
+| Commodore CRT cartridge image | Commodore 64 | `.crt` | ✅ | — | — |
+| Commodore PC64 program container | Commodore 64 | `.p00` | ✅ | — | — |
+| Commodore PRG program file | Commodore 8-bit computers | `.prg` | ✅ | — | — |
+
+Ordinary folders on your own computer are read and written as usual. The remote servers the
+[file manager](src/RetroCommander.Desktop/README.md) connects to — FTP, FTPS, SFTP, TNFS, Econet and COSMOS — are
+described there.
+
+The list comes from RetroIO, the library that does the work; `retrocommander-cli formats` prints it for the build
+you have.
 
 ## How this code was written
 
