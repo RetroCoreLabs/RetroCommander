@@ -35,6 +35,7 @@
     ],
     "resource": [
       { "files": [ "images/**" ] },
+      { "files": [ "docs/images/**" ], "src": "..", "dest": "src" },
       { "files": [ "LICENSE" ], "src": "../..", "dest": "" },
       { "files": [ "Assets/RetroCommander.svg", "Assets/RetroCommander.ico" ], "src": "../RetroCommander.Desktop", "dest": "images" }
     ],

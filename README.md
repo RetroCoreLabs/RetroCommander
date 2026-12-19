@@ -9,13 +9,13 @@ DragonDOS, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and
 [![downloads](https://img.shields.io/github/downloads/RetroCoreLabs/RetroCommander/total)](https://github.com/RetroCoreLabs/RetroCommander/releases)
 [What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
-![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](src/docs/images/demo.gif)
+![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
 
 | | |
 |---|---|
-| ![A Commodore 64 D64 disk image open in the left pane, ten programs listed with their sizes and 132 KB free, and a folder of disk images in the right pane; dark theme.](src/docs/images/c64-dark.png) | ![A Norsk Data SINTRAN disc (NDFS) open in the left pane at user RONNY, four files with their SINTRAN types PLNC, PROG and SYMB; light theme.](src/docs/images/ndfs-light.png) |
+| ![A Commodore 64 D64 disk image open in the left pane, ten programs listed with their sizes and 132 KB free, and a folder of disk images in the right pane; dark theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/c64-dark.png) | ![A Norsk Data SINTRAN disc (NDFS) open in the left pane at user RONNY, four files with their SINTRAN types PLNC, PROG and SYMB; light theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/ndfs-light.png) |
 | A Commodore 64 disk beside a folder | A Norsk Data SINTRAN disc, files by user |
-| ![The New image window: a list of machines on the left, Norsk Data ND-100 chosen, and a 75 MB SINTRAN disc with its directory name, boot loader and size details; dark theme.](src/docs/images/new-image-dark.png) | ![The Open window with a saved SFTP connection filled in: host, port, user, key file and host key check; light theme.](src/docs/images/open-light.png) |
+| ![The New image window: a list of machines on the left, Norsk Data ND-100 chosen, and a 75 MB SINTRAN disc with its directory name, boot loader and size details; dark theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/new-image-dark.png) | ![The Open window with a saved SFTP connection filled in: host, port, user, key file and host key check; light theme.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/open-light.png) |
 | New disk images for many machines | Saved connections to FTP, SFTP, TNFS and COSMOS servers |
 
 ## How this code was written
