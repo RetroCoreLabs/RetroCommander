@@ -142,7 +142,7 @@ flowchart TB
     NDFS["RetroIO.Storage.Ndfs<br/>users, quotas, image creation"]
     PROV["Providers: native, TNFS,<br/>Econet, FTP, FTPS, SFTP, COSMOS"]
     CAPS["FileSystemCapabilities<br/>what the target can hold"]
-    XAT["NdfsXatSerializer<br/>.xat sidecars"]
+    XAT["RetroIO FileCopy<br/>.xat side files"]
 
     UI --> VFS
     VFS --> FACT --> DRV

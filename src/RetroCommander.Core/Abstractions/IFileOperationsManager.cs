@@ -43,21 +43,25 @@ public class CopyOptions
     public bool PreserveProperties { get; set; } = true;
 
     /// <summary>
-    /// When copying a file out of a filesystem with richer metadata than the target can hold
-    /// natively (e.g. NDFS -> Windows), write that metadata into a companion ".xat" sidecar file
-    /// next to the copy instead of silently dropping it. Has no effect for same-type copies (the
-    /// metadata already survives those via the property mapper) or when the source has no such
-    /// metadata to begin with. See SmartFileOperations.CopyAsync.
+    /// When copying a file off a disk whose driver says its files keep properties (NDFS, CP/M,
+    /// Commodore, FAT, DragonDOS, DECB, OS-9, UNIX ...) into a place that keeps none (a folder on
+    /// this computer), write those properties into the side file NAME.EXT.xat beside the copy
+    /// instead of dropping them. Between two disks there is no side file: the target keeps what it
+    /// understands. RetroIO's FileCopy writes the file. See SmartFileOperations.CopyAsync.
     /// </summary>
+    /// <remarks>
+    /// The name still says NDFS because it was the first filesystem this was made for; the option
+    /// covers every driver that declares file properties.
+    /// </remarks>
     public bool PreserveNdfsMetadataOnExport { get; set; } = true;
 
     /// <summary>
-    /// When copying a file INTO NDFS and a ".xat" sidecar (see <see cref="PreserveNdfsMetadataOnExport"/>)
-    /// sits next to the source, read it back and write its NDFS-specific metadata into the new NDFS
-    /// file instead of relying on whatever the property mapper produced. The sidecar itself is not
-    /// copied as a separate NDFS object — it is consumed as metadata for its paired data file. Has
-    /// no effect when the target isn't NDFS, or the source has no matching sidecar. See
-    /// SmartFileOperations.CopyAsync.
+    /// When copying a file from a place that keeps no properties (a folder on this computer) onto a
+    /// disk that does, and a ".xat" side file (see <see cref="PreserveNdfsMetadataOnExport"/>) sits
+    /// beside the source, read it and set its properties on the new file, with the disk's own
+    /// checks. The side file itself is not copied as a file of its own; it is used for the file
+    /// beside it. Has no effect when the target keeps no properties, or the source has no side
+    /// file. See SmartFileOperations.CopyAsync.
     /// </summary>
     public bool UseXatMetadataOnImport { get; set; } = true;
 

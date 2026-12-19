@@ -414,11 +414,28 @@ declares nothing gets no `.xat`. The window does exactly the same.
 A copy between two disks of the same kind keeps every property; between different kinds, only
 what the target understands.
 
-Formats that keep file properties: ND (owner, access bits, dates), Commodore (file type, locked),
-CP/M (user, read-only, system, archive), PC/FAT (read-only, hidden, system, archive), Dragon
-DOS, Dragon DECB, OS-9, and Unix (BSD V7, FFS: mode, owner, group, which are kept in the `.xat` but
-not written back). T64, PRG/P00, CRT and TAP files keep none, so they get no `.xat`. A Commodore
-file copied off a disk gets, for example:
+What each filesystem puts in a `.xat`, and what was seen coming back when a file and its `.xat`
+(with one value changed by hand) were copied onto a disk of the same kind. `props DISK:FILE` lists
+the same properties, with a `*` on the ones that can be changed.
+
+| Filesystem | Kept in the `.xat` | Seen coming back onto a disk |
+|---|---|---|
+| ND (NDFS) | 25 properties: name, type, owner, access (as the raw word `ndfs.access_bits` and as text `ndfs.access_string`), file kind, versions, reservation, open counts, created, last read and last written dates, pages, length | access; created and last written dates |
+| CP/M | user area, read-only, system, archived, password mode, password | read-only. The user area comes from the folder the file is copied into (`USER3`), not from the `.xat` |
+| Commodore (D64, D71, D81) | file type, locked | file type, locked |
+| PC (FAT) | read-only, hidden, system, archive | hidden |
+| DragonDOS | write-protected | write-protected |
+| Color Computer (DECB) | file type, ASCII | ASCII |
+| OS-9 | attributes, owner, access | owner |
+| UNIX V7, Berkeley FFS | mode, owner, group | — these disks are read-only here |
+
+T64, PRG/P00, CRT and TAP files keep no properties, so they get no `.xat`.
+
+**One catch on ND:** the `.xat` holds the access both as the raw word and as text. When both are
+there, the raw word is used. To change the access by hand, change `ndfs.access_string` and delete
+the `ndfs.access_bits` line.
+
+A Commodore file copied off a disk gets, for example:
 
 ```json
 {

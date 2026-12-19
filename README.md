@@ -216,27 +216,28 @@ claim on the extension alone. If Windows has a default app chosen for an extensi
 
 ```mermaid
 flowchart TB
-    SRC2["A file on an NDFS image<br/>- owner, three-tier access,<br/>version, ND timestamps"]
-    ASK{"Can the destination<br/>hold that metadata?"}
-    NATIVE["Stored natively"]
-    XATF["Stored in a .xat JSON sidecar<br/>beside the file"]
-    DST["The file on a FAT floppy"]
+    SRC2["A file on an NDFS image<br/>owner, access, dates"]
+    ASK{"Where does<br/>the copy go?"}
+    DISK["Another disk image<br/>keeps the properties it understands"]
+    XATF["A folder on the PC<br/>NAME.EXT.xat beside the file"]
+    BACK["Copied onto a disk again:<br/>the .xat is read and its<br/>properties set on the new file"]
 
     SRC2 --> ASK
-    ASK -->|"yes"| NATIVE --> DST
-    ASK -->|"no - FAT has nowhere for it"| XATF --> DST
+    ASK -->|"a disk"| DISK
+    ASK -->|"a folder"| XATF --> BACK
 
     classDef media fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
     classDef q     fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#000
     classDef ok    fill:#4CAF50,stroke:#2E7D32,stroke-width:2px,color:#fff
 
-    class SRC2,DST media
+    class SRC2 media
     class ASK q
-    class NATIVE,XATF ok
+    class DISK,XATF,BACK ok
 ```
 
-`FileSystemCapabilities` is what answers that question, and the `.xat` sidecar is how the answer "no" stops being
-data loss. See `RetroIO.Storage.Core` (`RetroIO/src/RetroIO.Storage.Core/README.md`).
+Each disk's driver says which file properties it keeps, and RetroIO's `FileCopy` carries them. A `.xat` is a small
+JSON file; what each filesystem puts in it, and what comes back from it, is in
+[File properties and .xat files](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Cli/README.md#file-properties-and-xat-files).
 
 ---
 

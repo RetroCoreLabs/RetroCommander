@@ -47,12 +47,12 @@ public class SmartFileOperations : IFileOperationsManager
     /// </summary>
     /// <remarks>
     /// Steps, in order:
-    ///  - A ".xat" sidecar going into NDFS with <see cref="CopyOptions.UseXatMetadataOnImport"/> set is skipped, not copied.
+    ///  - A ".xat" side file going onto a disk that keeps file properties, with <see cref="CopyOptions.UseXatMetadataOnImport"/> set, is skipped, not copied.
     ///  - If a file with the target name already exists on the host disk and <see cref="CopyOptions.Overwrite"/> is false, the copy fails.
     ///  - When <see cref="CopyOptions.PreserveProperties"/> is set, the source properties are mapped and the kept and lost property names are recorded.
-    ///  - When importing into NDFS, NDFS metadata from a ".xat" sidecar next to the source is added on top of the mapped properties.
+    ///  - Onto a disk that keeps file properties, from a place that keeps none, the properties in a ".xat" side file beside the source are set on the new file (RetroIO's FileCopy).
     ///  - The content is written with <see cref="IFileSystemPanel.CreateFileAsync"/>, reporting progress to <see cref="CopyOptions.Progress"/>.
-    ///  - When copying out to a non-NDFS target, NDFS metadata is written to a ".xat" sidecar if <see cref="CopyOptions.PreserveNdfsMetadataOnExport"/> is set.
+    ///  - Off a disk that keeps file properties, into a place that keeps none, they are written to a ".xat" side file if <see cref="CopyOptions.PreserveNdfsMetadataOnExport"/> is set (RetroIO's FileCopy).
     /// Errors are caught and returned as a failed result, not thrown.
     /// </remarks>
     /// <param name="source">
