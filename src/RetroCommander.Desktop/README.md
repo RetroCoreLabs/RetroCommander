@@ -1,9 +1,6 @@
 # RetroCommander — the file manager
 
-<!-- A still screenshot of RetroCommander.Desktop doing its job. PNG, under 10 MB. Uncomment when
-     the capture exists; keep the alt text, it is all a screen reader gets.
-![RetroCommander.Desktop in use.](../../docs/images/readme/RetroCommander.Desktop.png)
--->
+![RetroCommander with a Commodore 64 disk image in the left pane, ten programs listed with their sizes, and a folder of disk images in the right pane; dark theme.](../docs/images/c64-dark.png)
 
 ## What it is
 

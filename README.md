@@ -7,12 +7,17 @@ DragonDOS, FAT, UNIX V7, FFS and the rest — alongside ordinary directories and
 [![release](https://img.shields.io/github/v/release/RetroCoreLabs/RetroCommander)](https://github.com/RetroCoreLabs/RetroCommander/releases)
 [![licence](https://img.shields.io/github/license/RetroCoreLabs/RetroCommander)](LICENSE)
 [![downloads](https://img.shields.io/github/downloads/RetroCoreLabs/RetroCommander/total)](https://github.com/RetroCoreLabs/RetroCommander/releases)
-[What it does](#why-this-repo-exists) · [Prerequisites](#prerequisites) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
+[What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
-<!-- A 5-15 second recording: two panes open, a D64 image on one side and a folder on the
-     other, a file dragged across. Under 10 MB. Uncomment when the capture exists.
-![RetroCommander with a Commodore D64 image in the left pane and an ordinary folder in the right, and a file dragged from one to the other.](docs/images/readme/demo.gif)
--->
+![RetroCommander copying three programs from a Commodore 64 disk image in the left pane to an ordinary folder in the right: the programs are picked one by one, F5 copies them, and they appear in the folder.](src/docs/images/demo.gif)
+
+| | |
+|---|---|
+| ![A Commodore 64 D64 disk image open in the left pane, ten programs listed with their sizes and 132 KB free, and a folder of disk images in the right pane; dark theme.](src/docs/images/c64-dark.png) | ![A Norsk Data SINTRAN disc (NDFS) open in the left pane at user RONNY, four files with their SINTRAN types PLNC, PROG and SYMB; light theme.](src/docs/images/ndfs-light.png) |
+| A Commodore 64 disk beside a folder | A Norsk Data SINTRAN disc, files by user |
+| ![The New image window: a list of machines on the left, Norsk Data ND-100 chosen, and a 75 MB SINTRAN disc with its directory name, boot loader and size details; dark theme.](src/docs/images/new-image-dark.png) | ![The Open window with a saved SFTP connection filled in: host, port, user, key file and host key check; light theme.](src/docs/images/open-light.png) |
+| New disk images for many machines | Saved connections to FTP, SFTP, TNFS and COSMOS servers |
+
 ## How this code was written
 
 Some of the code in this repository was written with the help of AI, mostly Claude (Anthropic).
@@ -55,21 +60,25 @@ with self-contained builds for Windows, Linux and macOS. The application builds 
 - **Not yet measured:** copy throughput between formats. No number is claimed here.
 
 ---
-## Prerequisites
+## Download and run
+
+Take the file for your system from the [Releases page](https://github.com/RetroCoreLabs/RetroCommander/releases)
+and run it. Each one is a single self-contained file; nothing needs to be installed, not even .NET.
+
+| System | File |
+|---|---|
+| Windows | `RetroCommander-win-x64.exe` |
+| Linux | `RetroCommander-linux-x64.tar.gz` |
+| macOS, Intel | `RetroCommander-osx-x64.tar.gz` |
+| macOS, Apple silicon | `RetroCommander-osx-arm64.tar.gz` |
+
+## Building from source
 
 | # | Requirement | Needed for | How to check |
 |---|---|---|---|
-| P1 | .NET SDK as pinned in `global.json` | Everything | `dotnet --info` |
-| P2 | PowerShell 7+ | `build.ps1` | `$PSVersionTable.PSVersion` |
-| P3 | **RetroIO packed to the local feed** (`../localfeed`, beside the repositories) | Restore | `dir ..\localfeed` |
-| P4 | **A Windows desktop session** | It is an Avalonia GUI | Not usable over a plain SSH session |
-| P5 | Disk images to open | Anything useful | `eng\setup-test-data.ps1` in RetroIO creates the junction |
-| P6 | The corpus at `Documents\RetroFS\test-images` (under your user profile) | The Dragon and PC images | They exist **only** there |
-| P7 | **`RETROFS_DATA_PATH` not set** | Finding the corpus at all | `$env:RETROFS_DATA_PATH` must be empty |
-| P8 | Servers to connect to: FTP/SFTP, TNFS, Econet, a SINTRAN machine for COSMOS | Only the server tests, which run only when named | See "Connecting to a server" in the file manager's README |
-
-> **The `RETROFS_DATA_PATH` trap.** That variable relocates the data directory **and** the image corpus. If a
-> RetroServer test had you set it, the corpus appears to have vanished here. Clear it first.
+| P1 | The .NET SDK named in `src/global.json` | Everything | `dotnet --info` |
+| P2 | The RetroIO packages in a `localfeed` folder beside this repository: clone [RetroIO](https://github.com/RetroCoreLabs/RetroIO) and run its `src\eng\publish-local.ps1` | Restore - they are not on nuget.org yet | `dir ..\localfeed` |
+| P3 | PowerShell 7+ | `build.ps1` only; `dotnet build` in `src` works without it | `$PSVersionTable.PSVersion` |
 
 ```powershell
 # from the repository root
@@ -77,8 +86,8 @@ with self-contained builds for Windows, Linux and macOS. The application builds 
 src\publish\win-x64\RetroCommander.exe
 ```
 
-Until the RetroIO packages are on nuget.org they come from the local feed, so **a fresh CI run is red until the
-first publish**.
+`build.ps1` builds, runs the tests and publishes each program as a single file. The GitHub build packs RetroIO
+itself, so it needs no local folder.
 
 ---
 
@@ -170,6 +179,10 @@ data loss. See `RetroIO.Storage.Core` (`RetroIO/src/RetroIO.Storage.Core/README.
 | `src/tests/RetroCommander.Desktop.Tests` | The windows, run without a screen |
 | `src/tests/RetroCommander.Cli.Tests` | The command-line tool |
 | `src/tests/RetroCommander.Core.Tests` | The shared parts: panels, copying, `.xat` side files, paths |
+
+Some tests read real disk images from `Documents\RetroFS\test-images` under your user profile (the Dragon and PC
+images exist only there; RetroIO's `src\eng\setup-test-data.ps1` sets the folder up). **`RETROFS_DATA_PATH` must not
+be set**: it moves that folder, and the images then seem to have vanished.
 
 The tests that need a real server (FTP and SFTP on a Linux machine, Econet's Level 3 server in an emulator,
 COSMOS against a SINTRAN machine run by RetroCore) are marked explicit: they run only when asked for by name, and
