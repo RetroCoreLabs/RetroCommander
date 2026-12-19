@@ -45,7 +45,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 | Commodore PRG program file | Commodore 8-bit computers | `.prg` | ✅ | — | — |
 
 Ordinary folders on your own computer are read and written as usual. The remote servers the
-[file manager](src/RetroCommander.Desktop/README.md) connects to — FTP, FTPS, SFTP, TNFS, Econet and COSMOS — are
+[file manager](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Desktop/README.md) connects to — FTP, FTPS, SFTP, TNFS, Econet and COSMOS — are
 described there.
 
 The list comes from RetroIO, the library that does the work; `retrocommander-cli formats` prints it for the build
