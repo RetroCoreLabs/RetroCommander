@@ -228,4 +228,70 @@ lines 1124-1146.
 over). Which caller does it - the command line, RetroCommander's panel or RetroIO - has not been
 looked at.
 
-RetroIO's to fix (not edited here); a RetroIO session has not been told yet.
+**What the protocol says (read 2026-12-20):** no length over TCP, and no option for one.
+- `tnfs-protocol.md` (spectranet, and the same text in FujiNetWIFI/tnfsd): "TNFS over UDP ... is
+  the 'mandatory' one ... TCP is optional"; "Each datagram has a header. The header is formatted the
+  same way for all datagrams" - no separate TCP header. The only TCP difference named is that READ
+  may return up to 64K. No flag, version or port gives a framed mode.
+- tnfsd (both repositories, `datagram.c`): one `read`/`recv` is taken as one whole message, decoded
+  from byte 0; replies go out as the same bytes as over UDP.
+- FujiNet's client (`lib/TNFSlib/tnfslib.cpp`): sends and reads the same bytes as over UDP, no length.
+- Not read: other TNFS programs (Python, Rust, the Spectranet ROM client), and the projects' issue
+  history. Since tnfsd and FujiNet both take one read as one message, a message split over two
+  TCP segments would be decoded wrongly there; read from the code, not tested.
+
+**Why RetroIO differs:** not known. The length rule came in with the first import of the TNFS
+code (RetroIO commit 444809fc, 2026-09-03, from the RetroFS tree) and no comment or document in
+RetroIO cites a source for it.
+
+RetroIO's to fix (not edited here); Ronny passes it to a RetroIO session.
+
+## B20 - `retrocommander-cli ls` lists a server folder twice
+
+**Read in the code, 2026-12-20:** opening a server already lists its top folder
+(`FileSourceConnections` calls `panel.RefreshAsync` after making the panel). `CliApp.LsAsync` then
+calls `NavigateAsync` for a folder below the top (which lists it) and `RefreshAsync` again (which
+lists it again). So `ls` on the top folder lists it twice, and `ls` on a folder below lists the top
+once and the folder twice. Seen on the wire against TNFS: every entry asked for two times over. On
+D100 over COSMOS a listing takes about a minute, so this doubles the wait. Ours.
+
+## B21 - D100 sometimes does not answer our HDLC disconnect, and the command line hangs on exit
+
+**Seen 2026-12-20** (capture on loopback, port 10362): after a complete listing of D100 the client
+sent the HDLC disconnect `7e 01 53 4e 1f e2 b8 7e` at 61.5 s and repeated it every 3 s with no
+answer; the command line did not exit until killed (two runs of 280 s and 90 s). Another run
+exited normally after 69 s. Not known: why D100 sometimes does not answer, and whether the client
+should give up on the disconnect after some tries instead of waiting.
+
+## B22 - Listing D100's top folder over COSMOS takes 60-70 seconds
+
+**Measured 2026-12-20:** 255 entries in 69 s, about 0.1 s per round trip, one entry at a time
+(capture: one request and one reply per entry, 5,280 frames). Not known whether COSMOS can fetch
+several entries per request; until then the window shows nothing for a minute when D100 is opened.
+
+## B23 - FTPS: a server with its own certificate can only be opened with "Accept any certificate"
+
+**Seen 2026-12-20** on ubuntudev: without it, `The remote certificate was rejected`. The only
+setting found in RetroIO is `allow_invalid_certificate`, which accepts every certificate. SFTP can
+be told one host key to trust; FTPS has no way found to trust one certificate (its fingerprint).
+Missing feature in RetroIO, not verified beyond the setting names in its DLL.
+
+## B24 - SFTP's refusal names the address form, not the window's field
+
+**Seen 2026-12-20:** with an unknown host key the window says "add hostKey=SHA256:... to the URI,
+or add the line ... to ...\.retroio\sftp-known-hosts, or use hostKeyCheck=accept-new". In the
+window the place to put it is the "Host key" field (setting `host_key`) or the "Host key check"
+choice; the message does not say so. The text comes from RetroIO.
+
+## B25 - The window's COSMOS link settings have no state folder; where the window keeps it is not known
+
+The command line takes `--state FOLDER` for COSMOS; the window's shared COSMOS settings refused a
+`state` value ("No connection setting 'state'"). Where the window keeps its COSMOS state has not
+been looked up.
+
+## B26 - TNFS: two things from the agent's run against RetroServer, not checked
+
+- `ls -l` showed file times one hour earlier than the Windows file time (20:31 against 21:31);
+  GUESS, NOT VALIDATED: UTC shown as local time.
+- RetroServer answers a READ past the end of a file with "success, 0 bytes"; not compared with the
+  protocol text or tnfsd, which may answer end of file (EOF).
