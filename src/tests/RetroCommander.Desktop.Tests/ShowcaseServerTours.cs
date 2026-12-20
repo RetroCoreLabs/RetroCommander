@@ -82,8 +82,8 @@ namespace RetroCommander.Desktop.Tests
         [Category("RealNetwork")]
         public void Tnfs()
         {
-            // The FujiNet project's public TNFS server, over UDP. Over TCP RetroIO's client puts a
-            // 2-byte length before each message, which public servers do not (BUGS.md B19).
+            // The FujiNet project's public TNFS server, over UDP, as in the README picture.
+            // TCP works too since RetroIO sends bare messages (2026-12-20).
             ServerTour("tnfs", "tnfs", new Dictionary<string, string>
             {
                 ["host"] = "tnfs.fujinet.online",
