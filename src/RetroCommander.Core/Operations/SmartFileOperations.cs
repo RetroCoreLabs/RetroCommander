@@ -107,9 +107,13 @@ public class SmartFileOperations : IFileOperationsManager
             // written under the sanitized name (see NativeFileSystemPanel.SanitizeWindowsFileName —
             // e.g. NDFS's "NAME:TYPE" becomes "NAME.TYPE" because ':' is an NTFS ADS marker), so the
             // existence check must use that same name or it will never detect a real collision.
-            var targetName = targetPanel.FileSystemType == "Windows"
-                ? NativeFileSystemPanel.SanitizeWindowsFileName(source.Name)
+            // A new name given for this file (TargetNames) is used as it is, on the target too.
+            string writeName = options.TargetNames != null && options.TargetNames.TryGetValue(source.FullPath, out string? given)
+                ? given
                 : source.Name;
+            var targetName = targetPanel.FileSystemType == "Windows"
+                ? NativeFileSystemPanel.SanitizeWindowsFileName(writeName)
+                : writeName;
             var targetPath = Path.Combine(targetPanel.CurrentPath, targetName);
             if (File.Exists(targetPath) && !options.Overwrite)
             {
@@ -211,7 +215,7 @@ public class SmartFileOperations : IFileOperationsManager
 
                 // 7. Create target file with mapped properties
                 var targetEntry = await targetPanel.CreateFileAsync(
-                    source.Name,
+                    writeName,
                     progressStream,
                     targetProps,
                     cancellationToken);
@@ -317,6 +321,7 @@ public class SmartFileOperations : IFileOperationsManager
                 targetPanel,
                 new CopyOptions
                 {
+                    TargetNames = options.TargetNames,
                     Overwrite = options.Overwrite,
                     PreserveProperties = options.PreserveProperties,
                     PreserveNdfsMetadataOnExport = options.PreserveNdfsMetadataOnExport,

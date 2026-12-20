@@ -35,11 +35,21 @@ try {
         -loop 0 (Join-Path $out 'demo.gif')
     if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed' }
 
-    # One GIF per tour. Frames differ in size (a listing window beside the main window), so each is
-    # fitted into 960 by 570 and padded with the window's dark grey. 1.4 s a frame.
+    # One GIF per tour. Frames differ in size (the Mount window or a listing window between views of
+    # the main window), so each frame is first fitted into 960 by 570 and padded with the window's
+    # dark grey, one file at a time. Fitting them inside the GIF step instead made ffmpeg write every
+    # frame whole after a size change: a 0.5 MB tour came out at 24 MB. 1.4 s a frame.
     foreach ($tour in Get-ChildItem $frames -Directory) {
-        ffmpeg -v error -y -framerate 0.7 -i (Join-Path $tour.FullName '%02d.png') `
-            -vf 'scale=960:570:force_original_aspect_ratio=decrease:flags=lanczos,pad=960:570:(ow-iw)/2:(oh-ih)/2:color=0x1e1f22,fps=10,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none' `
+        $fitted = Join-Path $tour.FullName 'fitted'
+        New-Item -ItemType Directory -Force $fitted | Out-Null
+        foreach ($frame in Get-ChildItem $tour.FullName -Filter '*.png') {
+            ffmpeg -v error -y -i $frame.FullName `
+                -vf 'scale=960:570:force_original_aspect_ratio=decrease:flags=lanczos,pad=960:570:(ow-iw)/2:(oh-ih)/2:color=0x1e1f22' `
+                (Join-Path $fitted $frame.Name)
+            if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on $($frame.FullName)" }
+        }
+        ffmpeg -v error -y -framerate 0.7 -i (Join-Path $fitted '%02d.png') `
+            -vf 'fps=10,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none' `
             -loop 0 (Join-Path $out ('tour-' + $tour.Name + '.gif'))
         if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on the $($tour.Name) tour" }
     }

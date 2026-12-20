@@ -142,24 +142,10 @@ whichever link id arrived last. What a real ND machine does when two connection 
 known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
 two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
 
-## B14 - The window cannot open a partitioned PC-XT hard disk that the command line opens
-
-**Seen:** 2026-12-20, opening the MartyPC XT hard disk (`default_xtide.vhd`, 32 MB, one FAT
-partition) in the right pane of the window (`ShowcaseTours`, before it was taken out of the PC tour).
-
-**What happens:** the Mount window shows "Uncertain detection: PC-Floppy (confidence: 50%)", and
-pressing Mount gives the error strip `Mount failed: Could not mount pc-xt-hd.vhd`. The command
-line opens the same file with `--partition 0` (`retrocommander-cli ls <file> --partition 0` lists
-IO.SYS, MSDOS.SYS, COMMAND.COM and the folders). Other partitioned images, like the 10 MB
-`hd10.img` behave the same on the command line without `--partition` (`Invalid bytes per sector`).
-
-**Not known:** whether the window's Mount window offers a partition choice for MBR disks at all;
-the detection shows only floppy-sized FAT candidates.
-
 ## B15 - A disk image stayed open after its window closed, in the showcase tours
 
 **Seen:** 2026-12-20, once. In `ShowcaseTours.PcDos`, after the right pane failed to open the XT
-hard disk (B14), the window was closed; the PC-DOS floppy image that had been open in the left
+hard disk (which the window could not open then: Mount was pressed before its partition search), the window was closed; the PC-DOS floppy image that had been open in the left
 pane could still not be deleted 10 seconds later (`The process cannot access the file
 'pc-dos-330.img' because it is being used by another process`). The next tours, which used the same
 folder, then failed in their set-up.
@@ -186,3 +172,16 @@ when 50000 was simply held by another program. Which ranges the GitHub machine h
 **Still open, in RetroIO:** a user whose Windows reserves 50000 gets the same refusal when connecting, and must set
 the connection's local port by hand. Whether the default should become "any free port" is RetroIO's decision: a
 Level 3 server knows stations by address and port, so a changing port may matter there.
+
+## B17 - The command line stops with a divide by zero on a blank PC/AT hard disk opened whole
+
+**Seen:** 2026-12-20. A blank 20 MB PC/AT hard disk (`retrocommander-cli new at.img --disk
+pc-hd-at-20m`) opened without a partition (`retrocommander-cli ls at.img`) ends the program with
+`Unhandled exception. System.DivideByZeroException` in RetroIO's
+`PcFloppyDriver.DetectFatFilesystem`, called from `VolumeProviderFactory.CreatePanelAsync`. A real
+MS-DOS 6.22 disk opened whole gives a plain `error: Invalid bytes per sector: 20487` instead.
+
+**Two parts:** RetroIO reads a zero from the master boot record as a FAT field and divides by it
+(RetroIO's to fix; not yet told); and the command line does not catch the exception and print it as
+an error. The window does not meet it: it opens the first partition (`#0`) of a disk that has a
+partition table.

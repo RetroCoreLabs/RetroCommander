@@ -210,6 +210,28 @@ namespace RetroCommander.Desktop
         // One run of raw bytes as a bitmap: each glyph read from the ROM, each pixel Scale by Scale.
         private static Image Picture(GlyphRaster raster, byte[] bytes)
         {
+            WriteableBitmap bitmap = NameBitmap(raster, bytes);
+            Image image = new Image { Source = bitmap, Width = bitmap.PixelSize.Width * Scale, Height = bitmap.PixelSize.Height * Scale, Stretch = Stretch.Fill };
+            RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
+            return image;
+        }
+
+        /// <summary>
+        /// Draws one run of raw name bytes the way the machine shows them: each byte's glyph from the
+        /// character ROM, light blue on dark blue, one bitmap pixel per ROM pixel. The listing window
+        /// and the two panes both draw names with this.
+        /// </summary>
+        /// <param name="raster">
+        /// The glyphs, loaded from the character ROM.
+        /// </param>
+        /// <param name="bytes">
+        /// The raw name bytes, as stored on the disk.
+        /// </param>
+        /// <returns>
+        /// The bitmap, one glyph wide per byte and one glyph high.
+        /// </returns>
+        internal static WriteableBitmap NameBitmap(GlyphRaster raster, byte[] bytes)
+        {
             int w = Math.Max(1, bytes.Length) * raster.GlyphWidth;
             int h = raster.GlyphHeight;
             int[] pixels = new int[w * h];
@@ -235,9 +257,7 @@ namespace RetroCommander.Desktop
                 }
             }
 
-            Image image = new Image { Source = bitmap, Width = w * Scale, Height = h * Scale, Stretch = Stretch.Fill };
-            RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
-            return image;
+            return bitmap;
         }
 
         private async void OnChooseRomClick(object? sender, RoutedEventArgs e)

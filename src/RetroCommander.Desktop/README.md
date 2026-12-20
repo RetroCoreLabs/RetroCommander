@@ -68,6 +68,7 @@ it is wrong.
 | **Properties** | File properties, including filesystem-specific ones; the ones that can change are edited there |
 | **File Viewer** | Look inside a file |
 | **Edit File** | Change it |
+| **Name not allowed** | Copying into a folder on this computer a file whose name the system does not allow (a Commodore name with PETSCII graphics, which reads as `?`; a `*` or `/`; on Windows also a name ending in a space or dot, or a device name such as `CON`). It says why and offers the name with each bad character turned into `_`; type another name, or Cancel to skip that file |
 | **Settings** | A tab beside the files, with its sections on the left; the last one, About, shows the version. The theme and the viewer font size apply at once; everything else is written by Save, and leaving with unsaved changes asks first |
 
 ## Connecting to a server
@@ -168,6 +169,10 @@ flowchart TB
 ```
 
 ## Opening an unknown image
+
+A PC hard disk with a partition table (MBR) opens in its first partition by default; the Mount
+window lists the partitions and also offers the whole disk. Mount waits for the partition search
+when pressed before it has finished.
 
 ```mermaid
 flowchart TB

@@ -12,7 +12,7 @@ shares. Copy files onto a disk image as easily as off it, rename, delete, make f
 
 [What it does](#why-this-repo-exists) · [Download](#download-and-run) · [Building](#building-from-source) · [See it at work](#see-it-at-work) · [Filesystems](#supported-filesystems) · [The formats](#what-it-sits-on) · [About the disk formats](#about-the-disk-formats) · [API documentation](https://retrocorelabs.github.io/RetroCommander/)
 
-![RetroCommander on a Norsk Data ND-100 SINTRAN disc: the list of users, into SYSTEM and down its files, then back to the users and into NOTIS, the word processing system, and down its files.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-sintran.gif)
+![RetroCommander opening a Norsk Data ND-100 SINTRAN disc: the disc's details, the list of users, into SYSTEM and down its files, then into NOTIS, the word processing system; a file copied out to a folder on the right and a text file copied back onto the disc.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-sintran.gif)
 
 | | |
 |---|---|
@@ -23,11 +23,11 @@ shares. Copy files onto a disk image as easily as off it, rename, delete, make f
 
 ## See it at work
 
-Every picture here is the real program, opening real disk images.
+Every picture here is the real program, opening real disk images. Each tour starts with both panes in the same folder, opens the disk image (the Mount window shows what was found on it), walks through it, then copies a file out to a folder and one back onto the disk.
 
 **Commodore 64 and 128** - D64 and D81 disks, the directory drawn the way the C64 draws it, PETSCII art and all.
 
-![Six Commodore disks one after another, each in the file manager and then in the listing window: separator lines, block letters and logos made of PETSCII graphics characters, light blue on dark blue.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-c64.gif)
+![Six Commodore disks one after another, the names drawn in PETSCII in the pane and in the listing window: separator lines, block letters and logos made of graphics characters, light blue on dark blue. A file whose name a PC cannot use is copied out: RetroCommander says why and asks for a new name.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-c64.gif)
 
 Copying is the same for every format: pick the files, press F5.
 
@@ -35,23 +35,31 @@ Copying is the same for every format: pick the files, press F5.
 
 **TIKI-100 (CP/M)** - an 8 MB hard disk: user 0's files, then the user areas 1, 6 and 9 as folders, and a floppy beside it.
 
-![A TIKI-100 hard disk scrolled through, then its user areas USER1, USER6 and USER9 opened one after another, and a TIKI-100 floppy opened in the right pane.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-tiki.gif)
+![A TIKI-100 hard disk scrolled through, its user areas USER1, USER6 and USER9 opened one after another, a file copied out and one copied in, and a TIKI-100 floppy opened in the right pane.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-tiki.gif)
 
 **UNIX V7 filesystem** - a 2.11BSD boot disk: /bin, /etc and /dev.
 
-![A 2.11BSD disk: the root folder, then /bin scrolled through, then /etc and /dev.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-unix.gif)
+![A 2.11BSD disk: the root folder, /bin scrolled through, /etc and /dev, and a file from /bin copied out to a folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-unix.gif)
 
 **Berkeley Fast File System** - a Sun-2 disk with SunOS 3.2.
 
-![A SunOS 3.2 disk: the root folder, then /bin scrolled through, then /etc and /dev.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-ffs.gif)
+![A SunOS 3.2 disk: the partition picked in the Mount window, the root folder, /bin scrolled through, /etc and /dev, and a file from /bin copied out to a folder.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-ffs.gif)
 
 **OS-9** - NitrOS-9 for the Tandy Color Computer 3: CMDS, SYS and DEFS.
 
-![A NitrOS-9 disk: the root folder, then CMDS scrolled through, then SYS and DEFS.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-os9.gif)
+![A NitrOS-9 disk: the root folder, CMDS scrolled through, SYS and DEFS, and a file copied out and one copied in.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-os9.gif)
 
 **IBM PC (FAT12)** - an IBM PC-DOS 3.30 floppy.
 
-![An IBM PC-DOS 3.30 floppy scrolled through, then a TIKI-100 floppy opened beside it.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc.gif)
+![An IBM PC-DOS 3.30 floppy scrolled through, a file copied out and one copied in, then a TIKI-100 floppy opened beside it.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc.gif)
+
+**PC/AT hard disk (FAT16)** - a 68 MB disk with MS-DOS 6.22 and Windows 3.11. The Mount window finds the partition table and opens the first partition.
+
+![A PC/AT hard disk: the Mount window with partition 0, FAT16, picked; then DOS and WINDOWS scrolled through, a file copied out and one copied in.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc-at.gif)
+
+**PC/XT hard disk (FAT12)** - a 32 MB XT-IDE disk in a .vhd file.
+
+![A PC/XT hard disk in a .vhd file: two folders opened, a file copied out and one copied in.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc-xt.gif)
 
 ## Supported filesystems
 

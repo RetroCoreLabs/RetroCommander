@@ -24,6 +24,13 @@ public delegate byte[] ContentConversion(byte[] content);
 public class CopyOptions
 {
     /// <summary>
+    /// Gets or sets new names for some of the copied files, by the source file's full path, or null.
+    /// A file not named here keeps its own name. The window fills this in when a name cannot be used
+    /// in the target folder and the user gives another (see NativeFileSystemPanel.NameProblem).
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyDictionary<string, string>? TargetNames { get; set; }
+
+    /// <summary>
     /// Gets or sets a conversion applied to the file's bytes between reading and writing, or null
     /// to copy the bytes as they are (the default). The conversions a disk offers come from its
     /// driver (RetroIO ITransferConversionProvider); see Services.TransferConversions.
@@ -93,6 +100,11 @@ public class CopyOptions
 /// </summary>
 public class MoveOptions
 {
+    /// <summary>
+    /// Passed on to the copy step of the move; see <see cref="CopyOptions.TargetNames"/>.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyDictionary<string, string>? TargetNames { get; set; }
+
     /// <summary>
     /// Passed on to the copy step of the move; see <see cref="CopyOptions.Overwrite"/>.
     /// </summary>

@@ -129,7 +129,7 @@
                             <ComboBoxItem Content="Windows Folder (file:///)" Tag="file"/>
                         </ComboBox>
 
-                        <!-- BSD Partition Selection -->
+                        <!-- Partition Selection (BSD and Sun labels, PC partition tables) -->
                         <Border Name="BsdPartitionPanel"
                                 IsVisible="False"
                                 Background="{DynamicResource UiRaisedBrush}"
@@ -139,7 +139,7 @@
                                 Padding="10"
                                 Margin="0,4">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="🗂️ BSD Partition Selection" Classes="SectionHeader"/>
+                                <TextBlock Text="🗂️ Partition Selection" Classes="SectionHeader"/>
                                 <TextBlock Text="Select which partition to mount:"
                                            Foreground="{DynamicResource UiTextSecondaryBrush}"/>
                                 <ComboBox Name="BsdPartitionCombo"

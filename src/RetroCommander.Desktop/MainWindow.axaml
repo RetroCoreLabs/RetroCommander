@@ -166,7 +166,9 @@
                                                     <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
                                                     <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
                                                     <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
-                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasNoNameImage}"/>
+                                                    <Image Source="{Binding NameImage}" IsVisible="{Binding HasNameImage}" Width="{Binding NameImageWidth}" Height="{Binding NameImageHeight}"
+                                                           Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -302,7 +304,9 @@
                                                     <fluentIcons:SymbolIcon Symbol="ArrowUp" FontSize="14" Classes="row-icon" IsVisible="{Binding IsParentDirectory}"/>
                                                     <fluentIcons:SymbolIcon Symbol="Folder" FontSize="14" Classes="row-icon folder" IsVisible="{Binding IsFolder}"/>
                                                     <fluentIcons:SymbolIcon Symbol="Document" FontSize="14" Classes="row-icon" IsVisible="{Binding IsFile}"/>
-                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasNoNameImage}"/>
+                                                    <Image Source="{Binding NameImage}" IsVisible="{Binding HasNameImage}" Width="{Binding NameImageWidth}" Height="{Binding NameImageHeight}"
+                                                           Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

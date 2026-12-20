@@ -36,7 +36,7 @@ Console.WriteLine($"{panel.DisplayName} ({panel.FileSystemType}), read-only: {pa
 
 ## Where to go next
 
-- [Overview](../../README.md) - what it does, the formats it reads, opening a disk image from
+- [Overview](https://github.com/RetroCoreLabs/RetroCommander/blob/main/README.md) - what it does, the formats it reads, opening a disk image from
   Explorer, and copying between filesystems that do not agree.
 - [The application](../RetroCommander.Desktop/README.md) - the windows and dialogs, and opening an
   unknown image.

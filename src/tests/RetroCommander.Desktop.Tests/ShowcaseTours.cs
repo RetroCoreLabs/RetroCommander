@@ -16,6 +16,7 @@
 // changed. Explicit: run by name with both variables set.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
@@ -33,6 +34,7 @@ namespace RetroCommander.Desktop.Tests
     {
         private string _root = string.Empty;
         private string _disks = string.Empty;
+        private string _copies = string.Empty;
         private string _out = string.Empty;
         private int _frame;
         private string _tour = string.Empty;
@@ -63,6 +65,12 @@ namespace RetroCommander.Desktop.Tests
             string[] files = Directory.GetFiles(showcase);
             for (int i = 0; i < files.Length; i++)
                 File.Copy(files[i], Path.Combine(_disks, Path.GetFileName(files[i])));
+            // The folder on the PC that the tours copy into and out of: empty but for one small text
+            // file to copy onto a disk. It lives in this tour's own temporary folder, which the
+            // tear-down deletes, so nothing a tour copies is left behind.
+            _copies = Path.Combine(_disks, "Copied files");
+            Directory.CreateDirectory(_copies);
+            File.WriteAllText(Path.Combine(_copies, "HELLO.TXT"), "HELLO FROM THE PC\r\n");
             _out = dir!;
             ThemeManager.Instance.Apply("RetroDark", persist: false);
         }
@@ -116,6 +124,7 @@ namespace RetroCommander.Desktop.Tests
             Frame(w);
             ScrollTo(w, 1.0);
             Frame(w);
+            CopyOutAndIn(w, copyIn: true);
             w.Close();
         }
 
@@ -138,22 +147,68 @@ namespace RetroCommander.Desktop.Tests
             Up(w);
             Enter(w, "USER9");
             Frame(w);
+            CopyOutAndIn(w, copyIn: true);
+            w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "right" });
+            MainWindowTestHost.PollUntil(() => Rows(w, false) > 3);
             OpenOnRight(w, "TIKI-100 floppy.dsk");
             Frame(w);
             w.Close();
         }
 
         [AvaloniaTest]
+        public void PcAtHardDisk()
+        {
+            // A PC/AT hard disk with MS-DOS 6.22 and Windows 3.11 (FAT16 in the first partition),
+            // from RetroCore's PC/AT machine; the Mount window's partition choice is in the GIF.
+            MainWindow w = Start("pc-at", "PC-AT hard disk.img");
+            Frame(w);
+            Enter(w, "DOS");
+            Frame(w);
+            ScrollTo(w, 0.5);
+            Frame(w);
+            ScrollTo(w, 1.0);
+            Frame(w);
+            Up(w);
+            Enter(w, "WINDOWS");
+            Frame(w);
+            ScrollTo(w, 0.5);
+            Frame(w);
+            Up(w);
+            Frame(w);
+            CopyOutAndIn(w, copyIn: true);
+            w.Close();
+        }
+
+        [AvaloniaTest]
+        public void PcHardDisk()
+        {
+            // A PC hard disk has a partition table in front of its FAT: the Mount window shows the
+            // partition choice (its frame is saved), and the first partition is opened.
+            MainWindow w = Start("pc-xt", "PC-XT hard disk.vhd");
+            Frame(w);
+            Enter(w, "TEMPO~10");
+            Frame(w);
+            Up(w);
+            Enter(w, "FSEVEN~9");
+            Frame(w);
+            Up(w);
+            Frame(w);
+            CopyOutAndIn(w, copyIn: true);
+            w.Close();
+        }
+
+        [AvaloniaTest]
         public void PcDos()
         {
-            // The PC-XT hard disk (PC-XT hard disk.vhd) is not in this tour: the window cannot open a
-            // partitioned hard disk yet (BUGS.md), though retrocommander-cli opens it with --partition 0.
             MainWindow w = Start("pc", "IBM PC-DOS 3.30.img");
             Frame(w);
             ScrollTo(w, 0.5);
             Frame(w);
             ScrollTo(w, 1.0);
             Frame(w);
+            CopyOutAndIn(w, copyIn: true);
+            w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "right" });
+            MainWindowTestHost.PollUntil(() => Rows(w, false) > 3);
             OpenOnRight(w, "TIKI-100 floppy.dsk");
             Frame(w);
             w.Close();
@@ -181,6 +236,10 @@ namespace RetroCommander.Desktop.Tests
             Up(w);
             Enter(w, "dev");
             Frame(w);
+            Up(w);
+            Enter(w, "bin");
+            // These disks are read here, not written: a file is copied out only.
+            CopyOutAndIn(w, copyIn: false);
             w.Close();
         }
 
@@ -201,6 +260,7 @@ namespace RetroCommander.Desktop.Tests
             Up(w);
             Enter(w, "DEFS");
             Frame(w);
+            CopyOutAndIn(w, copyIn: true);
             w.Close();
         }
 
@@ -221,13 +281,22 @@ namespace RetroCommander.Desktop.Tests
             Themes.UiSettings.Instance.CharacterRomPath = rom;
             try
             {
-                for (int i = 0; i < disks.Length; i++)
+                // One window: each disk is opened from the folder in turn, shown in the pane (the
+                // names drawn from the ROM there too) and then in the listing window.
+                MainWindow w = Open(disks[0]);
+                Frame(w);
+                ListingFrame(w);
+                CopyOutAndIn(w, copyIn: true);
+                w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "right" });
+                for (int i = 1; i < disks.Length; i++)
                 {
-                    MainWindow w = Open(disks[i]);
+                    w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "left" });
+                    MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text == "Windows" && Rows(w, true) > 3);
+                    OpenInPane(w, disks[i], left: true);
                     Frame(w);
                     ListingFrame(w);
-                    w.Close();
                 }
+                w.Close();
             }
             finally
             {
@@ -245,22 +314,82 @@ namespace RetroCommander.Desktop.Tests
             return Open(image);
         }
 
+        // Starts the way a user does: both panes in the folder of disk images, the image picked in
+        // the left pane and opened there (with the window that asks first, if the disk has one).
+        // Each step is a frame, so the GIF shows the opening before the walk through the disk.
         private MainWindow Open(string image)
         {
-            MainWindow w = new MainWindow(Path.Combine(_root, "test.log")) { StartupImagePath = Path.Combine(_disks, image) };
+            MainWindow w = new MainWindow(Path.Combine(_root, "test.log"));
             _windows.Add(w);
             w.Width = 1280;
             w.Height = 760;
             w.Show();
-            // A disc that shows its information first (NDFS) waits for Mount to be pressed.
-            Assert.That(MainWindowTestHost.PollUntil(() => Answered(w) || Mounted(w, image) || HasError(w)), Is.True, image + ": " + w.Frame.StatusText + OpenWindows(w));
-            Assert.That(MainWindowTestHost.PollUntil(() => Mounted(w, image) || HasError(w)), Is.True, image + ": " + w.Frame.StatusText + OpenWindows(w));
-            Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, image + ": the error strip");
-            MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text != "Windows" && Rows(w, true) > 0);
+            w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "left" });
             w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "right" });
-            MainWindowTestHost.PollUntil(() => Rows(w, false) > 3);
+            MainWindowTestHost.PollUntil(() => Rows(w, true) > 3 && Rows(w, false) > 3);
             w.Commands["ui.pane.activate"].Invoke(new[] { "left" });
+            Frame(w);
+            OpenInPane(w, image, left: true);
             return w;
+        }
+
+        // Picks the image in a pane (a frame), opens it with Enter, and saves a frame of the window
+        // that asks before mounting (NDFS disk information, or the detection results) before pressing
+        // its Mount.
+        private void OpenInPane(MainWindow w, string image, bool left)
+        {
+            string side = left ? "left" : "right";
+            w.Commands["ui.pane.select"].Invoke(new[] { image, side });
+            Frame(w);
+            w.Commands["ui.pane.enter"].Invoke(new[] { side });
+            TextBlock fs = left ? w.LeftPanelFsType : w.RightPanelFsType;
+            Assert.That(MainWindowTestHost.PollUntil(() => Asks(w) || fs.Text != "Windows" || HasError(w)), Is.True, image + " asks or opens: " + w.Frame.StatusText + OpenWindows(w));
+            if (Asks(w))
+            {
+                Window? asking = AskingWindow(w);
+                if (asking != null)
+                {
+                    // The partition search starts 100 ms after the window opens; give it up to two
+                    // seconds so a partitioned disk's frame shows its partition picked.
+                    TextBlock? address = asking.FindControl<TextBlock>("UrnPreviewText");
+                    WaitBriefly(() => address == null || (address.Text ?? string.Empty).Contains('#'), 20000);
+                    Save(asking);
+                }
+                Assert.That(Answered(w), Is.True, image + ": Mount pressed");
+            }
+            Assert.That(MainWindowTestHost.PollUntil(() => fs.Text != "Windows" || HasError(w)), Is.True, image + " in the " + side + " pane: " + w.Frame.StatusText + OpenWindows(w));
+            Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, image + ": the error strip");
+            MainWindowTestHost.PollUntil(() => Rows(w, left) > 0);
+            Settle();
+        }
+
+        private static void WaitBriefly(MainWindowTestHost.UiCondition condition, int milliseconds)
+        {
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < milliseconds)
+            {
+                Dispatcher.UIThread.RunJobs();
+                if (condition())
+                    return;
+                System.Threading.Thread.Sleep(10);
+            }
+        }
+
+        private static bool Asks(MainWindow w)
+        {
+            string state = w.Commands["ui.state"].Invoke(Array.Empty<string>()) ?? string.Empty;
+            return state.Contains("NDFS Disk Information") || state.Contains("Detection Results");
+        }
+
+        // The window open over the main window that asks before mounting.
+        private static Window? AskingWindow(MainWindow w)
+        {
+            for (int i = w.OwnedWindows.Count - 1; i >= 0; i--)
+            {
+                if (w.OwnedWindows[i] is not DirectoryListingWindow)
+                    return w.OwnedWindows[i];
+            }
+            return null;
         }
 
         // The titles and texts of the windows open over the main window, for a failure message.
@@ -322,15 +451,90 @@ namespace RetroCommander.Desktop.Tests
         }
 
         // Opens a second image of the showcase in the right pane, from the folder listed there.
-        private static void OpenOnRight(MainWindow w, string image)
+        private void OpenOnRight(MainWindow w, string image) => OpenInPane(w, image, left: false);
+
+        // Shows copying both ways. The right pane goes into "Copied files" (a folder on the PC); the
+        // first file of the left pane is picked and copied there with F5. With copyIn, HELLO.TXT is
+        // then picked on the right and copied onto the disk. A frame at every step.
+        private void CopyOutAndIn(MainWindow w, bool copyIn)
         {
-            w.Commands["ui.pane.select"].Invoke(new[] { image, "right" });
+            w.Commands["ui.pane.select"].Invoke(new[] { "Copied files", "right" });
             w.Commands["ui.pane.enter"].Invoke(new[] { "right" });
-            Assert.That(MainWindowTestHost.PollUntil(() => Answered(w) || w.RightPanelFsType.Text != "Windows" || HasError(w)), Is.True, image + " asks or opens: " + w.Frame.StatusText + OpenWindows(w));
-            Assert.That(MainWindowTestHost.PollUntil(() => w.RightPanelFsType.Text != "Windows" || HasError(w)), Is.True, image + " in the right pane: " + w.Frame.StatusText + OpenWindows(w));
-            Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, image + ": the error strip");
-            MainWindowTestHost.PollUntil(() => Rows(w, false) > 0);
-            Settle();
+            Assert.That(MainWindowTestHost.PollUntil(() => Rows(w, false) == 2), Is.True, "the right pane shows Copied files (the up row and HELLO.TXT)");
+
+            string name = FirstFile(w);
+            int rightBefore = Rows(w, false);
+            w.Commands["ui.pane.activate"].Invoke(new[] { "left" });
+            w.Commands["ui.pane.select"].Invoke(new[] { name, "left" });
+            Frame(w);
+            w.Commands["ui.file.copy"].Invoke(Array.Empty<string>());
+            // The name may change on the way (ND's NAME:TYPE becomes NAME.TYPE, a name the PC does
+            // not allow is asked for), so the copy is found by the new rows it brings.
+            AnswerCopyWindow(w, () => Rows(w, false) > rightBefore);
+            Assert.That(MainWindowTestHost.PollUntil(() => Rows(w, false) > rightBefore || HasError(w)), Is.True, name + " copied out: " + w.Frame.StatusText
+                + " | right pane: " + w.RightPanelPath.Text + " | in Copied files: " + string.Join(", ", Directory.GetFileSystemEntries(_copies))
+                + " | in Retro Disks: " + string.Join(", ", Directory.GetFileSystemEntries(_disks)));
+            Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, name + " copied out: the error strip");
+            Frame(w);
+
+            if (!copyIn)
+                return;
+
+            int before = Rows(w, true);
+            w.Commands["ui.pane.activate"].Invoke(new[] { "right" });
+            w.Commands["ui.pane.select"].Invoke(new[] { "HELLO.TXT", "right" });
+            Frame(w);
+            w.Commands["ui.file.copy"].Invoke(Array.Empty<string>());
+            AnswerCopyWindow(w, () => Rows(w, true) == before + 1);
+            Assert.That(MainWindowTestHost.PollUntil(() => Rows(w, true) == before + 1 || HasError(w)), Is.True, "HELLO.TXT copied onto the disk: " + w.Frame.StatusText);
+            Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, "HELLO.TXT copied onto the disk: the error strip");
+            Frame(w);
+        }
+
+        // A copy may ask first: out of a disk that keeps text with parity (ND) whether to strip it,
+        // and for a name this computer does not allow, a new name (the suggestion is kept). Each
+        // question's frame is saved and it is answered with Copy, the parity box left as it was so
+        // the settings are not changed. Waits until a question is there or the copy is done.
+        private void AnswerCopyWindow(MainWindow w, MainWindowTestHost.UiCondition done)
+        {
+            for (int round = 0; round < 4; round++)
+            {
+                MainWindowTestHost.PollUntil(() => AskingWindow(w) != null || done() || HasError(w));
+                Window? asking = AskingWindow(w);
+                if (asking == null)
+                    return;
+                Save(asking);
+                w.Commands["ui.dialog.answer"].Invoke(new[] { "Copy" });
+                Settle();
+            }
+        }
+
+        // Whether a pane lists a row of that name. A file copied off a disk also brings its .xat
+        // side file, so the copy is found by name, not by a row count.
+        private static bool Lists(MainWindow w, bool left, string name)
+        {
+            if ((left ? w.LeftPanel : w.RightPanel).ItemsSource is not System.Collections.IList rows)
+                return false;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (rows[i] is FileEntryViewModel vm && vm.Entry != null && vm.Entry.Name == name)
+                    return true;
+            }
+            return false;
+        }
+
+        // The name of the first file (not a folder, not the up row) in the left pane.
+        private static string FirstFile(MainWindow w)
+        {
+            System.Collections.IList rows = (System.Collections.IList)w.LeftPanel.ItemsSource!;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                FileEntryViewModel vm = (FileEntryViewModel)rows[i]!;
+                if (vm.IsFile && vm.Entry!.Size > 0)
+                    return vm.Entry.Name;
+            }
+            Assert.Fail("the left pane has no file to copy");
+            return string.Empty;
         }
 
         private void ListingFrame(MainWindow w)
@@ -372,10 +576,57 @@ namespace RetroCommander.Desktop.Tests
         private void Save(TopLevel top)
         {
             Settle();
+            List<(TextBlock Block, string Text)> changed = HideTempFolder(top);
+            Settle();
             _frame++;
             using var picture = top.CaptureRenderedFrame();
             Assert.That(picture, Is.Not.Null);
             picture!.Save(Path.Combine(_out, _tour, _frame.ToString("00") + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+
+            // Put every text back: the Mount window reads its address from the text it shows.
+            for (int i = 0; i < changed.Count; i++)
+                changed[i].Block.Text = changed[i].Text;
+            Settle();
+        }
+
+        // The tours run in a folder under the user's temporary folder, whose path holds the user's
+        // name. In the pictures (made for the public README) that part of any path a window shows is
+        // replaced by "…", so "…\Retro Disks\PC-AT hard disk.img" is shown, for that one picture.
+        // Returns the texts changed and what they were, to put back.
+        private List<(TextBlock Block, string Text)> HideTempFolder(TopLevel top)
+        {
+            string[] prefixes =
+            {
+                _root.TrimEnd('\\'),
+                _root.Replace('\\', '/').TrimEnd('/'),
+            };
+            List<(TextBlock Block, string Text)> changed = new List<(TextBlock Block, string Text)>();
+            List<Avalonia.Visual> all = new List<Avalonia.Visual>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(top));
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] is TextBlock t && t.Text != null)
+                {
+                    string shorter = Shortened(t.Text, prefixes);
+                    if (shorter != t.Text)
+                    {
+                        changed.Add((t, t.Text));
+                        t.Text = shorter;
+                    }
+                }
+            }
+            return changed;
+        }
+
+        private static string Shortened(string text, string[] prefixes)
+        {
+            for (int i = 0; i < prefixes.Length; i++)
+            {
+                int at = text.IndexOf(prefixes[i], StringComparison.OrdinalIgnoreCase);
+                if (at >= 0)
+                    text = text.Substring(0, at) + "…" + text.Substring(at + prefixes[i].Length);
+            }
+            // A URN puts three slashes before the drive: file:///…/Retro Disks/...
+            return text;
         }
 
         private static void Settle()

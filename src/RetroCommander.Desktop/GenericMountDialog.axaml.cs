@@ -50,6 +50,22 @@ public partial class GenericMountDialog : Window
     private string _imagePath;
     private List<DetectionResult> _detectionResults = new();
     private List<PartitionMetadata>? _detectedPartitions;
+
+    // True once detection found a partition table on the disk (any kind), so the partition choice is
+    // shown whatever filesystem is picked.
+    private bool _hasPartitions;
+
+    // The partition search made when the window opens. Mount waits for it, and starts it itself if
+    // the opening timer has not yet: pressed before it, the address had no partition yet and a PC
+    // hard disk was opened whole, and failed.
+    private System.Threading.Tasks.Task? _partitionSearch;
+
+    // True when a filesystem was recognised with confidence on the disk read whole (from sector 0).
+    // A PC floppy's boot sector can look like a partition table to RetroIO's partition search, so
+    // then "Whole disk" is the default choice; otherwise a PC disk's first partition is.
+    private readonly bool _sureAsAWhole;
+
+    private System.Threading.Tasks.Task SearchPartitionsOnceAsync() => _partitionSearch ??= DetectBsdPartitionsAsync();
     private FileSystemMetadataService? _metadataService;
 
     /// <summary>
@@ -73,6 +89,16 @@ public partial class GenericMountDialog : Window
     /// </param>
     public GenericMountDialog(string imagePath, Dictionary<string, float>? detectionConfidences = null)
     {
+        _sureAsAWhole = false;
+        if (detectionConfidences != null)
+        {
+            foreach (KeyValuePair<string, float> score in detectionConfidences)
+            {
+                if (score.Value >= 0.8f)
+                    _sureAsAWhole = true;
+            }
+        }
+
         InitializeComponent();
         _imagePath = imagePath;
 
@@ -83,18 +109,13 @@ public partial class GenericMountDialog : Window
         // Default to auto-detect
         FilesystemTypeCombo.SelectedIndex = 0;
 
-        // Auto-detect partitions on startup, 100 ms later to let the UI settle. A one-shot UI timer,
-        // made here in the constructor on the UI thread, so no background thread is involved: a pool thread that asks
-        // for the global Dispatcher.UIThread at the wrong moment (between two headless tests, when
-        // Avalonia has forgotten the UI thread) becomes the UI thread itself (defect B11).
-        Avalonia.Threading.DispatcherTimer.RunOnce(async () =>
-        {
-            await DetectBsdPartitionsAsync();
-            await LoadDetailsTabAsync();
-        }, TimeSpan.FromMilliseconds(100), Avalonia.Threading.DispatcherPriority.Background);
+        // The partition search and the Details tab start when the window has opened (OnOpened),
+        // on the UI thread. It was a 100 ms one-shot timer here before; in a run of many headless
+        // tests that timer did not always fire, so the search never started on its own. No
+        // background thread asks for Dispatcher.UIThread here either (defect B11).
     }
 
-    // The Mount tab's content is DYNAMIC: the "BSD Partition Selection" panel is revealed
+    // The Mount tab's content is DYNAMIC: the "Partition Selection" panel is revealed
     // asynchronously after detection (~100ms post-open), and changing the filesystem-type dropdown
     // shows/hides panels too. So we keep SizeToContent="Height" active for the WHOLE lifetime of the
     // dialog — the window automatically re-fits itself whenever the content changes. We only clamp
@@ -108,6 +129,13 @@ public partial class GenericMountDialog : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+
+        // Let the first layout finish, then search for partitions and fill the Details tab.
+        Dispatcher.Post(async () =>
+        {
+            await SearchPartitionsOnceAsync();
+            await LoadDetailsTabAsync();
+        }, Avalonia.Threading.DispatcherPriority.Background);
 
         Screen? screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
         if (screen != null)
@@ -229,7 +257,7 @@ public partial class GenericMountDialog : Window
     {
         // Show partition selection for both BSD (V7) and FFS/UFS (both use BSD Disk Labels)
         string fsTag = GetSelectedFilesystemTag();
-        bool needsPartitionSelection = (fsTag == "bsd" || fsTag == "ffs");
+        bool needsPartitionSelection = (fsTag == "bsd" || fsTag == "ffs") || _hasPartitions;
         BsdPartitionPanel.IsVisible = needsPartitionSelection;
     }
 
@@ -273,10 +301,13 @@ public partial class GenericMountDialog : Window
 
             BsdPartitionCombo.Items.Clear();
 
-            // Filter BSD and Sun partitions (ignore MBR/GPT for now)
+            // Every partition RetroIO found: BSD and Sun labels, and a PC hard disk's MBR table (the
+            // address then ends in #0, #1 ... which the volume factory opens as that MBR entry).
             var bsdPartitions = _detectedPartitions?
-                .Where(p => p.TableType == PartitionTableType.BsdDiskLabel || p.TableType == PartitionTableType.SunLabel)
+                .Where(p => p.TableType == PartitionTableType.BsdDiskLabel || p.TableType == PartitionTableType.SunLabel
+                            || p.TableType == PartitionTableType.Mbr)
                 .ToList() ?? new List<PartitionMetadata>();
+            _hasPartitions = bsdPartitions.Count > 0;
 
             System.Diagnostics.Debug.WriteLine($"[GenericMountDialog] BSD/Sun partitions found: {bsdPartitions.Count}");
 
@@ -356,6 +387,13 @@ public partial class GenericMountDialog : Window
             }
             else
             {
+                // A PC partition table also gets "Whole disk": RetroIO's search can mistake a
+                // floppy's boot sector for one (see _sureAsAWhole).
+                bool mbr = bsdPartitions[0].TableType == PartitionTableType.Mbr;
+                if (mbr)
+                {
+                    BsdPartitionCombo.Items.Add(new ComboBoxItem { Content = "Whole disk (no partition)", Tag = "raw" });
+                }
                 System.Diagnostics.Debug.WriteLine($"[GenericMountDialog] Adding {bsdPartitions.Count} BSD partitions to combo");
                 foreach (var partition in bsdPartitions)
                 {
@@ -367,7 +405,7 @@ public partial class GenericMountDialog : Window
                         Tag = partition.Id
                     });
                 }
-                BsdPartitionCombo.SelectedIndex = 0;
+                BsdPartitionCombo.SelectedIndex = mbr && !_sureAsAWhole ? 1 : 0;
                 UpdatePartitionInfo();
             }
         }
@@ -385,6 +423,10 @@ public partial class GenericMountDialog : Window
         {
             DetectPartitionsButton.IsEnabled = true;
             DetectPartitionsButton.Content = "Detect Partitions";
+
+            // A partition table found here shows the choice, and the address takes its first entry.
+            UpdatePartitionVisibility();
+            UpdateUrnPreview();
         }
     }
 
@@ -449,8 +491,16 @@ public partial class GenericMountDialog : Window
         UrnPreviewText.Text = scheme + path + partition;
     }
 
-    private void OnMountClick(object? sender, RoutedEventArgs e)
+    private async void OnMountClick(object? sender, RoutedEventArgs e)
     {
+        System.Threading.Tasks.Task search = SearchPartitionsOnceAsync();
+        if (!search.IsCompleted)
+        {
+            MountButton.IsEnabled = false;
+            await search;
+            MountButton.IsEnabled = true;
+        }
+
         MountConfirmed = true;
         DontShowAgain = DontShowCheckBox.IsChecked == true;
         SelectedUrn = UrnPreviewText.Text;

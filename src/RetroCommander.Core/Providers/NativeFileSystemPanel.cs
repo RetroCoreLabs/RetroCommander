@@ -335,6 +335,67 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// filename characters so the visible file actually contains the copied data.
     /// </summary>
     public static string SanitizeWindowsFileName(string name)
+        => SanitizeWindowsFileNameCore(name);
+
+    /// <summary>
+    /// The name a file from a disk gets in a folder on this computer before any question is asked:
+    /// NDFS's NAME:TYPE separator ':' becomes '.', as Windows and FAT write it. Nothing else changes.
+    /// </summary>
+    /// <param name="name">
+    /// The name on the disk.
+    /// </param>
+    /// <returns>
+    /// The name with ':' replaced by '.'.
+    /// </returns>
+    public static string HostName(string name) => name.Replace(':', '.');
+
+    /// <summary>
+    /// Says why a name cannot be used for a file in a folder on this computer, or null when it can.
+    /// The characters are this system's own (<see cref="Path.GetInvalidFileNameChars"/>: on Windows
+    /// &lt; &gt; : " / \ | ? * and control characters, on Linux and macOS '/' and the zero byte); on
+    /// Windows also a name ending in a space or a dot, and the device names CON, PRN, AUX, NUL,
+    /// COM1-9 and LPT1-9 (with or without an extension). A Commodore name drawn in PETSCII graphics
+    /// reads as '?' in text, which is how such a name is caught.
+    /// </summary>
+    /// <param name="name">
+    /// The name to check, as it would be written (see <see cref="HostName"/>).
+    /// </param>
+    /// <returns>
+    /// The reason in plain words, or null.
+    /// </returns>
+    public static string? NameProblem(string name)
+    {
+        if (name.Length == 0)
+            return "the name is empty";
+
+        char[] invalid = Path.GetInvalidFileNameChars();
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (Array.IndexOf(invalid, name[i]) >= 0)
+            {
+                return name[i] < 32
+                    ? "it holds a control character (code " + ((int)name[i]).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")"
+                    : "the character '" + name[i] + "' is not allowed in a file name here";
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            char last = name[name.Length - 1];
+            if (last == ' ' || last == '.')
+                return "Windows does not allow a file name to end in a " + (last == ' ' ? "space" : "dot");
+
+            int dot = name.IndexOf('.');
+            string stem = (dot < 0 ? name : name.Substring(0, dot)).ToUpperInvariant();
+            if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL"
+                || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal)) && stem[3] >= '1' && stem[3] <= '9'))
+                return "'" + stem + "' is a device name on Windows";
+        }
+
+        return null;
+    }
+
+    private static string SanitizeWindowsFileNameCore(string name)
     {
         Span<char> buffer = name.Length <= 260 ? stackalloc char[name.Length] : new char[name.Length];
         for (int i = 0; i < name.Length; i++)

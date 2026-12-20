@@ -817,9 +817,12 @@ public partial class MainWindow : Window
                 _leftEntries.Add(new FileEntryViewModel(null, ".."));
             }
 
+            // A disk that draws its names (a Commodore disk, with a character ROM chosen) shows
+            // each name the way the machine shows it, PETSCII graphics and all.
+            Dictionary<int, Avalonia.Media.Imaging.Bitmap>? drawn = DrawnNames(_leftPanel);
             for (int i = 0; i < _leftPanel.Entries.Count; i++)
             {
-                _leftEntries.Add(new FileEntryViewModel(_leftPanel.Entries[i]));
+                _leftEntries.Add(new FileEntryViewModel(_leftPanel.Entries[i], null, DrawnName(drawn, _leftPanel.Entries[i])));
             }
 
             LeftPanelPath.Text = _leftPanel.CurrentPath;
@@ -866,9 +869,12 @@ public partial class MainWindow : Window
                 _rightEntries.Add(new FileEntryViewModel(null, ".."));
             }
 
+            // A disk that draws its names (a Commodore disk, with a character ROM chosen) shows
+            // each name the way the machine shows it, PETSCII graphics and all.
+            Dictionary<int, Avalonia.Media.Imaging.Bitmap>? drawn = DrawnNames(_rightPanel);
             for (int i = 0; i < _rightPanel.Entries.Count; i++)
             {
-                _rightEntries.Add(new FileEntryViewModel(_rightPanel.Entries[i]));
+                _rightEntries.Add(new FileEntryViewModel(_rightPanel.Entries[i], null, DrawnName(drawn, _rightPanel.Entries[i])));
             }
 
             RightPanelPath.Text = _rightPanel.CurrentPath;
@@ -1052,6 +1058,13 @@ public partial class MainWindow : Window
             : sourceName;
     }
 
+    // The last part of a folder's path, or the path itself for a drive root.
+    private static string FolderName(string path)
+    {
+        string name = Path.GetFileName(path.TrimEnd('\\', '/'));
+        return name.Length > 0 ? name : path;
+    }
+
     private static bool TargetHasEntryNamed(IFileSystemPanel targetPanel, string destName)
     {
         for (int i = 0; i < targetPanel.Entries.Count; i++)
@@ -1069,12 +1082,50 @@ public partial class MainWindow : Window
     /// CopyEntriesAsync/MoveEntriesAsync so both the toolbar buttons and drag-and-drop (which
     /// funnel through the same two methods) get the same "file exists, overwrite?" protection.
     /// </summary>
-    private async Task<List<IFileSystemEntry>> ResolveOverwritesAsync(IFileSystemPanel targetPanel, IReadOnlyList<IFileSystemEntry> selection)
+    private async Task<(List<IFileSystemEntry> Entries, Dictionary<string, string>? Names)> ResolveOverwritesAsync(IFileSystemPanel targetPanel, IReadOnlyList<IFileSystemEntry> selection)
     {
         var toProcess = new List<IFileSystemEntry>();
+        Dictionary<string, string>? names = null;
         for (int i = 0; i < selection.Count; i++)
         {
             var destName = GetDestinationName(targetPanel, selection[i].Name);
+
+            // Into a folder on this computer, a name the system does not allow (a PETSCII name
+            // that reads as '?', a '*', a device name on Windows ...) is not changed behind the
+            // user's back: the copy says why and asks for a new name, with the characters that
+            // cannot be used turned into '_' as a suggestion. Cancel skips this file.
+            if (targetPanel.FileSystemType == "Windows")
+            {
+                string wanted = NativeFileSystemPanel.HostName(selection[i].Name);
+                string? problem = NativeFileSystemPanel.NameProblem(wanted);
+                string suggestion = NativeFileSystemPanel.SanitizeWindowsFileName(wanted).TrimEnd(' ', '.');
+                bool skip = false;
+                while (problem != null)
+                {
+                    string? typed = await ShowInputDialogAsync(
+                        "Name not allowed",
+                        $"'{selection[i].Name}' cannot be used as a file name in the folder '{FolderName(targetPanel.CurrentPath)}': {problem}. Type a name for the copy:",
+                        "Copy",
+                        suggestion);
+                    if (typed == null)
+                    {
+                        skip = true;
+                        break;
+                    }
+                    wanted = typed;
+                    suggestion = typed;
+                    problem = NativeFileSystemPanel.NameProblem(wanted);
+                }
+                if (skip)
+                    continue;
+                if (wanted != NativeFileSystemPanel.HostName(selection[i].Name))
+                {
+                    names ??= new Dictionary<string, string>();
+                    names[selection[i].FullPath] = wanted;
+                }
+                destName = wanted;
+            }
+
             if (TargetHasEntryNamed(targetPanel, destName))
             {
                 var overwrite = await ShowConfirmationDialogAsync(
@@ -1085,7 +1136,7 @@ public partial class MainWindow : Window
             }
             toProcess.Add(selection[i]);
         }
-        return toProcess;
+        return (toProcess, names);
     }
 
     private async void OnCopyClick(object? sender, RoutedEventArgs? e)
@@ -1113,7 +1164,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var toProcess = await ResolveOverwritesAsync(targetPanel, selection);
+            var (toProcess, newNames) = await ResolveOverwritesAsync(targetPanel, selection);
             if (toProcess.Count == 0)
             {
                 SetStatus("Copy cancelled");
@@ -1155,7 +1206,8 @@ public partial class MainWindow : Window
                 PreserveProperties = true,
                 PreserveNdfsMetadataOnExport = UiSettings.Instance.PreserveNdfsMetadataOnExport,
                 UseXatMetadataOnImport = UiSettings.Instance.UseXatMetadataOnImport,
-                StripTextParity = stripParity
+                StripTextParity = stripParity,
+                TargetNames = newNames
             };
 
             var result = await _fileOps.CopyManyAsync(toProcess, targetPanel, options);
@@ -1206,7 +1258,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var toProcess = await ResolveOverwritesAsync(targetPanel, selection);
+        var (toProcess, newNames) = await ResolveOverwritesAsync(targetPanel, selection);
         if (toProcess.Count == 0)
         {
             SetStatus("Move cancelled");
@@ -1230,6 +1282,7 @@ public partial class MainWindow : Window
 
             var options = new MoveOptions
             {
+                TargetNames = newNames,
                 Overwrite = true,
                 PreserveProperties = true,
                 PreserveNdfsMetadataOnExport = UiSettings.Instance.PreserveNdfsMetadataOnExport,
@@ -2227,6 +2280,52 @@ public partial class MainWindow : Window
                && GlyphRaster.CanDraw(raw.RawLayout)
             ? raw
             : null;
+    }
+
+    /// <summary>
+    /// Each directory name of the panel's disk drawn from the character ROM, by its place in the
+    /// directory; null when the disk does not draw its names or no character ROM has been chosen
+    /// (the names are then shown as text). A ROM that cannot be read is reported on the status line.
+    /// </summary>
+    private Dictionary<int, Avalonia.Media.Imaging.Bitmap>? DrawnNames(IFileSystemPanel? panel)
+    {
+        IRawDirectoryNames? raw = DrawsNames(panel);
+        string? rom = UiSettings.Instance.CharacterRomPath;
+        if (raw == null || string.IsNullOrEmpty(rom))
+        {
+            return null;
+        }
+
+        GlyphRaster raster;
+        try
+        {
+            raster = GlyphRaster.Load(rom, raw.RawLayout, 0);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentOutOfRangeException or UnauthorizedAccessException)
+        {
+            SetError("The names are shown as text: the character ROM could not be read. " + ex.Message);
+            return null;
+        }
+
+        RawDirectoryEntry[] entries = raw.ReadRawDirectory();
+        Dictionary<int, Avalonia.Media.Imaging.Bitmap> drawn = new Dictionary<int, Avalonia.Media.Imaging.Bitmap>(entries.Length);
+        for (int i = 0; i < entries.Length; i++)
+        {
+            drawn[entries[i].Index] = DirectoryListingWindow.NameBitmap(raster, entries[i].Name);
+        }
+        return drawn;
+    }
+
+    // The drawn name of one entry. The driver numbers the files it lists ("DirectoryIndex") the same
+    // way as its raw directory names (RawDirectoryEntry.Index): both count the closed directory slots
+    // in order.
+    private static Avalonia.Media.Imaging.Bitmap? DrawnName(Dictionary<int, Avalonia.Media.Imaging.Bitmap>? drawn, IFileSystemEntry entry)
+    {
+        if (drawn == null || !entry.Properties.TryGetProperty("DirectoryIndex", out int index))
+        {
+            return null;
+        }
+        return drawn.TryGetValue(index, out Avalonia.Media.Imaging.Bitmap? bitmap) ? bitmap : null;
     }
 
     private async Task ShowListingAsync(IFileSystemPanel? panel)
@@ -3978,11 +4077,41 @@ public class FileEntryViewModel
     /// <param name="parentDirName">
     /// The text to show as the name of a parent-directory row, or null for a normal row.
     /// </param>
-    public FileEntryViewModel(IFileSystemEntry? entry, string? parentDirName = null)
+    /// <param name="nameImage">
+    /// The name drawn the way the disk's machine shows it, shown instead of the text; null to show the text.
+    /// </param>
+    public FileEntryViewModel(IFileSystemEntry? entry, string? parentDirName = null, Avalonia.Media.Imaging.Bitmap? nameImage = null)
     {
         _entry = entry;
         _parentDirName = parentDirName;
+        NameImage = nameImage;
     }
+
+    /// <summary>
+    /// Gets the name drawn from the character ROM (one bitmap pixel per ROM pixel), or null when the name is
+    /// shown as text.
+    /// </summary>
+    public Avalonia.Media.Imaging.Bitmap? NameImage { get; }
+
+    /// <summary>
+    /// Gets whether the name is shown as a drawing (<see cref="NameImage"/>) rather than as text.
+    /// </summary>
+    public bool HasNameImage => NameImage != null;
+
+    /// <summary>
+    /// Gets whether the name is shown as text.
+    /// </summary>
+    public bool HasNoNameImage => NameImage == null;
+
+    /// <summary>
+    /// Gets the drawn name's width on screen: each ROM pixel twice as wide and high, so 8-pixel glyphs fill a row.
+    /// </summary>
+    public double NameImageWidth => NameImage == null ? 0 : NameImage.PixelSize.Width * 2;
+
+    /// <summary>
+    /// Gets the drawn name's height on screen (see <see cref="NameImageWidth"/>).
+    /// </summary>
+    public double NameImageHeight => NameImage == null ? 0 : NameImage.PixelSize.Height * 2;
 
     /// <summary>
     /// Gets the file system entry this row shows, or null if the row has none.
