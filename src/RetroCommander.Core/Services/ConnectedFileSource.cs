@@ -371,10 +371,12 @@ public sealed class ConnectedFileSource : IFileSource, IUserLogin
         {
             old.Dispose();
         }
-        catch (Exception e) when (e is IOException || e is ObjectDisposedException || e is InvalidOperationException)
+        catch (Exception e) when (e is IOException || e is ObjectDisposedException || e is InvalidOperationException
+                                  || e is System.Net.Sockets.SocketException)
         {
             // A connection that is already gone can fail to close; it is still gone, and the
-            // failure is written down rather than lost.
+            // failure is written down rather than lost. A socket error counts too: an Econet client
+            // logs out when closed, and over a dead link its wait for the answer times out.
             _log?.LogDebug("Closing " + _name + " failed: " + e.Message);
         }
     }

@@ -33,6 +33,27 @@ public class ConnectedFileSourceTests
         return m;
     }
 
+    // Closing a connection whose server no longer answers can fail with a network error (an Econet
+    // client logs out on close and its wait for the answer times out, as seen on GitHub's build
+    // machine). The connection is gone either way, so the new one is still opened.
+    [Test]
+    public async Task ALostLink_ThatFailsToClose_WithANetworkError_IsStillOpenedAgain()
+    {
+        Mock<IFileSource> first = Source();
+        first.Setup(s => s.ListAsync("/", It.IsAny<CancellationToken>())).ThrowsAsync(Lost());
+        first.Setup(s => s.Dispose()).Throws(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut));
+        Mock<IFileSource> second = Source();
+        second.Setup(s => s.ListAsync("/", It.IsAny<CancellationToken>())).ReturnsAsync(new List<FileMetadata> { new() { Name = "A", Path = "/A" } });
+        Queue<IFileSource> opens = new(new[] { first.Object, second.Object });
+
+        using ConnectedFileSource c = await ConnectedFileSource.OpenAsync(_ => Task.FromResult(opens.Dequeue()), "test://host", null);
+
+        IReadOnlyList<FileMetadata> list = await c.ListAsync("/");
+
+        Assert.That(list.Count, Is.EqualTo(1), "the listing came from the new connection");
+        Assert.That(c.State, Is.EqualTo(ConnectionState.Connected));
+    }
+
     [Test]
     public async Task ALostLink_IsOpenedAgainOnce_AndAReadIsRepeated()
     {

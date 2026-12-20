@@ -185,3 +185,16 @@ MS-DOS 6.22 disk opened whole gives a plain `error: Invalid bytes per sector: 20
 (RetroIO's to fix; not yet told); and the command line does not catch the exception and print it as
 an error. The window does not meet it: it opens the first partition (`#0`) of a disk that has a
 partition table.
+
+## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
+
+**Seen:** 2026-12-20, build run 50566566069 (commit 13bf9ab), `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`.
+`panel.CreateDirectoryAsync("D")` failed with a protocol failure, so the program closed the link to
+open it again. Closing it made RetroIO's Econet client log out, its wait for the answer timed out
+with a `SocketException`, and that error escaped and ended the test. That second part is fixed: a
+socket error while closing a dead link is now logged and the reconnect goes on
+(`ConnectedFileSourceTests.ALostLink_ThatFailsToClose_WithANetworkError_IsStillOpenedAgain`).
+
+**Not known:** why the first request failed. The log only shows the close; the first error message
+was not written to the test output. It passed on the commits before and here on this PC. If it is
+seen again, the first error must be caught; the test should print the connection's log when it fails.
