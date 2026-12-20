@@ -266,3 +266,11 @@ RetroServer with only TNFS on, bound to 127.0.0.1. Still open:
   EAGAIN with or without its back-off bytes, STAT's optional name strings and LSEEK's position on a 1.0
   server follow tnfsd. A command with no known layout closes the connection. All listed in RetroIO
   `TnfsTcpFraming.cs`; no other server than tnfsd and our own was tried.
+
+## B28 - RetroIO: an XMSG sync test failed once in a full local run, passed on its own
+
+**Seen 2026-12-20** (whole RetroIO suite, Release, on this machine): `XmsgSyncTests.Sync_CarriesANewFileAndRemembersIt`
+stopped at its 1-minute limit. Its log: `the node knows no machine called D19997 yet; trying again every 5 s`, then
+`The peer rejected the session: did not finish within 30 s`, twice. Run again on its own straight after: 13 of 13
+passed in 15 s. It passed on GitHub's build for the same code. Cause not known; RetroIO's to look at. Not related
+to the TNFS change being tested at the time.
