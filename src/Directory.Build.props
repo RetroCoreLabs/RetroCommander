@@ -91,4 +91,15 @@
       </AssemblyAttribute>
     </ItemGroup>
   </Target>
+
+  <!-- A publish with DebugType=none (the release) ships no debug symbols. That setting covers only
+       our own code: since Avalonia 12 the SkiaSharp and HarfBuzzSharp native packages (3.119.2 and
+       later) carry a .pdb beside their native library, and publish copied it out beside the single
+       exe (105 MB in two files), which stopped the v0.2.0 release's one-file check. Leave every .pdb
+       out of such a publish. -->
+  <Target Name="LeaveOutSymbolsWhenAskedForNone" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(DebugType)' == 'none'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>
