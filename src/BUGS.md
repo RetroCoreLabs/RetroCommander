@@ -198,3 +198,34 @@ socket error while closing a dead link is now logged and the reconnect goes on
 **Not known:** why the first request failed. The log only shows the close; the first error message
 was not written to the test output. It passed on the commits before and here on this PC. If it is
 seen again, the first error must be caught; the test should print the connection's log when it fails.
+
+## B19 - RetroIO's TNFS client cannot talk to public TNFS servers over TCP, which it uses by default
+
+**Seen:** 2026-12-20, `retrocommander-cli ls tnfs://tnfs.fujinet.online/` (also `apps.irata.online`,
+`fujinet.pl`): `The TNFS server refused the mount: No response from server (EIO)`. With
+`?transport=udp` the same server works (11 folders listed; it is tnfsd 1.3), and the showcase TNFS
+tour uses UDP. With no transport named the client uses TCP (RetroIO `TnfsFileSourceKind.cs`,
+`Default = "tcp"`).
+
+**Over TCP, measured with captures:** the client sends `0a 00` (a 2-byte length) as its own
+segment, then the 10-byte mount request `0000 00 00 0201 2f00 00 00`. The public server answers
+`00 00 28 6b ff` and the client resets the connection: it reads `00 00` as a length of 0 and gives
+up. The reference server (spectranet `tnfsd/datagram.c`, `tnfs_handle_tcpmsg`) reads each TCP read
+as one message with the header at offset 0, and the protocol text names no length. RetroIO's own
+TNFS server (RetroServer, and the one inside our tests) expects the length too
+(`Server/Transport/TcpTransport.cs`), so RetroIO's client and server agree with each other and
+not with other TNFS servers. Client: `RetroIO.Protocols.Tnfs/src/Client/TnfsClient.cs`, around
+lines 1124-1146.
+
+**Found on the way, also RetroIO's (measured against RetroServer and the public server):**
+- the 2-byte length is read with one `Read` call on both sides; a short read would lose the
+  message (not seen happen);
+- `ReadDir` asks with READDIRX on a handle from plain OPENDIR, gets "bad handle" (06) from both
+  servers, and falls back to READDIR: three round trips per folder entry with the STAT, and a real
+  "bad handle" is taken as "READDIRX not supported".
+
+**Not known, possibly ours:** one `ls` walked the folder twice (every entry asked for two times
+over). Which caller does it - the command line, RetroCommander's panel or RetroIO - has not been
+looked at.
+
+RetroIO's to fix (not edited here); a RetroIO session has not been told yet.

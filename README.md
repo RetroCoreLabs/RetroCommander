@@ -61,6 +61,26 @@ Copying is the same for every format: pick the files, press F5.
 
 ![A PC/XT hard disk in a .vhd file: two folders opened, a file copied out and one copied in.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-pc-xt.gif)
 
+**File servers** - F9 opens a server the same way as a disk: the kind picked in the Open window, its
+settings filled in, the server's folders walked in the left pane, and a file copied to a folder on
+this computer in the right pane.
+
+A Norsk Data SINTRAN machine over COSMOS: the machines the link reaches are folders; here D100.
+
+![The Open window with COSMOS picked and the user SYSTEM; the machines D100 to D200 as folders; D100's files scrolled through, and RONNY:TXT copied to an empty folder on the right as RONNY.TXT.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-cosmos.gif)
+
+TNFS, the FujiNet project's public server:
+
+![The Open window with TNFS picked, the server tnfs.fujinet.online and the UDP transport; its folders for many machines, then CBM, and sidtester.prg copied to an empty folder on the right.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-tnfs.gif)
+
+FTP, FTP with TLS and SFTP, to a Linux machine:
+
+![The Open window with FTP picked and host, user and password filled in; the server's root, then /etc scrolled through, and os-release copied to an empty folder on the right.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-ftp.gif)
+
+![The same with FTPS: the Open window with "Accept any certificate" ticked for the server's own certificate, then /etc, and os-release copied.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-ftps.gif)
+
+![The same with SFTP: the Open window with the server's host key filled in, then /etc, and os-release copied.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-sftp.gif)
+
 ## Supported filesystems
 
 RetroCommander does not only read retro disks: on every format marked **Write** it copies files onto the disk,

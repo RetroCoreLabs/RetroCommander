@@ -30,7 +30,7 @@ namespace RetroCommander.Desktop.Tests
 {
     [TestFixture]
     [Explicit("writes the showcase GIF frames; run by name with RC_SCREENSHOT_DIR and RETROIO_TEST_IMAGES set")]
-    public class ShowcaseTours
+    public partial class ShowcaseTours
     {
         private string _root = string.Empty;
         private string _disks = string.Empty;
