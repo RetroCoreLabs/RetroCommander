@@ -345,11 +345,19 @@ namespace RetroCommander.Cli
             IFileSystemPanel panel = await target.OpenAsync(o, write: false);
             try
             {
+                // Every folder is listed once. Moving into a folder lists it (every panel's NavigateAsync
+                // ends in RefreshAsync). A server's panel comes listed at its top folder
+                // (FileSourceConnections.OpenAsync, which the window relies on too); a disk image's panel
+                // comes empty, so only that one is listed here. On a slow server (D100 over COSMOS, about
+                // a minute a folder) a second listing doubled the wait.
                 if (target.Path != "/")
                 {
                     await panel.NavigateAsync(target.Path);
                 }
-                await panel.RefreshAsync();
+                else if (panel is not FileSourcePanel)
+                {
+                    await panel.RefreshAsync();
+                }
 
                 // With a character ROM named and a disk whose driver can draw its names, the top
                 // folder is listed as the machine draws it, from the raw directory.
@@ -369,7 +377,7 @@ namespace RetroCommander.Cli
                     IFileSystemEntry e = panel.Entries[i];
                     string name = e.IsDirectory ? e.Name + "/" : e.Name;
                     rows[i] = longForm
-                        ? new[] { e.IsDirectory ? "<dir>" : e.Size.ToString("N0"), e.ModifiedDate?.ToString("yyyy-MM-dd HH:mm") ?? "-", name }
+                        ? new[] { e.IsDirectory ? "<dir>" : e.Size.ToString("N0"), EntryTimes.Shown(e.ModifiedDate)?.ToString("yyyy-MM-dd HH:mm") ?? "-", name }
                         : new[] { name };
                 }
                 WriteTable(rows);

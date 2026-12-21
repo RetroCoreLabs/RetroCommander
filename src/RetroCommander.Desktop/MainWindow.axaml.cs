@@ -4170,7 +4170,7 @@ public class FileEntryViewModel
         get
         {
             if (_parentDirName != null) return "";
-            return _entry?.ModifiedDate?.ToString("yyyy-MM-dd HH:mm") ?? "";
+            return EntryTimes.Shown(_entry?.ModifiedDate)?.ToString("yyyy-MM-dd HH:mm") ?? "";
         }
     }
 }

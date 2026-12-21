@@ -199,15 +199,6 @@ socket error while closing a dead link is now logged and the reconnect goes on
 was not written to the test output. It passed on the commits before and here on this PC. If it is
 seen again, the first error must be caught; the test should print the connection's log when it fails.
 
-## B20 - `retrocommander-cli ls` lists a server folder twice
-
-**Read in the code, 2026-12-20:** opening a server already lists its top folder
-(`FileSourceConnections` calls `panel.RefreshAsync` after making the panel). `CliApp.LsAsync` then
-calls `NavigateAsync` for a folder below the top (which lists it) and `RefreshAsync` again (which
-lists it again). So `ls` on the top folder lists it twice, and `ls` on a folder below lists the top
-once and the folder twice. Seen on the wire against TNFS: every entry asked for two times over. On
-D100 over COSMOS a listing takes about a minute, so this doubles the wait. Ours.
-
 ## B21 - D100 sometimes does not answer our HDLC disconnect, and the command line hangs on exit
 
 **Seen 2026-12-20** (capture on loopback, port 10362): after a complete listing of D100 the client
@@ -229,38 +220,20 @@ setting found in RetroIO is `allow_invalid_certificate`, which accepts every cer
 be told one host key to trust; FTPS has no way found to trust one certificate (its fingerprint).
 Missing feature in RetroIO, not verified beyond the setting names in its DLL.
 
-## B24 - SFTP's refusal names the address form, not the window's field
-
-**Seen 2026-12-20:** with an unknown host key the window says "add hostKey=SHA256:... to the URI,
-or add the line ... to ...\.retroio\sftp-known-hosts, or use hostKeyCheck=accept-new". In the
-window the place to put it is the "Host key" field (setting `host_key`) or the "Host key check"
-choice; the message does not say so. The text comes from RetroIO.
-
 ## B25 - The window's COSMOS link settings have no state folder; where the window keeps it is not known
 
 The command line takes `--state FOLDER` for COSMOS; the window's shared COSMOS settings refused a
 `state` value ("No connection setting 'state'"). Where the window keeps its COSMOS state has not
 been looked up.
 
-## B26 - TNFS: two things from the agent's run against RetroServer, not checked
-
-- `ls -l` showed file times one hour earlier than the Windows file time (20:31 against 21:31);
-  GUESS, NOT VALIDATED: UTC shown as local time.
-- RetroServer answers a READ past the end of a file with "success, 0 bytes"; not compared with the
-  protocol text or tnfsd, which may answer end of file (EOF).
-
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
 The TCP fix itself is in RetroIO (commit 8bbbbb8e, 2026-12-20): messages go bare, as tnfsd and FujiNet
 send them, and both ends find where a message ends from its own bytes. Checked the same day: `ls` and
 `copy-out` work against tnfs.fujinet.online over TCP and UDP (same bytes both ways), and against a
-RetroServer with only TNFS on, bound to 127.0.0.1. Still open:
+RetroServer with only TNFS on, bound to 127.0.0.1. Folder listings use OPENDIRX + READDIRX since RetroIO
+82e086dd (2026-12-21). Still open:
 
-- **Folder listings use READDIR, one entry and one STAT at a time.** A folder is opened with OPENDIR, and the
-  TNFS text says READDIRX needs a folder opened with OPENDIRX. Before the fix the client sent a malformed
-  READDIRX (no count byte), was refused by both servers and fell back to READDIR; it now sends READDIR
-  straight away. OPENDIRX + READDIRX would bring sizes and times many entries per reply, but the server
-  then sorts the list and hides hidden and special files by default. Not done; needs a decision.
 - **Requests the bytes cannot measure.** tnfsd also accepts a MOUNT with only the path and an OPENDIRX with
   only the path; over TCP such a request now waits for the missing strings. Our client never sends either.
   EAGAIN with or without its back-off bytes, STAT's optional name strings and LSEEK's position on a 1.0
@@ -274,3 +247,20 @@ stopped at its 1-minute limit. Its log: `the node knows no machine called D19997
 `The peer rejected the session: did not finish within 30 s`, twice. Run again on its own straight after: 13 of 13
 passed in 15 s. It passed on GitHub's build for the same code. Cause not known; RetroIO's to look at. Not related
 to the TNFS change being tested at the time.
+
+## B29 - RetroIO: test failures in a full local run on 2026-12-21, while the machine was at its memory limit
+
+The whole RetroIO suite (CI filter) on 2026-12-21 failed three tests:
+
+- `RetroIO.Storage.Local.Tests` `DecbWriteTests.Toolshed_SeesOverwriteDeleteAndRename` and
+  `WeReadAndChangeADiskThatToolshedMade_AtEachGeometry(40)`: the Toolshed program `decb` exited with
+  -1073741523 (0xC000012D, Windows "commit limit reached").
+- `RetroIO.Protocols.X25.Tests` `SwitchRoutingConfigTests.AnUnknownRouteType_IsALoadError_NamingTheSectionAndTheLine`:
+  `OutOfMemoryException`.
+
+Measured right after: 142.8 GB committed of a 143.7 GB limit; the largest single user was WSL (27.7 GB).
+All three passed when run alone. Later the same night one run of the TNFS, SFTP and file-source tests in
+`RetroIO.Tests` failed about 17 tests (TNFS, NDFS side files, Econet file source, configuration loading);
+the messages were not kept. The same run again straight after passed 361 of 361 (11 skipped), and commit
+was then 113.4 GB. GUESS, NOT VALIDATED: the same memory shortage. If it happens again, keep the whole
+output and measure commit at that moment.

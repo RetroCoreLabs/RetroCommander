@@ -235,7 +235,7 @@ namespace RetroCommander.Cli
                     }
                     if (entry.ModifiedDate.HasValue)
                     {
-                        _out.WriteLine("Modified:  " + entry.ModifiedDate.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                        _out.WriteLine("Modified:  " + EntryTimes.Shown(entry.ModifiedDate)!.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                     }
                     _out.WriteLine();
 

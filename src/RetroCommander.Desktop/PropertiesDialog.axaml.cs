@@ -326,7 +326,8 @@ namespace RetroCommander.Desktop
 
         private static string FormatDate(DateTime? date)
         {
-            return date.HasValue ? date.Value.ToString("yyyy-MM-dd HH:mm:ss") : "(not set)";
+            DateTime? shown = EntryTimes.Shown(date);
+            return shown.HasValue ? shown.Value.ToString("yyyy-MM-dd HH:mm:ss") : "(not set)";
         }
 
         private static TextBlock MakeText(string text)
