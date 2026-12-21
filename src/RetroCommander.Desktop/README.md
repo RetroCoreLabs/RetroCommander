@@ -102,6 +102,12 @@ and Save keeps the values in `shared-settings.json` in the settings folder. Retr
 refusal is shown with nothing kept. The settings themselves are listed in the command line's README, under
 "COSMOS".
 
+**Where COSMOS keeps its state.** The COSMOS link keeps two small files: the link's seed and its message
+count. The window uses RetroIO's place for them, `%LOCALAPPDATA%\RetroIO\cosmos\<system number>\`, and has
+no setting for another folder. The command line uses the same place unless `--state FOLDER` is given, so the
+window and the command line share the count when both use the same system number. Run one of them at a time
+on one system number: two programs on the same number get each other's replies.
+
 **Logging in as another user for one folder.** Where a server keeps a login per part of its tree (COSMOS keeps
 one per machine), right-click in the pane and choose "Log in as...". When the server refuses a folder because of
 the login, you are asked for a user and password, and the pane stays where it was.

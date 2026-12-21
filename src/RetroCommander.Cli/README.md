@@ -81,7 +81,8 @@ settings COSMOS takes. The settings, by the way the link runs:
 | `peer_system` | the system number of the nearest machine | none | `link=ethernet` |
 
 The link keeps a small state file (a message count per machine). `--state FOLDER` puts it in a
-folder of your choosing; without it, RetroIO's default place is used. Two programs using the same
+folder of your choosing; without it, RetroIO's default place is used,
+`%LOCALAPPDATA%\RetroIO\cosmos\<system number>\`, which is also where the window keeps it. Two programs using the same
 system number at the same time get each other's replies, so run one at a time.
 
 ```text
@@ -117,7 +118,7 @@ where the file landed.
 | `--as LAYOUT` | Opens the disk as a given machine's layout instead of detecting it: an id that `layouts DISK` lists for this disk, or one from `new --list`. Needed for a disk whose bytes are the same on several machines: an empty Kaypro 4 disk and an empty TIKI-100 400 KB disk are byte for byte the same. |
 | `--partition N` | One partition of a partitioned hard disk, counting from 0. |
 | `--link KEY=VALUE` | A setting that a server kind shares between all its connections, such as the COSMOS link to a network of ND machines. Give one each time; a setting not given takes RetroIO's default. A wrong or missing one is refused with the list of settings the kind takes. The window's kept settings are never read or changed. |
-| `--state FOLDER` | The folder for the small state file such a kind keeps (COSMOS keeps a message count per machine). Without it, RetroIO's default place. |
+| `--state FOLDER` | The folder for the small state file such a kind keeps (COSMOS keeps a message count per machine). Without it, RetroIO's default place (`%LOCALAPPDATA%\RetroIO\cosmos\<system number>\` for COSMOS), the window's too. |
 | `--charset FILE` | A character ROM to draw names with, on disks whose driver can draw them (see dirart). |
 | `--help`, `-h` | The command list. |
 

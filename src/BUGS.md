@@ -213,19 +213,6 @@ should give up on the disconnect after some tries instead of waiting.
 (capture: one request and one reply per entry, 5,280 frames). Not known whether COSMOS can fetch
 several entries per request; until then the window shows nothing for a minute when D100 is opened.
 
-## B23 - FTPS: a server with its own certificate can only be opened with "Accept any certificate"
-
-**Seen 2026-12-20** on ubuntudev: without it, `The remote certificate was rejected`. The only
-setting found in RetroIO is `allow_invalid_certificate`, which accepts every certificate. SFTP can
-be told one host key to trust; FTPS has no way found to trust one certificate (its fingerprint).
-Missing feature in RetroIO, not verified beyond the setting names in its DLL.
-
-## B25 - The window's COSMOS link settings have no state folder; where the window keeps it is not known
-
-The command line takes `--state FOLDER` for COSMOS; the window's shared COSMOS settings refused a
-`state` value ("No connection setting 'state'"). Where the window keeps its COSMOS state has not
-been looked up.
-
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
 The TCP fix itself is in RetroIO (commit 8bbbbb8e, 2026-12-20): messages go bare, as tnfsd and FujiNet
