@@ -55,7 +55,7 @@ it is wrong.
 
 | Window / dialog | What it does |
 |---|---|
-| **Main** | A menu, the side panel (open with an edge to drag, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed |
+| **Main** | A menu, the side panel (open with an edge to drag, narrow strip or hidden), two panes with their own path, Back, Up and Refresh, the F1-F10 key row, and a bottom row with the status, the mounts, the MCP server and the version. Errors are in a red strip at the top until dismissed. A pane showing a UNIX disk (2.11BSD, SunOS) gets a Mode column as `ls -l` shows it (`-rwsr-xr-x`, `crw-rw-rw-`), a device's major and minor number in the Size column, and a link's target after its name (`sys -> /usr/src/sys`); the disk's file system decides these columns |
 | **Open** (F9, or Mounts menu "Mount...") | Open a file server, a folder on this computer or a disk image into the active pane; see "Connecting to a server" |
 | **New Image** | Create a blank image |
 | **Create NDFS Image** | A blank NDFS pack, with initial users |

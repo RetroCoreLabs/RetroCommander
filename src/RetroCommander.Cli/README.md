@@ -193,6 +193,19 @@ Lists a folder. With `-l`: size, date and name. Folders end in `/`. The size is 
 directory records; a Commodore directory counts 254-byte blocks, so a 19-byte file is listed as
 254. `copy-out` gives the real bytes.
 
+On a UNIX disk (2.11BSD, SunOS) `-l` shows what `ls -l` shows there: the mode first, with the type
+letter (`-` file, `d` folder, `c` character device, `b` block device, `l` symbolic link, `s` socket,
+`p` named pipe) and the set-user-id, set-group-id and sticky bits (`s`, `S`, `t`, `T`); a device's
+major and minor number in place of the size; a link's target after its name:
+
+```text
+crw-rw-rw-  1, 2     1996-02-29 22:56  null
+-rwsr-xr-x  19,798   1996-01-28 07:22  passwd
+lrwxrwxrwx  12       1996-02-13 04:16  sys -> /usr/src/sys
+```
+
+Which columns show comes from the disk's file system (RetroIO), not from a list in RetroCommander.
+
 ### info
 
 ```text
@@ -428,7 +441,7 @@ the same properties, with a `*` on the ones that can be changed.
 | DragonDOS | write-protected | write-protected |
 | Color Computer (DECB) | file type, ASCII | ASCII |
 | OS-9 | attributes, owner, access | owner |
-| UNIX V7, Berkeley FFS | mode, owner, group | — these disks are read-only here |
+| UNIX V7, Berkeley FFS | type, mode (as `ls -l` writes it, `-rwsr-xr-x`), links, owner, group; for a device its major and minor number (`1, 2`), for a symbolic link its target | — these disks are read-only here |
 
 T64, PRG/P00, CRT and TAP files keep no properties, so they get no `.xat`.
 

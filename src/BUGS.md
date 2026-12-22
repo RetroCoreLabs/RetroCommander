@@ -251,3 +251,11 @@ All three passed when run alone. Later the same night one run of the TNFS, SFTP 
 the messages were not kept. The same run again straight after passed 361 of 361 (11 skipped), and commit
 was then 113.4 GB. GUESS, NOT VALIDATED: the same memory shortage. If it happens again, keep the whole
 output and measure commit at that moment.
+
+## B30 - TNFS: on a server without the newer listing call, any error ends a listing as if the folder were finished
+
+**Read in RetroIO's code, 2026-12-22** (`TnfsFileSource.ListWithReadDir`, the path used when the server
+answers OPENDIRX with "not supported"): every READDIR answer that is not success stops the listing and
+returns what was read so far, the same as end of folder. A server that fails half way gives a shorter
+folder with no error. Only end of folder (EOF) should end it; any other answer should be reported. The
+code was moved, not changed, by the listing fix of 82e086dd; it was the old listing code. RetroIO's.

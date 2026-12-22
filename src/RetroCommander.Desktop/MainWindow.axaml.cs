@@ -798,6 +798,81 @@ public partial class MainWindow : Window
         }
     }
 
+    // The grid columns each pane has added for its volume's own properties (ShowListingColumns).
+    private readonly List<DataGridColumn> _leftListingColumns = new List<DataGridColumn>();
+    private readonly List<DataGridColumn> _rightListingColumns = new List<DataGridColumn>();
+
+    /// <summary>
+    /// Puts a pane's grid in step with the columns its volume declares: the columns added for the volume before
+    /// are taken out, and one is added before Size for each of <paramref name="columns"/>.
+    /// </summary>
+    /// <param name="grid">
+    /// The pane's grid.
+    /// </param>
+    /// <param name="added">
+    /// The columns this pane added before; updated.
+    /// </param>
+    /// <param name="columns">
+    /// What the volume now shown declares.
+    /// </param>
+    private static void ShowListingColumns(DataGrid grid, List<DataGridColumn> added, ListingColumns columns)
+    {
+        if (added.Count == columns.Columns.Count)
+        {
+            bool same = true;
+            for (int i = 0; i < added.Count && same; i++)
+            {
+                same = Equals(added[i].Header, columns.Columns[i].Label);
+            }
+
+            if (same)
+            {
+                return;
+            }
+        }
+
+        // The grid lets go of its rows while its columns change and takes them back after: a row it has already
+        // drawn keeps one cell per column it had, and measuring it with more columns stops the grid with
+        // "Index must be ... less than 3" (DataGridCellCollection.get_Item, seen 2026-12-22).
+        object? rows = grid.ItemsSource;
+        grid.ItemsSource = null;
+        for (int i = 0; i < added.Count; i++)
+        {
+            grid.Columns.Remove(added[i]);
+        }
+
+        added.Clear();
+        for (int i = 0; i < columns.Columns.Count; i++)
+        {
+            int index = i;
+            DataGridTemplateColumn column = new DataGridTemplateColumn
+            {
+                Header = columns.Columns[i].Label,
+                Width = new DataGridLength(100),
+                MinWidth = 60,
+                CanUserResize = true,
+                CanUserReorder = true,
+                CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<FileEntryViewModel>((row, _) =>
+                {
+                    TextBlock text = new TextBlock
+                    {
+                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        Margin = new Avalonia.Thickness(4, 0, 4, 0),
+                        [!TextBlock.TextProperty] = new Avalonia.Data.Binding("ExtraTexts[" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]"),
+                    };
+                    text.Classes.Add("mono");
+                    return text;
+                }),
+            };
+
+            // After the Name column, before Size, in the volume's order.
+            grid.Columns.Insert(1 + i, column);
+            added.Add(column);
+        }
+
+        grid.ItemsSource = (System.Collections.IEnumerable?)rows;
+    }
+
     private async Task RefreshLeftPanelAsync()
     {
         if (_leftPanel == null) return;
@@ -820,9 +895,13 @@ public partial class MainWindow : Window
             // A disk that draws its names (a Commodore disk, with a character ROM chosen) shows
             // each name the way the machine shows it, PETSCII graphics and all.
             Dictionary<int, Avalonia.Media.Imaging.Bitmap>? drawn = DrawnNames(_leftPanel);
+
+            // The columns the volume's file system declares (a UNIX disk's Mode), as the command line's ls -l.
+            ListingColumns columns = ListingColumns.For(_leftPanel);
+            ShowListingColumns(LeftPanel, _leftListingColumns, columns);
             for (int i = 0; i < _leftPanel.Entries.Count; i++)
             {
-                _leftEntries.Add(new FileEntryViewModel(_leftPanel.Entries[i], null, DrawnName(drawn, _leftPanel.Entries[i])));
+                _leftEntries.Add(new FileEntryViewModel(_leftPanel.Entries[i], null, DrawnName(drawn, _leftPanel.Entries[i]), columns));
             }
 
             LeftPanelPath.Text = _leftPanel.CurrentPath;
@@ -872,9 +951,13 @@ public partial class MainWindow : Window
             // A disk that draws its names (a Commodore disk, with a character ROM chosen) shows
             // each name the way the machine shows it, PETSCII graphics and all.
             Dictionary<int, Avalonia.Media.Imaging.Bitmap>? drawn = DrawnNames(_rightPanel);
+
+            // The columns the volume's file system declares (a UNIX disk's Mode), as the command line's ls -l.
+            ListingColumns columns = ListingColumns.For(_rightPanel);
+            ShowListingColumns(RightPanel, _rightListingColumns, columns);
             for (int i = 0; i < _rightPanel.Entries.Count; i++)
             {
-                _rightEntries.Add(new FileEntryViewModel(_rightPanel.Entries[i], null, DrawnName(drawn, _rightPanel.Entries[i])));
+                _rightEntries.Add(new FileEntryViewModel(_rightPanel.Entries[i], null, DrawnName(drawn, _rightPanel.Entries[i]), columns));
             }
 
             RightPanelPath.Text = _rightPanel.CurrentPath;
@@ -4067,6 +4150,7 @@ public class FileEntryViewModel
 {
     private readonly IFileSystemEntry? _entry;
     private readonly string? _parentDirName;
+    private readonly ListingColumns _columns;
 
     /// <summary>
     /// Creates a row for an entry, or a parent-directory row when <paramref name="parentDirName"/> is given.
@@ -4080,12 +4164,43 @@ public class FileEntryViewModel
     /// <param name="nameImage">
     /// The name drawn the way the disk's machine shows it, shown instead of the text; null to show the text.
     /// </param>
-    public FileEntryViewModel(IFileSystemEntry? entry, string? parentDirName = null, Avalonia.Media.Imaging.Bitmap? nameImage = null)
+    /// <param name="columns">
+    /// What the volume's file system shows besides name, size and date (a UNIX disk's mode, for example); null
+    /// for nothing.
+    /// </param>
+    public FileEntryViewModel(IFileSystemEntry? entry, string? parentDirName = null, Avalonia.Media.Imaging.Bitmap? nameImage = null, ListingColumns? columns = null)
     {
         _entry = entry;
         _parentDirName = parentDirName;
         NameImage = nameImage;
+        _columns = columns ?? ListingColumns.None;
+
+        // The texts are worked out once: the grid asks for them each time a row comes into view.
+        string[] extra = new string[_columns.Columns.Count];
+        for (int i = 0; i < extra.Length; i++)
+        {
+            extra[i] = _entry == null || _parentDirName != null ? string.Empty : _columns.Text(_entry, _columns.Columns[i]);
+        }
+
+        ExtraTexts = extra;
+        NameSuffix = _entry == null || _parentDirName != null ? string.Empty : _columns.NameSuffix(_entry);
     }
+
+    /// <summary>
+    /// Gets the texts of the volume's own columns (<see cref="ListingColumns.Columns"/>), in their order; the grid's
+    /// extra columns bind to them by index.
+    /// </summary>
+    public IReadOnlyList<string> ExtraTexts { get; }
+
+    /// <summary>
+    /// Gets the text shown after the name, " -> target" for a symbolic link, or an empty string.
+    /// </summary>
+    public string NameSuffix { get; }
+
+    /// <summary>
+    /// Gets whether there is a text after the name.
+    /// </summary>
+    public bool HasNameSuffix => NameSuffix.Length > 0;
 
     /// <summary>
     /// Gets the name drawn from the character ROM (one bitmap pixel per ROM pixel), or null when the name is
@@ -4157,7 +4272,12 @@ public class FileEntryViewModel
     {
         get
         {
-            if (_parentDirName != null || _entry == null || _entry.IsDirectory) return "";
+            if (_parentDirName != null || _entry == null) return "";
+
+            // A property the file system shows in place of the size (a UNIX device's major and minor number).
+            string? instead = _columns.SizeText(_entry);
+            if (instead != null) return instead;
+            if (_entry.IsDirectory) return "";
             return $"{_entry.Size:N0}";
         }
     }

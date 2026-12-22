@@ -371,14 +371,30 @@ namespace RetroCommander.Cli
                 }
 
                 bool longForm = o.Flags.Contains("-l");
+                // What the disk's file system shows besides size and date (a UNIX disk: its mode, a device's
+                // major and minor number in place of the size, a link's target after the name), as the panes do.
+                ListingColumns extra = longForm ? ListingColumns.For(panel) : ListingColumns.None;
                 string[][] rows = new string[panel.Entries.Count][];
                 for (int i = 0; i < panel.Entries.Count; i++)
                 {
                     IFileSystemEntry e = panel.Entries[i];
                     string name = e.IsDirectory ? e.Name + "/" : e.Name;
-                    rows[i] = longForm
-                        ? new[] { e.IsDirectory ? "<dir>" : e.Size.ToString("N0"), EntryTimes.Shown(e.ModifiedDate)?.ToString("yyyy-MM-dd HH:mm") ?? "-", name }
-                        : new[] { name };
+                    if (!longForm)
+                    {
+                        rows[i] = new[] { name };
+                        continue;
+                    }
+
+                    string[] row = new string[extra.Columns.Count + 3];
+                    for (int c = 0; c < extra.Columns.Count; c++)
+                    {
+                        row[c] = extra.Text(e, extra.Columns[c]);
+                    }
+
+                    row[extra.Columns.Count] = extra.SizeText(e) ?? (e.IsDirectory ? "<dir>" : e.Size.ToString("N0"));
+                    row[extra.Columns.Count + 1] = EntryTimes.Shown(e.ModifiedDate)?.ToString("yyyy-MM-dd HH:mm") ?? "-";
+                    row[extra.Columns.Count + 2] = name + extra.NameSuffix(e);
+                    rows[i] = row;
                 }
                 WriteTable(rows);
             }

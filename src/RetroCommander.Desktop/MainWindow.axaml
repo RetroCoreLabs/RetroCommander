@@ -169,6 +169,8 @@
                                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasNoNameImage}"/>
                                                     <Image Source="{Binding NameImage}" IsVisible="{Binding HasNameImage}" Width="{Binding NameImageWidth}" Height="{Binding NameImageHeight}"
                                                            Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" VerticalAlignment="Center"/>
+                                                    <!-- A symbolic link's target, " -> path", as ls -l shows it. -->
+                                                    <TextBlock Text="{Binding NameSuffix}" Classes="mono" VerticalAlignment="Center" IsVisible="{Binding HasNameSuffix}"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -307,6 +309,8 @@
                                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasNoNameImage}"/>
                                                     <Image Source="{Binding NameImage}" IsVisible="{Binding HasNameImage}" Width="{Binding NameImageWidth}" Height="{Binding NameImageHeight}"
                                                            Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" VerticalAlignment="Center"/>
+                                                    <!-- A symbolic link's target, " -> path", as ls -l shows it. -->
+                                                    <TextBlock Text="{Binding NameSuffix}" Classes="mono" VerticalAlignment="Center" IsVisible="{Binding HasNameSuffix}"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
