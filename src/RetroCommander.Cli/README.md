@@ -63,6 +63,10 @@ nearest one knows (its name table), and a machine opens like a folder: `cosmos:/
 `NAME:TYPE`, and a file kept in several versions is listed once per version as `NAME:TYPE;N`.
 You are logged in as SYSTEM with no password on each machine.
 
+A listing is slow: D100's top folder (255 files) takes 40-60 s. COSMOS hands out one entry per
+request, each followed by a short acknowledgement both ways; SINTRAN's own `LIST-FILES` on another
+machine works the same way and is no faster (measured 2026-12-22).
+
 The link is not part of the address. It is given with `--link KEY=VALUE`, once per setting; a
 setting left out takes RetroIO's default, and a wrong or missing one is refused with the list of
 settings COSMOS takes. The settings, by the way the link runs:

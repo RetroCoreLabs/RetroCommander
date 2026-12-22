@@ -199,19 +199,22 @@ socket error while closing a dead link is now logged and the reconnect goes on
 was not written to the test output. It passed on the commits before and here on this PC. If it is
 seen again, the first error must be caught; the test should print the connection's log when it fails.
 
-## B21 - D100 sometimes does not answer our HDLC disconnect, and the command line hangs on exit
+## B21 - D100 never answers our HDLC disconnect; once the command line kept resending it for minutes
 
-**Seen 2026-12-20** (capture on loopback, port 10362): after a complete listing of D100 the client
-sent the HDLC disconnect `7e 01 53 4e 1f e2 b8 7e` at 61.5 s and repeated it every 3 s with no
-answer; the command line did not exit until killed (two runs of 280 s and 90 s). Another run
-exited normally after 69 s. Not known: why D100 sometimes does not answer, and whether the client
-should give up on the disconnect after some tries instead of waiting.
+**Seen 2026-12-20** (real D100, port 10362): after a complete listing the client sent the HDLC
+disconnect `7e 01 53 4e 1f e2 b8 7e` and repeated it every 3 s with no answer; the command line did
+not exit until killed (two runs of 280 s and 90 s). Another run exited normally after 69 s.
 
-## B22 - Listing D100's top folder over COSMOS takes 60-70 seconds
+**Measured 2026-12-22** (our D100 copy, port 20662, the build with the B20 fix, 10 runs, every one
+captured): all 10 listed 255 entries and exited, in 39-59 s. In all 10 D100 gave no answer to the
+disconnect either: the client sent it three times, 3 s apart, then closed the connection about 7 s
+after the first. Both ends use address 01 for link frames, and D100 answers our link start (SABM) at
+that address, so the disconnect is not going to the wrong address.
 
-**Measured 2026-12-20:** 255 entries in 69 s, about 0.1 s per round trip, one entry at a time
-(capture: one request and one reply per entry, 5,280 frames). Not known whether COSMOS can fetch
-several entries per request; until then the window shows nothing for a minute when D100 is opened.
+Still open: (1) what made the client resend for minutes on 2026-12-20 - not seen again, and the
+LAPB code limits the resends (N2); (2) why D100 never answers a disconnect - SINTRAN's HDLC driver or
+RetroCore's HDLC card, not looked at; a LAPB peer should answer UA or DM. The 2026-12-20 runs were on
+the real D100, the 2026-12-22 runs on a copy: not the same machine.
 
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
