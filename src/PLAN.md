@@ -1,11 +1,11 @@
 # Plan
 
-**Next:** B12 - when it fails again it names the process holding the file; B4 likewise waits for its message.
+**Next:** B12 and B15 - retry opening a disk image the virus scanner holds for a moment, prove it with a test, then close both.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B4 and B12** - not seen in the last 60 full runs (2026-12-07). B12 names who holds the file when it fails.
-   B4 was not seen in 30 more full runs; it stays open until its message is caught.
+1. **B12 and B15** - retry an open of a just-written disk image while another process (the virus
+   scanner) holds it for a moment (Ronny, 2026-12-23: add the retry, then close B12).
 2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.
 3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
@@ -68,8 +68,6 @@ The RetroIO session builds the RetroIO side and says when each part is pushed.
 - **Properties of a file on this computer** are shown and changed through RetroIO's local folder source (read-only, hidden and the three dates; RetroIO de7de47, `HostPropertiesUiTests`).
 - **.xat side files** stay the rule for every copy in or out of a format whose files carry
   properties of their own.
-- B4 in `BUGS.md`: the suspected cause (a whole blank disk made in memory) is removed and measured;
-  open until the original failure is understood.
 
 ## Not planned
 
