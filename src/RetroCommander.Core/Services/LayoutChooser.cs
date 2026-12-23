@@ -94,7 +94,7 @@ public static class LayoutChooser
             }
 
             IReadOnlyList<LayoutCandidate> found;
-            using (FileStream stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (FileStream stream = SharedFileRetry.Open(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
                 found = chooser.FindLayouts(stream);
             }
@@ -239,7 +239,7 @@ public static class LayoutChooser
     public static DriverAdapterFileSystemPanel Open(
         string imagePath, ILayoutChoice provider, string? layoutId, IReadOnlyDictionary<string, string>? custom, bool readOnly)
     {
-        FileStream stream = new FileStream(
+        FileStream stream = SharedFileRetry.Open(
             imagePath,
             FileMode.Open,
             readOnly ? FileAccess.Read : FileAccess.ReadWrite,

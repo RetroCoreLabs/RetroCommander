@@ -44,39 +44,6 @@ The copy's debugger (DAP, port 20600) took the connection but answered nothing, 
 so the HDLC card's state could not be read (Ronny chose to read it, then stop the copy). The copy was
 then stopped by its PID.
 
-## B12 - After a panel was removed, its disk image file was still held once
-
-**Test:** `tests/RetroCommander.Core.Tests/NdfsPersistenceTests.cs`,
-`PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle`.
-
-**Seen:** 2026-12-07, once in 20 full runs (run 12). The test removes an NDFS panel through
-`PanelManager.RemovePanel` and then opens the image file with no sharing allowed. That open failed:
-
-```text
-System.IO.IOException : The process cannot access the file '...\Temp\rfs_ndfs_persist_<random>\persist.img' because it is being used by another process.
-   at RetroCommander.Core.Tests.NdfsPersistenceTests.PanelManager_RemovePanel_DisposesPanel_FlushesAndReleasesHandle() NdfsPersistenceTests.cs:line 129
-```
-
-**What is known:** `RemovePanel` disposes the panel before it returns (PanelManager.cs). Windows
-gives this message both when this process still has the file open and when another program has it
-open (for example one that scans new files in %TEMP%). Which of the two it was is not known.
-
-**2026-12-07, alone:** the same test run on its own 100 times (one test process each): 0 failures.
-So far it has failed only inside a full run of the Core tests, where other tests run before it.
-
-**Seen again 2026-12-07, run 9 of 20 (a later set of full runs):** the same message, on a build
-without the holder report. The test now names the process(es) holding the file when it fails
-(`FileHolders`, through Windows' Restart Manager; checked by `FileHoldersTests`).
-
-**2026-12-07, later:** 40 more full runs with the holder report in the build (20 before and 20
-after the report's retry fix): not seen. In one of them, while a test held a brand-new file in
-%TEMP%, another process opened that file at the same moment (the report's own test saw the holder
-list grow between two calls). That fits another program opening new files in %TEMP%, but it is not
-shown to be what held persist.img.
-
-**2026-12-07, evening:** 60 more full runs (20 on the second B11 fix, 40 on RetroFrame 89c3ab8):
-not seen.
-
 ## B13 - COSMOS over a network card sometimes does not start after the session before it
 
 **Test:** `tests/RetroCommander.Core.Tests/CosmosD100Tests.cs`,
@@ -107,19 +74,6 @@ then refuses with reason 0105. RetroIO's link layer takes a confirm only while r
 whichever link id arrived last. What a real ND machine does when two connection requests cross is not
 known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
 two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
-
-## B15 - A disk image stayed open after its window closed, in the showcase tours
-
-**Seen:** 2026-12-20, once. In `ShowcaseTours.PcDos`, after the right pane failed to open the XT
-hard disk (which the window could not open then: Mount was pressed before its partition search), the window was closed; the PC-DOS floppy image that had been open in the left
-pane could still not be deleted 10 seconds later (`The process cannot access the file
-'pc-dos-330.img' because it is being used by another process`). The next tours, which used the same
-folder, then failed in their set-up.
-
-**Not known:** whether this process or another program (a virus scanner reading new files in
-%TEMP%) held the file - the holder was not recorded (`FileHolders` was not used there), and it has
-not been seen again: each tour now has its own folder, and the XT disk is no longer opened.
-Related to B12 only in the message.
 
 ## B16 - Econet sends from UDP port 50000 unless told otherwise, and Windows may refuse that port
 

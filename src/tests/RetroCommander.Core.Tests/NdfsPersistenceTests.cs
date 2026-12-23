@@ -129,7 +129,10 @@ namespace RetroCommander.Core.Tests
             FileStream exclusive;
             try
             {
-                exclusive = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                // With the retry: another program (the virus scanner) may open the file for a moment
+                // after it is closed (BUGS.md B12). A handle this process still holds stays held, so
+                // the open still fails after the retry's two seconds.
+                exclusive = SharedFileRetry.Open(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             }
             catch (IOException ex)
             {

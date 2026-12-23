@@ -24,6 +24,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Services;
 using RetroFrame.Avalonia.Themes;
 
 namespace RetroCommander.Desktop.Tests
@@ -59,7 +60,7 @@ namespace RetroCommander.Desktop.Tests
             // One folder per tour, so a disk one tour leaves open cannot stop the next.
             _root = Path.Combine(Path.GetTempPath(), "RetroCommander Tour " + TestContext.CurrentContext.Test.Name);
             if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
+                SharedFileRetry.DeleteFolder(_root);
             _disks = Path.Combine(_root, "Retro Disks");
             Directory.CreateDirectory(_disks);
             string[] files = Directory.GetFiles(showcase);
@@ -90,7 +91,7 @@ namespace RetroCommander.Desktop.Tests
             {
                 try
                 {
-                    Directory.Delete(_root, recursive: true);
+                    SharedFileRetry.DeleteFolder(_root);
                 }
                 catch (IOException) when (clock.Elapsed < TimeSpan.FromSeconds(10))
                 {

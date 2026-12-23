@@ -9,6 +9,7 @@ using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Caching;
 using RetroCommander.Core.Logging;
 using RetroCommander.Core.Managers;
+using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
 using RetroIO.Storage.Local;
@@ -243,7 +244,7 @@ public class VolumeProviderFactory : IVolumeProviderFactory
     {
         if (mode == MountMode.ReadOnly)
         {
-            var ro = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var ro = SharedFileRetry.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return (DiskBytes(ro, path), true);
         }
 
@@ -252,7 +253,7 @@ public class VolumeProviderFactory : IVolumeProviderFactory
             try
             {
                 // FileShare.Read lets other readers peek but blocks a second writer.
-                var rw = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+                var rw = SharedFileRetry.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
                 return (DiskBytes(rw, path), false);
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
@@ -267,13 +268,13 @@ public class VolumeProviderFactory : IVolumeProviderFactory
         // MountMode.Auto
         try
         {
-            var rw = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            var rw = SharedFileRetry.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
             return (DiskBytes(rw, path), false);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
         {
             // Could not get write access: fall back to a read-only mount rather than failing.
-            var ro = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var ro = SharedFileRetry.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return (DiskBytes(ro, path), true);
         }
     }

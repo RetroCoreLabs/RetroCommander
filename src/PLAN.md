@@ -1,14 +1,12 @@
 # Plan
 
-**Next:** B12 and B15 - retry opening a disk image the virus scanner holds for a moment, prove it with a test, then close both.
+**Next:** B9: D100 stopped bringing up any link - watch for it; capture line 2 if it happens again.
 
 ## Order (Ronny, 2026-12-05: Mac keychain to the bottom)
 
-1. **B12 and B15** - retry an open of a just-written disk image while another process (the virus
-   scanner) holds it for a moment (Ronny, 2026-12-23: add the retry, then close B12).
-2. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
+1. **B9: D100 stopped bringing up any link** until restarted (BUGS.md B9) - watch for it; capture
    line 2 if it happens again.
-3. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
+2. **COSMOS over a serial cable and on a network adapter, tested in RetroCommander** - Ronny
    (2026-12-06): tested earlier in other tools, not in RetroCommander; later, needs the cable and an
    ND machine on the adapter.
    Serial, how (Ronny, 2026-12-07): two RC422Dev / HDLC gateway boards on USB serial ports with
@@ -17,7 +15,7 @@
    the other board in its TcpClient role and forwards its frames to HDLC line 2 of this session's own D100 copy (port 20662, see below). Both
    boards at 307200 bit/s (`BAUD`). Not yet run: whether a board passes RetroIO's frames on
    unchanged is still to be seen on the bench.
-4. **Mac keychain test** - needs a Mac; low priority.
+3. **Mac keychain test** - needs a Mac; low priority.
 
 **D100 (Ronny, 2026-12-09): the real D100 is left alone.** Every live test runs on this repository's
 own copy of D100, made as described in `D100-QUEUE.md` in the folder above this repository, on port

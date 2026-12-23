@@ -58,7 +58,7 @@ namespace RetroCommander.Desktop.Tests
             // was stopped is removed first.
             _root = Path.Combine(Path.GetTempPath(), "RetroCommander Showcase");
             if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
+                SharedFileRetry.DeleteFolder(_root);
             _disks = Path.Combine(_root, "Retro Disks");
             Directory.CreateDirectory(_disks);
         }
@@ -67,7 +67,7 @@ namespace RetroCommander.Desktop.Tests
         public void RemoveFolder()
         {
             if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
+                SharedFileRetry.DeleteFolder(_root);
         }
 
         [AvaloniaTest]
