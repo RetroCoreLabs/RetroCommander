@@ -113,6 +113,23 @@ public class EconetServerTests
         Directory.Delete(_users, recursive: true);
     }
 
+    // What the connection said during a test. Printed when the test fails, so the first error is kept
+    // (BUGS.md B18: a folder could not be made once on GitHub, and only the reconnect after it was seen).
+    private readonly ConnectionLog _log = new();
+
+    [SetUp]
+    public void ClearLog() => _log.Clear();
+
+    [TearDown]
+    public void PrintLogIfFailed()
+    {
+        if (TestContext.CurrentContext.Result.Outcome.Status != NUnit.Framework.Interfaces.TestStatus.Passed)
+        {
+            TestContext.Out.WriteLine("The connection's log:");
+            TestContext.Out.WriteLine(_log.Text());
+        }
+    }
+
     [Test]
     public async Task AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel()
     {
@@ -210,7 +227,49 @@ public class EconetServerTests
         }
 
         Assert.That(FileSourceConnections.Check(kind, values), Is.Null);
-        return await FileSourceConnections.OpenAsync(kind, values);
+        return await FileSourceConnections.OpenAsync(kind, values, _log);
+    }
+
+    // Keeps every line the connection logs, with its error, in order.
+    private sealed class ConnectionLog : RetroCommander.Core.Logging.IRetroCommanderLogger
+    {
+        private readonly List<string> _lines = new();
+
+        public void Clear()
+        {
+            lock (_lines)
+                _lines.Clear();
+        }
+
+        public string Text()
+        {
+            lock (_lines)
+                return string.Join(Environment.NewLine, _lines);
+        }
+
+        public void Log(RetroCommander.Core.Logging.LogLevel level, string message, Exception? ex = null)
+        {
+            lock (_lines)
+                _lines.Add(DateTime.Now.ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + " " + level + " " + message + (ex == null ? string.Empty : Environment.NewLine + ex));
+        }
+
+        public void LogTrace(string message) => Log(RetroCommander.Core.Logging.LogLevel.Trace, message);
+
+        public void LogDebug(string message) => Log(RetroCommander.Core.Logging.LogLevel.Debug, message);
+
+        public void LogInfo(string message) => Log(RetroCommander.Core.Logging.LogLevel.Info, message);
+
+        public void LogWarning(string message, Exception? ex = null) => Log(RetroCommander.Core.Logging.LogLevel.Warning, message, ex);
+
+        public void LogError(string message, Exception? ex = null) => Log(RetroCommander.Core.Logging.LogLevel.Error, message, ex);
+
+        public void LogCritical(string message, Exception? ex = null) => Log(RetroCommander.Core.Logging.LogLevel.Critical, message, ex);
+
+        public void LogOperation(string operation, string details, RetroCommander.Core.Logging.LogLevel level = RetroCommander.Core.Logging.LogLevel.Info) => Log(level, operation + ": " + details);
+
+        public void LogFileOperation(string operation, string filePath, RetroCommander.Core.Logging.LogLevel level = RetroCommander.Core.Logging.LogLevel.Info) => Log(level, operation + ": " + filePath);
+
+        public void LogTransfer(string source, string destination, long bytesTransferred, bool success) => Log(RetroCommander.Core.Logging.LogLevel.Info, source + " -> " + destination + ": " + bytesTransferred + " bytes, " + (success ? "done" : "failed"));
     }
 
     // One user, SYST, allowed on Econet with no password, kept in a folder of the test's own.

@@ -75,37 +75,6 @@ whichever link id arrived last. What a real ND machine does when two connection 
 known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
 two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
 
-## B16 - Econet sends from UDP port 50000 unless told otherwise, and Windows may refuse that port
-
-**Seen:** 2026-12-20, GitHub build of commit 4ee7b32: `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`
-failed with `Cannot reach the Econet server 127.0.0.1: An attempt was made to access a socket in a way forbidden by its
-access permissions`. The next two builds passed.
-
-**What is known:** when no "local port" is set, RetroIO's Econet client binds UDP 50000
-(`EconetClientConstants.DefaultClientPort`). Windows refuses a bind inside the port ranges it reserves (listed by
-`netsh interface ipv4 show excludedportrange protocol=udp`; Hyper-V and WinNAT add ranges that change at each start)
-with exactly that message: measured on this PC for 49200 and 50100, which are in such ranges. The test also failed
-when 50000 was simply held by another program. Which ranges the GitHub machine had reserved is not known.
-
-**Test:** fixed - the test now sends from a port it has just found free (`local_port`).
-
-**Still open, in RetroIO:** a user whose Windows reserves 50000 gets the same refusal when connecting, and must set
-the connection's local port by hand. Whether the default should become "any free port" is RetroIO's decision: a
-Level 3 server knows stations by address and port, so a changing port may matter there.
-
-## B17 - The command line stops with a divide by zero on a blank PC/AT hard disk opened whole
-
-**Seen:** 2026-12-20. A blank 20 MB PC/AT hard disk (`retrocommander-cli new at.img --disk
-pc-hd-at-20m`) opened without a partition (`retrocommander-cli ls at.img`) ends the program with
-`Unhandled exception. System.DivideByZeroException` in RetroIO's
-`PcFloppyDriver.DetectFatFilesystem`, called from `VolumeProviderFactory.CreatePanelAsync`. A real
-MS-DOS 6.22 disk opened whole gives a plain `error: Invalid bytes per sector: 20487` instead.
-
-**Two parts:** RetroIO reads a zero from the master boot record as a FAT field and divides by it
-(RetroIO's to fix; not yet told); and the command line does not catch the exception and print it as
-an error. The window does not meet it: it opens the first partition (`#0`) of a disk that has a
-partition table.
-
 ## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
 
 **Seen:** 2026-12-20, build run 50566566069 (commit 13bf9ab), `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`.
@@ -117,7 +86,10 @@ socket error while closing a dead link is now logged and the reconnect goes on
 
 **Not known:** why the first request failed. The log only shows the close; the first error message
 was not written to the test output. It passed on the commits before and here on this PC. If it is
-seen again, the first error must be caught; the test should print the connection's log when it fails.
+seen again, the first error must be caught.
+
+**2026-12-23:** the test now prints the connection's log when it fails (every line the connection
+writes, with its error), so the first error is kept next time. Checked by forcing a failure once.
 
 ## B21 - D100's HDLC line 1 stopped answering after hung runs; the hang itself is fixed
 
