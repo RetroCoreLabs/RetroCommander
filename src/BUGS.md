@@ -199,22 +199,27 @@ socket error while closing a dead link is now logged and the reconnect goes on
 was not written to the test output. It passed on the commits before and here on this PC. If it is
 seen again, the first error must be caught; the test should print the connection's log when it fails.
 
-## B21 - D100 never answers our HDLC disconnect; once the command line kept resending it for minutes
+## B21 - D100's HDLC line 1 stopped answering after hung runs; the hang itself is fixed
 
-**Seen 2026-12-20** (real D100, port 10362): after a complete listing the client sent the HDLC
-disconnect `7e 01 53 4e 1f e2 b8 7e` and repeated it every 3 s with no answer; the command line did
-not exit until killed (two runs of 280 s and 90 s). Another run exited normally after 69 s.
+**The hang, found and fixed 2026-12-23** (RetroIO 03792af6): on the real D100's HDLC line 1 (port
+10364) LAPB came up, our XMSG restart announcement was acknowledged at link level but never answered,
+and the listing waited for ever. A dump of the stuck program showed the wait: the name-table walk
+waiting for its job to start, and jobs start only after the announcement is answered, while the link
+had been handed back as ready the moment the announcement was SENT, so the 30 s limit no longer
+applied. The link is now ready only when XMSG answers; otherwise the open ends after 30 s with
+"LAPB is up to machine N, but it never answered our XMSG restart announcement". Checked against a
+fake peer sending D100's own bytes (test seen failing first), and on our D100 copy: two listings, 255
+entries each, exit 0. They took 83 s and 227 s against 39-59 s on 2026-12-22; why is not known.
 
-**Measured 2026-12-22** (our D100 copy, port 20662, the build with the B20 fix, 10 runs, every one
-captured): all 10 listed 255 entries and exited, in 39-59 s. In all 10 D100 gave no answer to the
-disconnect either: the client sent it three times, 3 s apart, then closed the connection about 7 s
-after the first. Both ends use address 01 for link frames, and D100 answers our link start (SABM) at
-that address, so the disconnect is not going to the wrong address.
+**Not answered disconnects are SINTRAN's way:** D100 never answers our HDLC disconnect (10 of 10 on the
+copy). RetroIO's own notes say a SINTRAN XMSG link drops a disconnect while running and never answers
+it (NDInsight SINTRAN/XMSG/DOC/HDLC-LINK-BRINGUP-STATES-2026-11-10.md, read from SINTRAN's code); the
+client gives up after three tries, about 7 s.
 
-Still open: (1) what made the client resend for minutes on 2026-12-20 - not seen again, and the
-LAPB code limits the resends (N2); (2) why D100 never answers a disconnect - SINTRAN's HDLC driver or
-RetroCore's HDLC card, not looked at; a LAPB peer should answer UA or DM. The 2026-12-20 runs were on
-the real D100, the 2026-12-22 runs on a copy: not the same machine.
+**Still open:** after the hung runs on line 1 were killed (2026-12-23 about 13:00), line 1 stopped
+answering even our link start (SABM sent ten times, 3 s apart, no answer; capture kept in this
+session only). D100 was not restarted, as B9 says. Whether XMSG runs on line 1 at all is not
+known. The minutes-long resend of 2026-12-20 on line 2 has not been seen again.
 
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
