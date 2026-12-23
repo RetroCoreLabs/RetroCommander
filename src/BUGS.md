@@ -75,6 +75,20 @@ whichever link id arrived last. What a real ND machine does when two connection 
 known, so no fix is coded; it is in RetroIO's BUGS.md as needing the real specification (a capture of
 two real machines starting at once, or the ENCOS link code). Not seen over HDLC line 2, which has run only 5 tests on the copy so far.
 
+**2026-12-23, ENNS0 read in Ronny's Ghidra (`/ENNS0-LNK.PROG`, NDInsight's linked copy, `:PROG` loader;
+entry `ENNS0` at `ram:34a1` as NDInsight's notes say).** No crossed-request rule found in it yet.
+VERIFIED: `FUN_ram_230a` is ENNS0's trace printer (8-way switch on the type in entry word 3, limit 7,
+each arm loads a 10-character text such as "CR from ND"). VERIFIED: `FUN_ram_3e72` and `FUN_ram_40f4`
+are the PLANC monitor-call library inside the program, not the link protocol (`ram:1e0a`-`1e14` call
+`FUN_ram_3e72` with 0x2C and the file name `ENCOS-DUMP:DATA`; `FUN_ram_40f4` takes a call number 0-0xDF
+and a 224-word table at `ram:4014`). VERIFIED: no `SAA 0x6F` or `SAA 0x3F` anywhere in the program, and
+`SAA 0x1F` only at `ram:4858`, in the library part. GUESS, NOT VALIDATED: the link protocol (request,
+confirm, link numbers) runs on the Ethernet card in ENCOS-SER (NDInsight
+`Installation/Communication/Ethernet/x/stripped/encos-ser-all-banks-68k.bin`), and ENNS0's "CR from ND"
+is the ND-100 asking the card. The card code in `pioc-ether-68k-code.bin` (NDGen) has no compare with
+0x1F or 0x6F.
+
+
 ## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
 
 **Seen:** 2026-12-20, build run 50566566069 (commit 13bf9ab), `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`.
