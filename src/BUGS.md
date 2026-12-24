@@ -142,31 +142,11 @@ known. The minutes-long resend of 2026-12-20 on line 2 has not been seen again.
 (link 1362) on 10362. So nothing starts link 1360, the one on 10364. Not explained: LAPB on 10364 did come up
 on 2026-12-23 before the hung runs. Which mode file the real D100 ran at its last start is not known.
 
-**2026-12-24, tried on our D100 copy: that line is what was missing.** Before it, `LIST-LINK` showed link 1362 only
-and a listing over line 1 failed as on the real D100 ("LAPB never came up"). `START-LINK,1360,,,-1,,` in
-XMSG-COMMAND answered `Ok`, the console said `XROUT: Link started, LUN 1360B`, and the same listing then gave 255
-entries in 66 s, exit 0. The start does not survive a restart unless it is in the startup file. Left to do: the
-line on the real D100 (Ronny's machine), then one listing on 10364.
-
-## B27 - TNFS over TCP: what is still open after the framing fix
-
-The TCP fix itself is in RetroIO (commit 8bbbbb8e, 2026-12-20): messages go bare, as tnfsd and FujiNet
-send them, and both ends find where a message ends from its own bytes. Checked the same day: `ls` and
-`copy-out` work against tnfs.fujinet.online over TCP and UDP (same bytes both ways), and against a
-RetroServer with only TNFS on, bound to 127.0.0.1. Folder listings use OPENDIRX + READDIRX since RetroIO
-82e086dd (2026-12-21). Still open:
-
-- **Requests the bytes cannot measure.** tnfsd also accepts a MOUNT with only the path and an OPENDIRX with
-  only the path; over TCP such a request now waits for the missing strings. Our client never sends either.
-  EAGAIN with or without its back-off bytes, STAT's optional name strings and LSEEK's position on a 1.0
-  server follow tnfsd. A command with no known layout closes the connection. All listed in RetroIO
-  `TnfsTcpFraming.cs`; no other server than tnfsd and our own was tried.
-
-**2026-12-24, what other TNFS servers do (their source read, nothing run).** Over TCP, tnfsd
-(spectrumero/tnfsd `src/datagram.c` `tnfs_handle_tcpmsg`), tnfs-java (bithatch), paumaed (FozzTexx) and fujishare
-(SpartaDOS-X `TnfsServer.cs`) all take one read from the socket as one whole request. So they act on a short
-request at once, but misread a request split over two reads or two requests in one read, which ours handles.
-MOUNT with the path only: tnfsd, tnfs-java and fujishare accept it. OPENDIRX with one string only: tnfsd and
-fujishare take it as the path; tnfs-java takes it as the pattern, with an empty path. pytnfsd (RomanMindlin)
-accepts TCP connections but has no TCP handling (a TODO), and the Perl tnfsd.pl is UDP only. Ours is the only one
-read that waits.
+**2026-12-24, found and tried: that line is what was missing.** The real D100's startup is `(SYSTEM)LOAD-MODE:BATC`,
+which runs `(UTILITY)XMSG-STARTEX-L03:MODE`; its line 46 is `START-LINK,1362,,,-1,,` and 1360 is not there (the
+note above looked only in user SYSTEM). It did come up on 2026-12-23 because somebody typed it: D100's console log
+has `Link started, LUN 1360B` at 11:17, and D100 was started again at 13:22 and 13:35, after which only 1362 started.
+Typed on the real D100 on 2026-12-24: 255 entries over 10364 in 49 s, exit 0. On our copy the line was added to the
+file with ndtool, and after a full restart link 1360 started by itself and gave 255 entries in 48 s.
+**Left:** the same line in the real D100's file. User SYSTEM may only read that file, so it is written with ndtool,
+and that needs D100 stopped. Until then line 1 is gone again after D100's next start.
