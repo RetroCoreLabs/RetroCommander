@@ -142,6 +142,12 @@ known. The minutes-long resend of 2026-12-20 on line 2 has not been seen again.
 (link 1362) on 10362. So nothing starts link 1360, the one on 10364. Not explained: LAPB on 10364 did come up
 on 2026-12-23 before the hung runs. Which mode file the real D100 ran at its last start is not known.
 
+**2026-12-24, tried on our D100 copy: that line is what was missing.** Before it, `LIST-LINK` showed link 1362 only
+and a listing over line 1 failed as on the real D100 ("LAPB never came up"). `START-LINK,1360,,,-1,,` in
+XMSG-COMMAND answered `Ok`, the console said `XROUT: Link started, LUN 1360B`, and the same listing then gave 255
+entries in 66 s, exit 0. The start does not survive a restart unless it is in the startup file. Left to do: the
+line on the real D100 (Ronny's machine), then one listing on 10364.
+
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
 The TCP fix itself is in RetroIO (commit 8bbbbb8e, 2026-12-20): messages go bare, as tnfsd and FujiNet
@@ -155,3 +161,12 @@ RetroServer with only TNFS on, bound to 127.0.0.1. Folder listings use OPENDIRX 
   EAGAIN with or without its back-off bytes, STAT's optional name strings and LSEEK's position on a 1.0
   server follow tnfsd. A command with no known layout closes the connection. All listed in RetroIO
   `TnfsTcpFraming.cs`; no other server than tnfsd and our own was tried.
+
+**2026-12-24, what other TNFS servers do (their source read, nothing run).** Over TCP, tnfsd
+(spectrumero/tnfsd `src/datagram.c` `tnfs_handle_tcpmsg`), tnfs-java (bithatch), paumaed (FozzTexx) and fujishare
+(SpartaDOS-X `TnfsServer.cs`) all take one read from the socket as one whole request. So they act on a short
+request at once, but misread a request split over two reads or two requests in one read, which ours handles.
+MOUNT with the path only: tnfsd, tnfs-java and fujishare accept it. OPENDIRX with one string only: tnfsd and
+fujishare take it as the path; tnfs-java takes it as the pattern, with an empty path. pytnfsd (RomanMindlin)
+accepts TCP connections but has no TCP handling (a TODO), and the Perl tnfsd.pl is UDP only. Ours is the only one
+read that waits.
