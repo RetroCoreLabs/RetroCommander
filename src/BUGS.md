@@ -89,6 +89,14 @@ is the ND-100 asking the card. The card code in `pioc-ether-68k-code.bin` (NDGen
 0x1F or 0x6F.
 
 
+**2026-12-24, where the rule lives.** NDInsight's notes on the Ethernet card's program ENCOS-SER
+(`Installation/Communication/Ethernet/x/stripped/docs/ND_EthernetII_68000_Firmware_COMPLETE.md`, section 15)
+describe an 8-way switch on a message type at `0x9924` (limit 7, table `0x1D170`), handler 0 handing out a
+connection id, and a connection list; section 19 lists handlers 2-7 as not worked out. Those notes are another
+session's reading, NOT VALIDATED here. VERIFIED: ENCOS-SER (`encos-ser-all-banks-68k.bin`, 524288 bytes) is a
+different program from the `pioc-ether-68k-code.bin` (22986 bytes, NDGen) open in Ronny's Ghidra; the bigger
+one does not contain the smaller one's first 64 bytes. ENCOS-SER is not in that Ghidra project.
+
 ## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
 
 **Seen:** 2026-12-20, build run 50566566069 (commit 13bf9ab), `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`.
