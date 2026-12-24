@@ -127,6 +127,13 @@ answering even our link start (SABM sent ten times, 3 s apart, no answer; captur
 session only). D100 was not restarted, as B9 says. Whether XMSG runs on line 1 at all is not
 known. The minutes-long resend of 2026-12-20 on line 2 has not been seen again.
 
+**2026-12-24, Ronny's pointer: the startup may lack `START-LINK,1360,,,-1,,`.** VERIFIED on our copy's disk
+(`BIGDISK0-K-100.IMG`, read with ndtool 0.0.9; the real D100's disk was not opened): `(SYSTEM)XSTART:MODE` and
+`(SYSTEM)STARTX0:MODE` start only `START-LINK,1362,,,-1,,`, and no `:MODE` file of user SYSTEM has
+`START-LINK,1360`. VERIFIED in the real D100's `RetroCore.ini`: HDLC card 1 (link 1360) listens on 10364, card 2
+(link 1362) on 10362. So nothing starts link 1360, the one on 10364. Not explained: LAPB on 10364 did come up
+on 2026-12-23 before the hung runs. Which mode file the real D100 ran at its last start is not known.
+
 ## B27 - TNFS over TCP: what is still open after the framing fix
 
 The TCP fix itself is in RetroIO (commit 8bbbbb8e, 2026-12-20): messages go bare, as tnfsd and FujiNet
@@ -140,36 +147,3 @@ RetroServer with only TNFS on, bound to 127.0.0.1. Folder listings use OPENDIRX 
   EAGAIN with or without its back-off bytes, STAT's optional name strings and LSEEK's position on a 1.0
   server follow tnfsd. A command with no known layout closes the connection. All listed in RetroIO
   `TnfsTcpFraming.cs`; no other server than tnfsd and our own was tried.
-
-## B28 - RetroIO: an XMSG sync test failed once in a full local run, passed on its own
-
-**Seen 2026-12-20** (whole RetroIO suite, Release, on this machine): `XmsgSyncTests.Sync_CarriesANewFileAndRemembersIt`
-stopped at its 1-minute limit. Its log: `the node knows no machine called D19997 yet; trying again every 5 s`, then
-`The peer rejected the session: did not finish within 30 s`, twice. Run again on its own straight after: 13 of 13
-passed in 15 s. It passed on GitHub's build for the same code. Cause not known; RetroIO's to look at. Not related
-to the TNFS change being tested at the time.
-
-## B29 - RetroIO: test failures in a full local run on 2026-12-21, while the machine was at its memory limit
-
-The whole RetroIO suite (CI filter) on 2026-12-21 failed three tests:
-
-- `RetroIO.Storage.Local.Tests` `DecbWriteTests.Toolshed_SeesOverwriteDeleteAndRename` and
-  `WeReadAndChangeADiskThatToolshedMade_AtEachGeometry(40)`: the Toolshed program `decb` exited with
-  -1073741523 (0xC000012D, Windows "commit limit reached").
-- `RetroIO.Protocols.X25.Tests` `SwitchRoutingConfigTests.AnUnknownRouteType_IsALoadError_NamingTheSectionAndTheLine`:
-  `OutOfMemoryException`.
-
-Measured right after: 142.8 GB committed of a 143.7 GB limit; the largest single user was WSL (27.7 GB).
-All three passed when run alone. Later the same night one run of the TNFS, SFTP and file-source tests in
-`RetroIO.Tests` failed about 17 tests (TNFS, NDFS side files, Econet file source, configuration loading);
-the messages were not kept. The same run again straight after passed 361 of 361 (11 skipped), and commit
-was then 113.4 GB. GUESS, NOT VALIDATED: the same memory shortage. If it happens again, keep the whole
-output and measure commit at that moment.
-
-## B30 - TNFS: on a server without the newer listing call, any error ends a listing as if the folder were finished
-
-**Read in RetroIO's code, 2026-12-22** (`TnfsFileSource.ListWithReadDir`, the path used when the server
-answers OPENDIRX with "not supported"): every READDIR answer that is not success stops the listing and
-returns what was read so far, the same as end of folder. A server that fails half way gives a shorter
-folder with no error. Only end of folder (EOF) should end it; any other answer should be reported. The
-code was moved, not changed, by the listing fix of 82e086dd; it was the old listing code. RetroIO's.
