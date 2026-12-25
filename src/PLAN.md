@@ -32,7 +32,7 @@ for the next live test. The two Ethernet tests need a private hub port from the 
 COSMOS straight on a network card (RetroIO cbc6a7c) was run from RetroCommander the same day: the copy's
 card on the ND-Loopback adapter (`device add ETH 0 --net=pcap:ND-Loopback`; `--net=select` stops at a
 menu), RetroCommander on the same adapter as system 19999. 7 of 11 runs passed; the other 4 did not
-start (BUGS.md B13, with RetroIO).
+start. Both sides asked for a connection at the same moment; fixed in RetroIO f3eaa099 (2026-12-25).
 
 B9 retest: waits for a RetroIO package with the resend on T1 (RetroIO 266724cf). Ronny, 2026-12-09: no
 RetroIO package until another session's uncommitted disc-image and compression work is committed; the
