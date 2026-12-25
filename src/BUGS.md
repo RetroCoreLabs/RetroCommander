@@ -97,6 +97,30 @@ session's reading, NOT VALIDATED here. VERIFIED: ENCOS-SER (`encos-ser-all-banks
 different program from the `pioc-ether-68k-code.bin` (22986 bytes, NDGen) open in Ronny's Ghidra; the bigger
 one does not contain the smaller one's first 64 bytes. ENCOS-SER is not in that Ghidra project.
 
+**2026-12-25, the card's rule is read** (ENCOS-SER, `encos-ser-all-banks-68k.bin`, open in Ronny's Ghidra; the
+bytes were disassembled from NDInsight's copy of the file). Replaces the "not known" about the card above.
+Receive routine `0x9DFE`, table on the frame type at `0x1D1B6`. All VERIFIED (read in the code):
+
+- **A request comes in while our own to the same machine waits for its confirm** (state 2, `0x9F96`-`0x9FC6`):
+  the card compares its own system number (`0x1E1DA`, the word it also puts last in its own request, `0xAF7E`)
+  with the one in the request. Own number the same or higher: the request is taken on a free listening
+  connection (`0x8704`). Own number lower: it is refused with `0x6F`, reason 2.
+- **A confirm of our own request is always looked up by our own link number** (`0xA01C`, `0x87B8`) and opens that
+  connection (state 2 to 5, `0x9A56`). So the machine with the higher number ends up with BOTH connections open,
+  each with its own pair of link numbers. The card does not drop one of them.
+- **A confirm stops being repeated when the first data frame arrives on that connection** (`0x9AEA`: state 4 to 5,
+  then `0x9526` takes the confirm off the resend list).
+- **A request from a machine we already have a connection with**, new link number, any state but 2 and 7: the
+  old connection is closed (reason 0101) and the new request is taken (`0x9FDE`).
+- **The same request again on a connection that is already open** is refused with reason 0105 (`0x9F3E`), the
+  reason seen in the recording.
+
+RetroCommander is 19999 and D100 is 100, so taking D100's request was right. What RetroIO does wrong is the other
+half: it drops D100's confirm of link 0693 and has room for one connection only.
+**Not known:** which of the two open connections D100's XMSG then uses. That is decided in the ND-100, not on the
+card. GUESS, NOT VALIDATED: the one it confirmed (0693), because a machine that gets a confirm sends its XMSG start
+message there, and on 0694 XMSG never answered. The 9 December recording is no longer on disk.
+
 ## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
 
 **Seen:** 2026-12-20, build run 50566566069 (commit 13bf9ab), `EconetServerTests.AServer_TellsFoldersFromSmallFiles_AndWorksInAPanel`.
@@ -113,40 +137,9 @@ seen again, the first error must be caught.
 **2026-12-23:** the test now prints the connection's log when it fails (every line the connection
 writes, with its error), so the first error is kept next time. Checked by forcing a failure once.
 
-## B21 - D100's HDLC line 1 stopped answering after hung runs; the hang itself is fixed
+## B31 - The same COSMOS listing takes 39 s one time and minutes another; cause not known
 
-**The hang, found and fixed 2026-12-23** (RetroIO 03792af6): on the real D100's HDLC line 1 (port
-10364) LAPB came up, our XMSG restart announcement was acknowledged at link level but never answered,
-and the listing waited for ever. A dump of the stuck program showed the wait: the name-table walk
-waiting for its job to start, and jobs start only after the announcement is answered, while the link
-had been handed back as ready the moment the announcement was SENT, so the 30 s limit no longer
-applied. The link is now ready only when XMSG answers; otherwise the open ends after 30 s with
-"LAPB is up to machine N, but it never answered our XMSG restart announcement". Checked against a
-fake peer sending D100's own bytes (test seen failing first), and on our D100 copy: two listings, 255
-entries each, exit 0. They took 83 s and 227 s against 39-59 s on 2026-12-22; why is not known.
-
-**Not answered disconnects are SINTRAN's way:** D100 never answers our HDLC disconnect (10 of 10 on the
-copy). RetroIO's own notes say a SINTRAN XMSG link drops a disconnect while running and never answers
-it (NDInsight SINTRAN/XMSG/DOC/HDLC-LINK-BRINGUP-STATES-2026-11-10.md, read from SINTRAN's code); the
-client gives up after three tries, about 7 s.
-
-**Still open:** after the hung runs on line 1 were killed (2026-12-23 about 13:00), line 1 stopped
-answering even our link start (SABM sent ten times, 3 s apart, no answer; capture kept in this
-session only). D100 was not restarted, as B9 says. Whether XMSG runs on line 1 at all is not
-known. The minutes-long resend of 2026-12-20 on line 2 has not been seen again.
-
-**2026-12-24, Ronny's pointer: the startup may lack `START-LINK,1360,,,-1,,`.** VERIFIED on our copy's disk
-(`BIGDISK0-K-100.IMG`, read with ndtool 0.0.9; the real D100's disk was not opened): `(SYSTEM)XSTART:MODE` and
-`(SYSTEM)STARTX0:MODE` start only `START-LINK,1362,,,-1,,`, and no `:MODE` file of user SYSTEM has
-`START-LINK,1360`. VERIFIED in the real D100's `RetroCore.ini`: HDLC card 1 (link 1360) listens on 10364, card 2
-(link 1362) on 10362. So nothing starts link 1360, the one on 10364. Not explained: LAPB on 10364 did come up
-on 2026-12-23 before the hung runs. Which mode file the real D100 ran at its last start is not known.
-
-**2026-12-24, found and tried: that line is what was missing.** The real D100's startup is `(SYSTEM)LOAD-MODE:BATC`,
-which runs `(UTILITY)XMSG-STARTEX-L03:MODE`; its line 46 is `START-LINK,1362,,,-1,,` and 1360 is not there (the
-note above looked only in user SYSTEM). It did come up on 2026-12-23 because somebody typed it: D100's console log
-has `Link started, LUN 1360B` at 11:17, and D100 was started again at 13:22 and 13:35, after which only 1362 started.
-Typed on the real D100 on 2026-12-24: 255 entries over 10364 in 49 s, exit 0. On our copy the line was added to the
-file with ndtool, and after a full restart link 1360 started by itself and gave 255 entries in 48 s.
-**Left:** the same line in the real D100's file. User SYSTEM may only read that file, so it is written with ndtool,
-and that needs D100 stopped. Until then line 1 is gone again after D100's next start.
+**Seen:** listing all 255 files of D100, always complete, exit 0. 39-59 s on 2026-12-22; 83 s and 227 s on our
+D100 copy on 2026-12-23; 49 s (real D100) and 48 s (copy) on 2026-12-24; 84 s on the real D100 over line 1 on
+2026-12-25, where one more run was still going after 80 s. Where the time goes has not been measured: no
+recording of a slow run has been read.
