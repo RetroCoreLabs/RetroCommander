@@ -19,7 +19,7 @@ Build it from `src`:
 dotnet build RetroCommander.Cli -c Release
 ```
 
-The program is `RetroCommander.Cli\bin\Release\net10.0\retrocommander-cli.exe`. With no command it
+The program is `RetroCommander.Cli\bin\Release\net11.0\retrocommander-cli.exe`. With no command it
 opens a prompt; `retrocommander-cli --help` lists every command.
 
 ## Disks and paths
