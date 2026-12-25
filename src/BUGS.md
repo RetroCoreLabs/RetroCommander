@@ -117,9 +117,24 @@ Receive routine `0x9DFE`, table on the frame type at `0x1D1B6`. All VERIFIED (re
 
 RetroCommander is 19999 and D100 is 100, so taking D100's request was right. What RetroIO does wrong is the other
 half: it drops D100's confirm of link 0693 and has room for one connection only.
-**Not known:** which of the two open connections D100's XMSG then uses. That is decided in the ND-100, not on the
-card. GUESS, NOT VALIDATED: the one it confirmed (0693), because a machine that gets a confirm sends its XMSG start
-message there, and on 0694 XMSG never answered. The 9 December recording is no longer on disk.
+Which of the two open connections D100's XMSG then uses is decided in the ND-100, not on the card; it is measured
+below. The 9 December recording is no longer on disk.
+
+**2026-12-25, measured on this repository's own D100 copy: which connection XMSG answers on.** With both
+connections open, D100 sends its answers on the one IT confirmed (ours), not on the one it asked for. It keeps
+repeating its confirm, and holds the answers back, until the first data frame arrives on that connection. In the
+measured run the request sent on D100's own connection was acknowledged and stayed unanswered for 4 s; the first
+data frame on ours brought both answers within 21 ms. That is this fault: RetroIO sent everything on D100's
+connection. Connections a program leaves open are used too: later runs got their answers on connections left
+from an earlier run, so a program has to close its connections when it ends.
+
+**Fixed in RetroIO f3eaa099 (2026-12-25); RetroCommander gets it with the next RetroIO package:** `NdLinkLayer` sends on the confirmed connection and receives on
+both, `EthernetLink.Stop` closes the open connections, link ids start from the clock. Against a freshly started
+copy, 48 of 48 crossed starts were answered, 24 of them after connections had been left open on purpose. Five full
+listings of D100 started straight after a program was killed part-way also worked (255 files each); those starts
+did not cross.
+Not done: refusing the peer's request when our system number is the lower one (the card does, RetroIO always
+takes it), and refusing data for a link id we do not know (the card answers `0x6F` reason 1).
 
 ## B18 - Making a folder on the Econet test server failed once on GitHub's build machine; cause not known
 
@@ -143,3 +158,18 @@ writes, with its error), so the first error is kept next time. Checked by forcin
 D100 copy on 2026-12-23; 49 s (real D100) and 48 s (copy) on 2026-12-24; 84 s on the real D100 over line 1 on
 2026-12-25, where one more run was still going after 80 s. Where the time goes has not been measured: no
 recording of a slow run has been read.
+
+## B32 - D100's Ethernet server program stopped once during a test; cause not known
+
+**Seen:** 2026-12-25, once, on this repository's own D100 copy. The first run of the new RetroIO link code
+made crossed starts about every 1.5 s. Six were answered; after the seventh start's first data frame nothing
+came back, and no later connection request got a confirm. The console said
+`XROUT: Network server ENNS0 stopped, sysid 9800`, and `LIST-RT-DESCRIPTION ENNS0` showed it PASSIVE. A listing over
+HDLC line 1 of the same copy got nothing within its 90 s limit shortly after. The copy had been used for earlier
+measurements that left connections open.
+
+**Not seen again:** 48 crossed starts on a freshly started copy, 24 of them after connections were left open,
+with the PC at 100 % load at the start of three of the six runs.
+
+**Not known:** what stopped ENNS0, and whether our traffic did it. If it happens again, read the console and
+`LIST-RT-DESCRIPTION ENNS0` before restarting.
