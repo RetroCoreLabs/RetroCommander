@@ -120,7 +120,7 @@ where the file landed.
 |---|---|
 | `--ro` | Opens the disk read-only. A command that changes the disk then fails. |
 | `--as LAYOUT` | Opens the disk as a given machine's layout instead of detecting it: an id that `layouts DISK` lists for this disk, or one from `new --list`. Needed for a disk whose bytes are the same on several machines: an empty Kaypro 4 disk and an empty TIKI-100 400 KB disk are byte for byte the same. |
-| `--partition N` | One partition of a partitioned hard disk, counting from 0. |
+| `--partition N` | One partition of a partitioned hard disk, by the name its table gives it: a number from 0 on a PC disk, a letter on a BSD or Sun disk. |
 | `--link KEY=VALUE` | A setting that a server kind shares between all its connections, such as the COSMOS link to a network of ND machines. Give one each time; a setting not given takes RetroIO's default. A wrong or missing one is refused with the list of settings the kind takes. The window's kept settings are never read or changed. |
 | `--state FOLDER` | The folder for the small state file such a kind keeps (COSMOS keeps a message count per machine). Without it, RetroIO's default place (`%LOCALAPPDATA%\RetroIO\cosmos\<system number>\` for COSMOS), the window's too. |
 | `--charset FILE` | A character ROM to draw names with, on disks whose driver can draw them (see dirart). |

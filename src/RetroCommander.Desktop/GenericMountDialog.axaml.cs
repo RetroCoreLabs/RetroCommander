@@ -301,12 +301,9 @@ public partial class GenericMountDialog : Window
 
             BsdPartitionCombo.Items.Clear();
 
-            // Every partition RetroIO found: BSD and Sun labels, and a PC hard disk's MBR table (the
-            // address then ends in #0, #1 ... which the volume factory opens as that MBR entry).
-            var bsdPartitions = _detectedPartitions?
-                .Where(p => p.TableType == PartitionTableType.BsdDiskLabel || p.TableType == PartitionTableType.SunLabel
-                            || p.TableType == PartitionTableType.Mbr)
-                .ToList() ?? new List<PartitionMetadata>();
+            // Every partition RetroIO found, whatever kind of table it is in. The address then ends in
+            // # and the partition's own id, which the volume factory hands to the driver.
+            List<PartitionMetadata> bsdPartitions = _detectedPartitions ?? new List<PartitionMetadata>();
             _hasPartitions = bsdPartitions.Count > 0;
 
             System.Diagnostics.Debug.WriteLine($"[GenericMountDialog] BSD/Sun partitions found: {bsdPartitions.Count}");

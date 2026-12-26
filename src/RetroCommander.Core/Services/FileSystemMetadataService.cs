@@ -12,6 +12,7 @@ using RetroIO.Storage.Core;
 using RetroIO.Storage.Local;
 using RetroIO.Storage.Local.BlockDevices;
 using RetroIO.Storage.Local.BSD.Partitions;
+using RetroIO.Storage.Local.Drivers;
 using RetroIO.Storage.Local.Sun.Partitions;
 using RetroIO.Storage.Ndfs.BlockDevices;
 using RetroIO.Storage.Ndfs.Drivers;
@@ -185,8 +186,9 @@ namespace RetroCommander.Core.Services
                     return ReadNdfsMetadata(imagePath);
                 }
 
-                // BSD V7 and FFS - check partition table type first
-                if (fsType.StartsWith("BSD-V7") || fsType.StartsWith("FFS"))
+                // BSD V7 and Berkeley FFS - check partition table type first. By driver, not by name:
+                // another system can have a file system called FFS.
+                if (driver is V7Driver || driver is FfsDriver)
                 {
                     // Detect partition table type
                     System.Collections.Generic.List<RetroIO.Storage.Local.Partitions.PartitionInfo>? partitions = null;

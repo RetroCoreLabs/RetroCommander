@@ -3205,9 +3205,9 @@ File Viewer (F3):
         }
         scores.Dispose();
 
-        // ALWAYS show dialog for FFS/BSD to allow partition selection
-        bool needsPartitionSelection = detectedType.StartsWith("FFS") || detectedType.StartsWith("BSD");
-        bool showGenericDialog = maxConfidence < 0.8f || detectionConfidences.Count == 0 || needsPartitionSelection;
+        // An unsure detection shows the dialog, and so does a disk with partitions to pick from.
+        bool showGenericDialog = maxConfidence < 0.8f || detectionConfidences.Count == 0
+            || PartitionChoice.IsNeededFor(detectedType, fullPath);
 
         if (showGenericDialog)
         {

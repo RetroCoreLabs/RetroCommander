@@ -59,6 +59,30 @@ namespace RetroCommander.Cli.Tests
             }
         }
 
+        // One directory sector of a 1581 disk holds 8 names. The ninth file needs a second sector, which
+        // a blank disk made by RetroIO before 2026-12-26 did not have room for ("Directory full").
+        [Test]
+        public async Task ABlankD81_TakesMoreFilesThanOneDirectorySectorHolds()
+        {
+            string disk = Path.Combine(_dir, "many.d81");
+            Assert.That((await Run("new", disk, "--disk", "cbm-d81")).Code, Is.EqualTo(0));
+            string[] copy = new string[22];
+            copy[0] = "copy-in";
+            for (int i = 0; i < 20; i++)
+            {
+                copy[i + 1] = Path.Combine(_dir, "FILE" + i);
+                File.WriteAllBytes(copy[i + 1], new byte[] { (byte)i });
+            }
+
+            copy[21] = disk;
+            (int code, _, string err) = await Run(copy);
+            Assert.That(code, Is.EqualTo(0), err);
+
+            (_, string listed, _) = await Run("ls", disk);
+            string[] names = listed.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            Assert.That(names.Length, Is.EqualTo(20));
+        }
+
         // info shows the free space RetroIO counts for the disk: a blank 1581 disk has 3160 blocks of
         // 256 bytes for files (1581 User's Guide), a blank 1541 disk 664.
         [TestCase("cbm-d81", "b.d81", 3160)]
