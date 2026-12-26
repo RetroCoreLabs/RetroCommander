@@ -69,6 +69,27 @@ namespace RetroCommander.Core.Tests
             Assert.That(_provider.Last!.Raw, Is.True);
         }
 
+        // A # in the file's own name is not the start of a partition; the one after it is.
+        [TestCase(null, "Disk #1.named")]
+        [TestCase("DH0", "Disk #1.named")]
+        public async Task AHashInTheFileName_IsNotAPartition(string? partition, string fileName)
+        {
+            string folder = Directory.CreateDirectory(_image + ".dir").FullName;
+            try
+            {
+                string image = Path.Combine(folder, fileName);
+                File.Copy(_image, image);
+                string address = "file:///" + image.Replace('\\', '/') + (partition == null ? string.Empty : "#" + partition);
+                using IDisposable panel = (IDisposable)await _factory.CreatePanelAsync(address);
+                Assert.That(_provider.Last!.CurrentPartition, Is.EqualTo(partition));
+                Assert.That(_provider.Last!.Raw, Is.EqualTo(partition == null));
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
         private string Address(string? partition) =>
             "file:///" + _image.Replace('\\', '/') + (partition == null ? string.Empty : "#" + partition);
 

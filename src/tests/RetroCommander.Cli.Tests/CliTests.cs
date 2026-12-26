@@ -125,6 +125,88 @@ namespace RetroCommander.Cli.Tests
             Assert.That(copied, Is.EqualTo(convert));
         }
 
+        // On the way in .CVT comes off, or a GEOS name of 16 letters could not go back. A damaged .CVT
+        // file is stored as it is, so it keeps its name.
+        [Test]
+        public async Task ACvtFile_LosesTheEndingOnADisk_ADamagedOneKeepsIt()
+        {
+            string disk = Path.Combine(_dir, "in.d64");
+            string sound = Path.Combine(_dir, "SIXTEEN LETTERS1.cvt");
+            string damaged = Path.Combine(_dir, "BROKEN.CVT");
+            byte[] convert = GeosConvertFile();
+            File.WriteAllBytes(sound, convert);
+            convert[256] = 0; // no longer how an info block starts
+            File.WriteAllBytes(damaged, convert);
+            Assert.That((await Run("new", disk, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+
+            (int code, _, string err) = await Run("copy-in", sound, disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            (code, _, err) = await Run("copy-in", damaged, disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, string props, _) = await Run("props", disk + ":SIXTEEN LETTERS1");
+            Assert.That(props, Does.Match(@"cbm\.geos\s+yes"));
+            (_, props, _) = await Run("props", disk + ":BROKEN.CVT");
+            Assert.That(props, Does.Match(@"cbm\.geos\s+no"));
+
+            // A GEOS file that is called .CVT on its own disk keeps that name on another one.
+            string other = Path.Combine(_dir, "other.d81");
+            Assert.That((await Run("new", other, "--disk", "cbm-d81")).Code, Is.EqualTo(0));
+            Assert.That((await Run("rename", disk + ":SIXTEEN LETTERS1", "OWN.CVT")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy", disk + ":OWN.CVT", other)).Code, Is.EqualTo(0));
+            (code, props, _) = await Run("props", other + ":OWN.CVT");
+            Assert.That(code, Is.EqualTo(0));
+            Assert.That(props, Does.Match(@"cbm\.geos\s+yes"));
+        }
+
+        // A relative file (REL) is no use without its record length. It goes along from disk to disk,
+        // and in the side file through a folder on this computer.
+        [Test]
+        public async Task ARelFile_KeepsItsRecordLength()
+        {
+            string from = Path.Combine(_dir, "rel.d64");
+            string to = Path.Combine(_dir, "rel.d81");
+            string back = Path.Combine(_dir, "back.d64");
+            string folder = Path.Combine(_dir, "rel");
+            Directory.CreateDirectory(folder);
+            Assert.That((await Run("new", from, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+            Assert.That((await Run("new", to, "--disk", "cbm-d81")).Code, Is.EqualTo(0));
+            Assert.That((await Run("new", back, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+            using (FileStream stream = new FileStream(from, FileMode.Open, FileAccess.ReadWrite))
+            using (RetroIO.Storage.Local.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Local.Drivers.CommodoreDiskDriver())
+            {
+                driver.Mount(stream, readOnly: false);
+                driver.WriteFileWithProperties("/RECORDS", new byte[400], new Dictionary<string, object>
+                {
+                    [RetroIO.Storage.Local.Drivers.CommodoreDiskDriver.FileTypeKey] = "REL",
+                    [RetroIO.Storage.Local.Drivers.CommodoreDiskDriver.RecordLengthKey] = 40
+                });
+            }
+
+            (int code, _, string err) = await Run("copy", from + ":RECORDS", to);
+            Assert.That(code, Is.EqualTo(0), err);
+            (code, _, err) = await Run("copy-out", to + ":RECORDS", folder);
+            Assert.That(code, Is.EqualTo(0), err);
+            (code, _, err) = await Run("copy-in", Path.Combine(folder, "RECORDS"), back);
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, string props, _) = await Run("props", back + ":RECORDS");
+            Assert.That(props, Does.Match(@"cbm\.file_type\s+REL"));
+            Assert.That(props, Does.Match(@"cbm\.record_length\s+40"));
+        }
+
+        // A # in a file name is not the start of a partition (RetroIO's PathCleaner.SplitPartition).
+        [Test]
+        public async Task ADiskWithAHashInItsName_CanBeUsed()
+        {
+            string disk = Path.Combine(_dir, "Game #1.d64");
+            string plain = Path.Combine(_dir, "HELLO");
+            File.WriteAllBytes(plain, new byte[] { 1, 2, 3 });
+            Assert.That((await Run("new", disk, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+            (int code, _, string err) = await Run("copy-in", plain, disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, string listing, _) = await Run("ls", disk);
+            Assert.That(listing, Does.Contain("HELLO"));
+        }
+
         // A small sequential GEOS file in the form of the GEOS program CONVERT: its directory entry and
         // the mark, its info block, then its data; 254 bytes to a block.
         private static byte[] GeosConvertFile()

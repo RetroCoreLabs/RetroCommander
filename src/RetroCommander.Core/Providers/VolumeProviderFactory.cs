@@ -390,11 +390,9 @@ public class VolumeProviderFactory : IVolumeProviderFactory
     private void ConfigurePartitionForDriver(IFileSystemDriver driver, string urn)
     {
         // Extract partition fragment (e.g., #a, #0, #raw)
-        int fragmentIndex = urn.IndexOf('#');
-        if (fragmentIndex >= 0)
+        PathCleaner.SplitPartition(urn, out _, out string? partition);
+        if (partition != null)
         {
-            string partition = urn.Substring(fragmentIndex + 1);
-
             // Handle partition selection for partition-supporting drivers
             if (driver is RetroIO.Storage.Core.IPartitionProvider partitionProvider)
             {

@@ -1171,7 +1171,7 @@ public partial class MainWindow : Window
         Dictionary<string, string>? names = null;
         for (int i = 0; i < selection.Count; i++)
         {
-            string copyName = CopyName.For(selection[i], targetPanel);
+            string copyName = await CopyName.ForAsync(selection[i], targetPanel);
             var destName = GetDestinationName(targetPanel, copyName);
 
             // Into a folder on this computer, a name the system does not allow (a PETSCII name
@@ -1837,22 +1837,8 @@ public partial class MainWindow : Window
         if (string.IsNullOrEmpty(volumeUrn))
             return string.Empty;
 
-        string path = volumeUrn;
-
-        int schemeIndex = path.IndexOf("://", StringComparison.Ordinal);
-        if (schemeIndex >= 0)
-            path = path.Substring(schemeIndex + 3);
-
-        // "file:///E:/x" leaves a leading '/' before the drive letter — drop it.
-        if (path.Length > 2 && path[0] == '/' && char.IsLetter(path[1]) && path[2] == ':')
-            path = path.Substring(1);
-
-        // Strip any fragment (e.g. partition selector "#a").
-        int hash = path.IndexOf('#');
-        if (hash >= 0)
-            path = path.Substring(0, hash);
-
-        return path.Replace('/', System.IO.Path.DirectorySeparatorChar);
+        // RetroIO tells a partition ("#a") from a '#' in the file's own name ("Game #1.d64").
+        return PathCleaner.ExtractFilePathFromUri(volumeUrn).Replace('/', System.IO.Path.DirectorySeparatorChar);
     }
 
     /// <summary>
