@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RetroCommander.Desktop.PartitionsDialog"
+        Title="Partitions"
+        Width="760" Height="680"
+        MinWidth="560" MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource UiWindowBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiTextBody}">
+
+    <!-- What a partition can be, its settings and every rule come from RetroIO (IPartitionEditor, through
+         PartitionDraft). Nothing here names a kind of partition table. -->
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+
+        <StackPanel Grid.Row="0" Spacing="4" Margin="16,14,16,10">
+            <TextBlock Name="DiskText" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Name="TableText" Foreground="{DynamicResource UiTextSecondaryBrush}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- The disk from its first to its last byte; filled by the code. -->
+        <Border Grid.Row="1" Margin="16,0" Height="52" BorderBrush="{DynamicResource UiLineStrongBrush}" BorderThickness="1">
+            <Grid Name="Bar"/>
+        </Border>
+
+        <ListBox Grid.Row="2" Name="PieceList" Margin="16,10,16,0" Height="140" SelectionChanged="OnPieceSelected"/>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10" Margin="16,10,16,0">
+            <Button Name="AddButton" Content="Add partition" Click="OnAddClick"/>
+            <Button Name="DeleteButton" Content="Delete partition" Click="OnDeleteClick"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="4" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10" Margin="16,12">
+                <Grid Name="FieldGrid" ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="8"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Outside the part that scrolls: a warning about lost files must always be seen. -->
+        <StackPanel Grid.Row="5" Spacing="4" Margin="16,6,16,10">
+            <TextBlock Name="ProblemText" TextWrapping="Wrap" Foreground="{DynamicResource UiFaultTextBrush}" IsVisible="False"/>
+            <TextBlock Name="LostText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
+        </StackPanel>
+
+        <Border Grid.Row="6" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Nothing on the disk is changed before Write." VerticalAlignment="Center"
+                           Foreground="{DynamicResource UiTextSecondaryBrush}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                    <Button Name="WriteButton" Content="Write" MinWidth="80" Click="OnWriteClick" Classes="dialog-primary" IsDefault="True"/>
+                    <Button Content="Cancel" MinWidth="80" Click="OnCancelClick" Classes="dialog-secondary" IsCancel="True"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

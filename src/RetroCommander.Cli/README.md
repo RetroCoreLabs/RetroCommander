@@ -267,8 +267,34 @@ rm DISK:FILE...
 rename DISK:FILE NEWNAME
 ```
 
-`rm` takes several files, all on one disk. A disk whose format has no folders refuses `mkdir` with
+`rm` takes several files, all on one disk. It deletes a folder too, when the folder is empty. A disk whose format has no folders refuses `mkdir` with
 the driver's message. Names must follow the disk's own rules; the driver refuses one that does not.
+
+### partition
+
+```text
+partition list DISK
+partition add DISK [--size MB] [--set NAME=VALUE]... [--unformatted]
+partition set DISK NAME [--size MB] [--set NAME=VALUE]...
+partition format DISK NAME [--set NAME=VALUE]...
+partition remove DISK NAME
+```
+
+For a hard disk whose partition table RetroCommander can change; today that is an Amiga hard disk
+(`.hdf`) with a Rigid Disk Block. `partition list` shows the partitions, the free room and the
+settings that `--set` takes. `partition add` uses the first free piece that is large enough, or
+fills the largest one without `--size`, and formats the new partition unless `--unformatted` is
+given. A size is rounded down to what the table can hold.
+
+Another name or boot priority keeps the files. Another size or file system empties the partition,
+and so do `format` and `remove`; the command then names what would be lost and stops, unless
+`--yes` is given.
+
+```text
+retrocommander-cli new work.hdf --disk amiga-hd-rdb-custom --set sizeMegabytes=200
+retrocommander-cli partition set work.hdf DH0 --size 50 --yes
+retrocommander-cli partition add work.hdf --set deviceName=WORK --set diskName=Work
+```
 
 ### layouts
 

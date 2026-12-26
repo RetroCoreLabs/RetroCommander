@@ -36,7 +36,7 @@ public partial class NewImageDialog : Window
     private readonly List<BlankImageChoice> _disks = new List<BlankImageChoice>();
 
     // The option controls of the selected layout, in the layout's option order.
-    private readonly List<OptionInput> _inputs = new List<OptionInput>();
+    private readonly List<(OptionDescription Option, Control Control)> _inputs = new List<(OptionDescription, Control)>();
 
     // Guards the change handlers while controls are filled in by code.
     private bool _loading = true;
@@ -139,7 +139,7 @@ public partial class NewImageDialog : Window
         {
             if (_inputs[i].Option.Id == optionId)
             {
-                _inputs[i].SetValue(value);
+                OptionEditor.Write(_inputs[i].Control, value);
             }
         }
     }
@@ -160,7 +160,7 @@ public partial class NewImageDialog : Window
         Dictionary<string, string> values = new Dictionary<string, string>(_inputs.Count);
         for (int i = 0; i < _inputs.Count; i++)
         {
-            values[_inputs[i].Option.Id] = _inputs[i].GetValue();
+            values[_inputs[i].Option.Id] = ValueOf(i);
         }
         return values;
     }
@@ -181,7 +181,7 @@ public partial class NewImageDialog : Window
 
         for (int i = 0; i < _inputs.Count && error == null; i++)
         {
-            error = _inputs[i].Option.Check(_inputs[i].GetValue());
+            error = _inputs[i].Option.Check(ValueOf(i));
         }
 
         string path = (OutputPath.Text ?? string.Empty).Trim();
@@ -245,6 +245,7 @@ public partial class NewImageDialog : Window
     {
         if (!_loading)
         {
+            ShowDetails(SelectedDisk);
             Validate();
         }
     }
@@ -275,12 +276,50 @@ public partial class NewImageDialog : Window
             Grid.SetRow(label, i);
             OptionsGrid.Children.Add(label);
 
-            OptionInput input = OptionInput.For(options[i], () => { if (!_loading) Validate(); });
-            Grid.SetRow(input.Control, i);
-            Grid.SetColumn(input.Control, 1);
-            OptionsGrid.Children.Add(input.Control);
-            _inputs.Add(input);
+            Control control = OptionEditor.Make(options[i], options[i].Default);
+            switch (control)
+            {
+                case ComboBox list:
+                    list.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+                    // A choice without a default starts at the first one.
+                    if (list.SelectedIndex < 0 && list.Items.Count > 0)
+                    {
+                        list.SelectedIndex = 0;
+                    }
+                    list.SelectionChanged += OnInputChanged;
+                    break;
+                case CheckBox check:
+                    check.IsCheckedChanged += OnInputChanged;
+                    break;
+                case TextBox box:
+                    if (options[i].MaxLength > 0)
+                    {
+                        box.MaxLength = options[i].MaxLength;
+                    }
+                    box.TextChanged += OnInputChanged;
+                    break;
+            }
+            Grid.SetRow(control, i);
+            Grid.SetColumn(control, 1);
+            OptionsGrid.Children.Add(control);
+            _inputs.Add((options[i], control));
         }
+    }
+
+    private string ValueOf(int input) => OptionEditor.Read(_inputs[input].Option, _inputs[input].Control) ?? string.Empty;
+
+    // An option can change the size, such as the MB typed for a hard disk. While it is wrong, the usual size is shown.
+    private long SizeNow(BlankImageChoice choice)
+    {
+        for (int i = 0; i < _inputs.Count; i++)
+        {
+            if (_inputs[i].Option.Check(ValueOf(i)) != null)
+            {
+                return choice.Layout.SizeBytes;
+            }
+        }
+
+        return choice.Provider.SizeOf(choice.Layout.Id, OptionValues());
     }
 
     private void ShowDetails(BlankImageChoice? choice)
@@ -294,7 +333,7 @@ public partial class NewImageDialog : Window
         // The driver's internal format name is not shown: it names the driver, not the disk
         // (PC hard disks come from the PC floppy driver, so its name would call them floppies).
         BlankImageLayout l = choice.Layout;
-        string text = l.SizeBytes.ToString("N0") + " bytes, file type " + l.Extension;
+        string text = SizeNow(choice).ToString("N0") + " bytes, file type " + l.Extension;
         if (l.Details.Length > 0)
         {
             text += "\n" + l.Details;
@@ -387,87 +426,4 @@ public partial class NewImageDialog : Window
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);
-
-    // One option's control: a text box, a list or a tick box, by the option's kind.
-    private sealed class OptionInput
-    {
-        private OptionInput(OptionDescription option, Control control)
-        {
-            Option = option;
-            Control = control;
-        }
-
-        public delegate void Changed();
-
-        public OptionDescription Option { get; }
-
-        public Control Control { get; }
-
-        public static OptionInput For(OptionDescription option, Changed changed)
-        {
-            switch (option.Kind)
-            {
-                case OptionKind.Choice:
-                    {
-                        ComboBox combo = new ComboBox { ItemsSource = option.Choices, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
-                        int at = -1;
-                        for (int i = 0; i < option.Choices.Count; i++)
-                        {
-                            if (option.Choices[i] == option.Default)
-                            {
-                                at = i;
-                            }
-                        }
-                        combo.SelectedIndex = at >= 0 ? at : (option.Choices.Count > 0 ? 0 : -1);
-                        combo.SelectionChanged += (_, _) => changed();
-                        return new OptionInput(option, combo);
-                    }
-
-                case OptionKind.Flag:
-                    {
-                        CheckBox box = new CheckBox { IsChecked = option.Default == "true" };
-                        box.IsCheckedChanged += (_, _) => changed();
-                        return new OptionInput(option, box);
-                    }
-
-                default:
-                    {
-                        TextBox text = new TextBox { Text = option.Default };
-                        if (option.MaxLength > 0)
-                        {
-                            text.MaxLength = option.MaxLength;
-                        }
-                        text.TextChanged += (_, _) => changed();
-                        return new OptionInput(option, text);
-                    }
-            }
-        }
-
-        public string GetValue()
-        {
-            return Control switch
-            {
-                ComboBox c => c.SelectedItem as string ?? string.Empty,
-                CheckBox b => b.IsChecked == true ? "true" : "false",
-                TextBox t => t.Text ?? string.Empty,
-                _ => string.Empty
-            };
-        }
-
-        public void SetValue(string value)
-        {
-            switch (Control)
-            {
-                case ComboBox c:
-                    c.SelectedItem = value;
-                    break;
-                case CheckBox b:
-                    b.IsChecked = value == "true";
-                    break;
-                case TextBox t:
-                    t.Text = value;
-                    break;
-            }
-        }
-    }
 }

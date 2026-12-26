@@ -13,6 +13,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
@@ -188,6 +189,50 @@ namespace RetroCommander.Desktop.Tests
             {
                 driver.Dispose();
             }
+        }
+
+        // RetroIO gives a name for each choice; without it the file systems of an Amiga disk were 0 to 5.
+        [AvaloniaTest]
+        public void AChoice_IsShownWithItsName_AndGivesItsValue()
+        {
+            NewImageDialog dialog = DialogOn("amiga-880k");
+            OptionDescription fileSystem = FindOption(Choice("amiga-880k").Layout, "fileSystem");
+            ComboBox? list = null;
+            for (int i = 0; i < dialog.OptionsGrid.Children.Count; i++)
+            {
+                list ??= dialog.OptionsGrid.Children[i] as ComboBox;
+            }
+
+            List<string?> shown = new List<string?>();
+            for (int i = 0; i < list!.Items.Count; i++)
+            {
+                shown.Add((list.Items[i] as ComboBoxItem)?.Content as string ?? list.Items[i] as string);
+            }
+            Assert.That(shown, Is.EqualTo(fileSystem.ChoiceLabels));
+            Assert.That(dialog.OptionValues()["fileSystem"], Is.EqualTo(fileSystem.Default));
+
+            dialog.SetOption("fileSystem", "3");
+            Assert.That(dialog.OptionValues()["fileSystem"], Is.EqualTo("3"));
+        }
+
+        // Ronny, 26 December 2026: the size of an Amiga hard disk is typed in MB.
+        [AvaloniaTest]
+        public void ATypedSize_IsTheSizeOfTheDisk_AndASizeTooBigIsRefused()
+        {
+            NewImageDialog dialog = DialogOn("amiga-hd-custom");
+            string path = Path.Combine(_dir, "small.hdf");
+            dialog.OutputPath.Text = path;
+            dialog.SetOption("sizeMegabytes", "2049");
+            Pump();
+            Assert.That(dialog.CreateButton.IsEnabled, Is.False);
+            Assert.That(dialog.ValidationText.Text, Does.Contain("2048"));
+
+            dialog.SetOption("sizeMegabytes", "3");
+            Pump();
+            Assert.That(dialog.DetailsText.Text, Does.StartWith((3 * 1024 * 1024).ToString("N0") + " bytes"), "the size that was typed");
+            Assert.That(dialog.CreateButton.IsEnabled, Is.True);
+            BlankImageCatalogue.Create(dialog.SelectedDisk!, dialog.OptionValues(), path);
+            Assert.That(new FileInfo(path).Length, Is.EqualTo(3 * 1024 * 1024));
         }
 
         [AvaloniaTest]

@@ -48,6 +48,15 @@ namespace RetroCommander.Cli
             "  mkdir DISK:PATH                  make a folder\n" +
             "  rm DISK:FILE...                  delete files or folders\n" +
             "  rename DISK:FILE NEWNAME         rename a file or folder\n" +
+            "  partition list DISK              the partitions of a hard disk, the free room and the settings\n" +
+            "  partition add DISK [--size MB] [--set NAME=VALUE]... [--unformatted]\n" +
+            "                                   a new partition, formatted; without --size it fills the largest free piece\n" +
+            "  partition set DISK NAME [--size MB] [--set NAME=VALUE]...\n" +
+            "                                   change a partition; another size empties it\n" +
+            "  partition format DISK NAME [--set NAME=VALUE]...\n" +
+            "                                   make the partition empty\n" +
+            "  partition remove DISK NAME       take the partition away\n" +
+            "                                   (--yes is needed when files are lost)\n" +
             "  layouts DISK                     the machines the disk may be from; open with --as ID\n" +
             "  props DISK:FILE                  every property the disk keeps for a file, * = can be changed\n" +
             "  setprop DISK:FILE KEY=VALUE...   change properties in place (KEY as props shows it)\n" +
@@ -162,6 +171,9 @@ namespace RetroCommander.Cli
                         return 0;
                     case "rename":
                         await RenameAsync(o);
+                        return 0;
+                    case "partition":
+                        await PartitionAsync(o);
                         return 0;
                     case "layouts":
                         LayoutsCommand(o);
@@ -601,12 +613,27 @@ namespace RetroCommander.Cli
             {
                 OptionDescription opt = options[k];
                 string kind = opt.Kind == OptionKind.Choice
-                    ? "one of: " + string.Join(" | ", opt.Choices)
+                    ? "one of: " + ChoicesOf(opt, " | ")
                     : opt.Kind.ToString().ToLowerInvariant();
                 _out.WriteLine("      --set " + opt.Id + "=...  " + opt.Label + " [" + kind
                     + (opt.Default.Length > 0 ? ", default " + opt.Default : string.Empty) + "]");
             }
         }
+
+        // The values to type, each with RetroIO's name for it when that is another text: "1 = FFS".
+        private static string ChoicesOf(OptionDescription option, string between)
+        {
+            string[] shown = new string[option.Choices.Count];
+            for (int i = 0; i < shown.Length; i++)
+            {
+                string value = option.Choices[i];
+                string name = option.ChoiceLabel(value);
+                shown[i] = name == value ? value : value + " = " + name;
+            }
+
+            return string.Join(between, shown);
+        }
+
         // ---------------------------------------------------------------- helpers
 
         // layouts DISK: the machines RetroIO's drivers say the disk may be from, surest first, with
@@ -650,7 +677,7 @@ namespace RetroCommander.Cli
                 for (int i = 0; i < options.Count; i++)
                 {
                     RetroIO.Storage.Core.OptionDescription d = options[i];
-                    string allowed = d.Choices.Count > 0 ? " (" + string.Join("/", d.Choices) + ")" : string.Empty;
+                    string allowed = d.Choices.Count > 0 ? " (" + ChoicesOf(d, "/") + ")" : string.Empty;
                     _out.WriteLine("  " + d.Id.PadRight(20) + d.Label + allowed + ", default " + d.Default + " - " + d.Description);
                 }
             }

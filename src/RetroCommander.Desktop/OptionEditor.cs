@@ -18,7 +18,7 @@ namespace RetroCommander.Desktop
     /// The kind RetroIO gives picks the control, never the setting's name: a yes/no gets a tick box,
     /// a choice a list with RetroIO's labels, anything else a text box with RetroIO's example greyed
     /// in while it is empty. A secret (a password) is masked and starts empty, so an old value is
-    /// never put on the screen. Used by the Properties window and the mount window alike.
+    /// never put on the screen. Every window that shows such settings uses it.
     /// </remarks>
     internal static class OptionEditor
     {
@@ -96,6 +96,39 @@ namespace RetroCommander.Desktop
                     return d.Secret && text.Length == 0 ? null : text;
                 default:
                     return null;
+            }
+        }
+
+        /// <summary>
+        /// Puts a value in an editor.
+        /// </summary>
+        /// <param name="control">
+        /// The editor <see cref="Make"/> returned.
+        /// </param>
+        /// <param name="value">
+        /// The value as text; one that is not in a list leaves nothing chosen there.
+        /// </param>
+        public static void Write(Control control, string value)
+        {
+            switch (control)
+            {
+                case CheckBox check:
+                    check.IsChecked = value == "true";
+                    break;
+                case ComboBox list:
+                    list.SelectedIndex = -1;
+                    for (int i = 0; i < list.Items.Count; i++)
+                    {
+                        if ((list.Items[i] as ComboBoxItem)?.Tag as string == value)
+                        {
+                            list.SelectedIndex = i;
+                        }
+                    }
+
+                    break;
+                case TextBox box:
+                    box.Text = value;
+                    break;
             }
         }
     }
