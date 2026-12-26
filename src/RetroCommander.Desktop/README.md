@@ -61,6 +61,7 @@ it is wrong.
 | **Create NDFS Image** | A blank NDFS pack, with initial users |
 | **Create PC Image** | A blank FAT floppy or hard disk |
 | **Convert Disk Image** | A PC hard disk from raw (`.img`, `.hdd`) to fixed VHD (`.vhd`) or back, always into a new file. File menu "Convert disk image...", or right-click an image: "Convert to .vhd..." / "Convert to .img...". For a VHD the disk shape is read from the partition table or boot sector and can be changed |
+| **Partitions** | The partitions of a hard disk and the free room, as a bar and a list. Add, delete and format partitions, and change name, size, file system and boot settings. File menu "Partitions...", or right-click in the pane; shown for a disk whose partition table can be changed (today an Amiga `.hdf` with a partition table). Nothing on the disk changes before Write, which asks first when files would be lost |
 | **Disk Info** | Volume information for any mounted volume |
 | **NDFS Disk Info** | The NDFS-specific view |
 | **NDFS User Info** | Users, quotas and usage on an NDFS pack |

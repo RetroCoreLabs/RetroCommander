@@ -229,6 +229,7 @@ namespace RetroCommander.Desktop.Tests
 
             dialog.SetOption("sizeMegabytes", "3");
             Pump();
+            Assert.That(dialog.DetailsText.Text, Does.StartWith((3 * 1024 * 1024).ToString("N0") + " bytes"), "the size that was typed");
             Assert.That(dialog.CreateButton.IsEnabled, Is.True);
             BlankImageCatalogue.Create(dialog.SelectedDisk!, dialog.OptionValues(), path);
             Assert.That(new FileInfo(path).Length, Is.EqualTo(3 * 1024 * 1024));

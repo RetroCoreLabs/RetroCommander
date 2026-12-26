@@ -471,6 +471,62 @@ namespace RetroCommander.Cli.Tests
         }
 
         [Test]
+        public async Task Partition_AddSetFormatRemove_AndNothingIsLostWithoutYes()
+        {
+            string disk = Path.Combine(_dir, "work.hdf");
+            string host = Path.Combine(_dir, "DATA");
+            File.WriteAllText(host, "hello");
+            await Run("new", disk, "--disk", "amiga-hd-rdb-20m");
+            await Run("copy-in", host, disk + ":DH0");
+
+            byte[] before = File.ReadAllBytes(disk);
+            (int code, _, string err) = await Run("partition", "set", disk, "DH0", "--size", "8");
+            Assert.That(code, Is.EqualTo(1));
+            Assert.That(err, Does.Contain("DH0").And.Contain("--yes"));
+            Assert.That(File.ReadAllBytes(disk), Is.EqualTo(before), "nothing is written");
+
+            (code, _, err) = await Run("partition", "set", disk, "DH0", "--size", "8", "--yes");
+            Assert.That(code, Is.EqualTo(0), err);
+            (code, string text, err) = await Run("partition", "add", disk, "--size", "5", "--set", "deviceName=WORK", "--set", "diskName=Things");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(text, Does.Contain("added WORK"));
+            (code, _, err) = await Run("copy-in", host, disk + ":WORK");
+            Assert.That(code, Is.EqualTo(0), err);
+
+            // Another name keeps the files.
+            (code, _, err) = await Run("partition", "set", disk, "WORK", "--set", "deviceName=DH1");
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, text, _) = await Run("ls", disk + ":DH1");
+            Assert.That(text, Does.Contain("DATA"));
+
+            (code, text, err) = await Run("partition", "list", disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(text, Does.Contain("DH0").And.Contain("DH1").And.Contain("(free)"));
+
+            (code, _, err) = await Run("partition", "format", disk, "DH1", "--yes");
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, text, _) = await Run("ls", disk + ":DH1");
+            Assert.That(text, Does.Not.Contain("DATA"));
+
+            (code, _, err) = await Run("partition", "remove", disk, "DH1", "--yes");
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, text, _) = await Run("ls", disk);
+            Assert.That(text.Trim(), Is.EqualTo("DH0/"));
+        }
+
+        [Test]
+        public async Task Partition_OnADiskWithoutATable_SaysSo()
+        {
+            string disk = Path.Combine(_dir, "floppy.adf");
+            await Run("new", disk, "--disk", "amiga-880k");
+            (int code, _, string err) = await Run("partition", "list", disk);
+            Assert.That(code, Is.EqualTo(1));
+            Assert.That(err, Does.Contain("no partition table"));
+            (code, _, _) = await Run("partition", "add");
+            Assert.That(code, Is.EqualTo(2));
+        }
+
+        [Test]
         public async Task NewList_NamesTheChoices_ThatHaveANameOfTheirOwn()
         {
             (int code, string list, string err) = await Run("new", "--list");

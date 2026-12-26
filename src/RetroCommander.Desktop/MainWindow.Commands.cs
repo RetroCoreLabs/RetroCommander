@@ -117,6 +117,7 @@ public partial class MainWindow
         AddPaneCommand("ui.disk.info", "Shows information about the disk in the pane.", left => _ = ShowDiskInfoAsync(PanelOf(left)));
         AddPaneCommand("ui.disk.ndfsinfo", "Shows the NDFS information of the disk in the pane.", left => _ = ShowNdfsDiskInfoAsync(PanelOf(left)));
         AddPaneCommand("ui.disk.listing", "Shows the directory listing drawn as the machine does.", left => _ = ShowListingAsync(PanelOf(left)));
+        AddPaneCommand("ui.disk.partitions", "Shows and changes the partitions of the hard disk in the pane.", left => _ = ShowPartitionsAsync(PanelOf(left)));
         AddPaneCommand("ui.pane.enter", "Opens the selected row: a folder, the up row or a disk image.", left => _ = EnterSelectedAsync(left));
 
         // "Open Read/Write" / "Open Read Only" mount the selected disk image with an explicit mode, overriding the

@@ -48,6 +48,15 @@ namespace RetroCommander.Cli
             "  mkdir DISK:PATH                  make a folder\n" +
             "  rm DISK:FILE...                  delete files or folders\n" +
             "  rename DISK:FILE NEWNAME         rename a file or folder\n" +
+            "  partition list DISK              the partitions of a hard disk, the free room and the settings\n" +
+            "  partition add DISK [--size MB] [--set NAME=VALUE]... [--unformatted]\n" +
+            "                                   a new partition, formatted; without --size it fills the largest free piece\n" +
+            "  partition set DISK NAME [--size MB] [--set NAME=VALUE]...\n" +
+            "                                   change a partition; another size empties it\n" +
+            "  partition format DISK NAME [--set NAME=VALUE]...\n" +
+            "                                   make the partition empty\n" +
+            "  partition remove DISK NAME       take the partition away\n" +
+            "                                   (--yes is needed when files are lost)\n" +
             "  layouts DISK                     the machines the disk may be from; open with --as ID\n" +
             "  props DISK:FILE                  every property the disk keeps for a file, * = can be changed\n" +
             "  setprop DISK:FILE KEY=VALUE...   change properties in place (KEY as props shows it)\n" +
@@ -162,6 +171,9 @@ namespace RetroCommander.Cli
                         return 0;
                     case "rename":
                         await RenameAsync(o);
+                        return 0;
+                    case "partition":
+                        await PartitionAsync(o);
                         return 0;
                     case "layouts":
                         LayoutsCommand(o);

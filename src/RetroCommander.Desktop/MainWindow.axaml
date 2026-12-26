@@ -44,6 +44,8 @@
                                   Tag="ui.disk.ndfsinfo" IsVisible="False"/>
                         <MenuItem Header="Directory _listing..." Name="ListingMenuItem"
                                   Tag="ui.disk.listing" IsVisible="False"/>
+                        <MenuItem Header="_Partitions..." Name="PartitionsMenuItem"
+                                  Tag="ui.disk.partitions" IsVisible="False"/>
                         <Separator/>
                         <MenuItem Header="_Settings..." Tag="ui.settings.open" InputGesture="Ctrl+OemComma"/>
                         <Separator/>
@@ -218,6 +220,8 @@
                                                   Tag="ui.disk.ndfsinfo" CommandParameter="left" IsVisible="False"/>
                                         <MenuItem Header="Directory listing..." Name="LeftListingMenuItem"
                                                   Tag="ui.disk.listing" CommandParameter="left" IsVisible="False"/>
+                                        <MenuItem Header="Partitions..." Name="LeftPartitionsMenuItem"
+                                                  Tag="ui.disk.partitions" CommandParameter="left" IsVisible="False"/>
                                         <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
                                         <MenuItem Header="Log in as..." Name="LeftLoginMenuItem"
                                                   Tag="ui.pane.login" CommandParameter="left" IsVisible="False"/>
@@ -358,6 +362,8 @@
                                                   Tag="ui.disk.ndfsinfo" CommandParameter="right" IsVisible="False"/>
                                         <MenuItem Header="Directory listing..." Name="RightListingMenuItem"
                                                   Tag="ui.disk.listing" CommandParameter="right" IsVisible="False"/>
+                                        <MenuItem Header="Partitions..." Name="RightPartitionsMenuItem"
+                                                  Tag="ui.disk.partitions" CommandParameter="right" IsVisible="False"/>
                                         <!-- Shown by the Opening handler where the source says a login covers the folder (RetroIO IUserLogin). -->
                                         <MenuItem Header="Log in as..." Name="RightLoginMenuItem"
                                                   Tag="ui.pane.login" CommandParameter="right" IsVisible="False"/>

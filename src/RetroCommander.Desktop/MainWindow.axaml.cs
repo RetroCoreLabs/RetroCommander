@@ -2120,6 +2120,62 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool HasPartitionEditor(IFileSystemPanel? panel) => panel is DriverAdapterFileSystemPanel { Driver: IPartitionEditor };
+
+    /// <summary>
+    /// Opens the partition window for the disk in a pane, and shows the new partitions after they are written.
+    /// </summary>
+    private async Task ShowPartitionsAsync(IFileSystemPanel? panel)
+    {
+        if (panel == null)
+            return;
+
+        string? whyNot = PartitionDraft.WhyNot(panel);
+        if (whyNot != null)
+        {
+            SetError(whyNot);
+            return;
+        }
+
+        try
+        {
+            PartitionDraft? draft = PartitionDraft.Open(panel);
+            if (draft == null)
+            {
+                SetError("Cannot change partitions: this disk has no partition table");
+                return;
+            }
+
+            PartitionsDialog dialog = new PartitionsDialog(draft, System.IO.Path.GetFileName(ResolveImagePath(panel.VolumeUrn)));
+            await dialog.ShowDialog(this);
+            if (!dialog.Written)
+                return;
+
+            // The folder a pane shows may be in a partition that is gone, so every pane on this disk goes to the top.
+            IFileSystemDriver driver = ((DriverAdapterFileSystemPanel)panel).Driver;
+            if (_leftPanel is DriverAdapterFileSystemPanel left && left.Driver == driver)
+            {
+                await left.NavigateAsync("/");
+                await RefreshLeftPanelAsync();
+            }
+
+            if (_rightPanel is DriverAdapterFileSystemPanel right && right.Driver == driver)
+            {
+                await right.NavigateAsync("/");
+                await RefreshRightPanelAsync();
+            }
+
+            SetStatus(dialog.NotFormatted.Count == 0
+                ? "\u2713 Partitions written"
+                : "Partitions written; this kind cannot be formatted here: " + string.Join(", ", dialog.NotFormatted));
+        }
+        catch (Exception ex)
+        {
+            SetError($"Partitions failed: {ex.Message}");
+            _logger?.LogError("Partitions failed", ex);
+        }
+    }
+
     /// <summary>
     /// Opens the post-mount NDFS disk info window for a mounted NDFS panel. The window operates on
     /// the SAME live mounted filesystem the panel holds open (reached via the driver adapter), so
@@ -2338,6 +2394,16 @@ public partial class MainWindow : Window
 
         if (RightListingMenuItem != null)
             RightListingMenuItem.IsVisible = DrawsNames(_rightPanel) != null;
+
+        // "Partitions..." only where the disk's driver can change them.
+        if (PartitionsMenuItem != null)
+            PartitionsMenuItem.IsVisible = HasPartitionEditor(activePanel);
+
+        if (LeftPartitionsMenuItem != null)
+            LeftPartitionsMenuItem.IsVisible = HasPartitionEditor(_leftPanel);
+
+        if (RightPartitionsMenuItem != null)
+            RightPartitionsMenuItem.IsVisible = HasPartitionEditor(_rightPanel);
     }
 
     /// <summary>

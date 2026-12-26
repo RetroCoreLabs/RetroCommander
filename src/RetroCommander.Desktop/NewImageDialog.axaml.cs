@@ -245,6 +245,7 @@ public partial class NewImageDialog : Window
     {
         if (!_loading)
         {
+            ShowDetails(SelectedDisk);
             Validate();
         }
     }
@@ -307,6 +308,20 @@ public partial class NewImageDialog : Window
 
     private string ValueOf(int input) => OptionEditor.Read(_inputs[input].Option, _inputs[input].Control) ?? string.Empty;
 
+    // An option can change the size, such as the MB typed for a hard disk. While it is wrong, the usual size is shown.
+    private long SizeNow(BlankImageChoice choice)
+    {
+        for (int i = 0; i < _inputs.Count; i++)
+        {
+            if (_inputs[i].Option.Check(ValueOf(i)) != null)
+            {
+                return choice.Layout.SizeBytes;
+            }
+        }
+
+        return choice.Provider.SizeOf(choice.Layout.Id, OptionValues());
+    }
+
     private void ShowDetails(BlankImageChoice? choice)
     {
         if (choice == null)
@@ -318,7 +333,7 @@ public partial class NewImageDialog : Window
         // The driver's internal format name is not shown: it names the driver, not the disk
         // (PC hard disks come from the PC floppy driver, so its name would call them floppies).
         BlankImageLayout l = choice.Layout;
-        string text = l.SizeBytes.ToString("N0") + " bytes, file type " + l.Extension;
+        string text = SizeNow(choice).ToString("N0") + " bytes, file type " + l.Extension;
         if (l.Details.Length > 0)
         {
             text += "\n" + l.Details;

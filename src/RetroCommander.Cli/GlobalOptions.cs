@@ -33,7 +33,7 @@ namespace RetroCommander.Cli
         // Options that take a value; anything else starting with '-' is a flag.
         private static readonly string[] s_valueOptions =
         {
-            "--as", "--layout", "--link", "--state", "--partition", "--machine", "--disk", "--set", "--convert", "--exe", "--chs", "--charset"
+            "--as", "--layout", "--link", "--state", "--partition", "--machine", "--disk", "--set", "--convert", "--exe", "--chs", "--charset", "--size"
         };
 
         /// <summary>
