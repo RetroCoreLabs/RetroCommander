@@ -39,6 +39,15 @@ namespace RetroCommander.Core.Tests
             }
         }
 
+        // Ronny, 26 December 2026: the ready-made Amiga 500 floppy is the first Amiga disk. It has the
+        // size of the plain 880 KB one, so this also holds the order of disks of one size.
+        [Test]
+        public void TheReadyMadeAmiga500Floppy_IsTheFirstAmigaDisk()
+        {
+            BlankImageChoice first = Array.Find(BlankImageCatalogue.List(), static c => c.Layout.Machine == "Commodore Amiga")!;
+            Assert.That(first.Layout.Id, Is.EqualTo("amiga-a500-boot"));
+        }
+
         [Test]
         public void List_HasTheFormatsRetroIOCreates()
         {
@@ -129,13 +138,21 @@ namespace RetroCommander.Core.Tests
                 BlankImageCatalogue.Create(choices[i], noOptions, path);
                 Assert.That(new FileInfo(path).Length, Is.EqualTo(layout.SizeBytes), layout.Id);
 
-                using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite);
+                // Deleted when closed: all blank disks together are several GB, too much to keep at once.
+                using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read, 4096, FileOptions.DeleteOnClose);
                 IFileSystemDriver driver = choices[i].Provider.Mount(stream, readOnly: false, layout.Id);
                 try
                 {
                     // Every new disk is empty, except NDFS: a SINTRAN disk is always made with the
-                    // SYSTEM user, and the NDFS driver lists users at the top level.
+                    // SYSTEM user, and the NDFS driver lists users at the top level. A disk with a
+                    // partition table has its partition there, and that one is empty.
                     var root = driver.ListDirectory("/");
+                    if (root.Length == 1 && choices[i].FileSystemType == "Amiga-HD")
+                    {
+                        Assert.That(root[0].Name, Is.EqualTo("DH0"), layout.Id);
+                        root = driver.ListDirectory("/DH0");
+                    }
+
                     if (choices[i].FileSystemType == "NDFS")
                     {
                         Assert.That(root.Length, Is.EqualTo(1), layout.Id);

@@ -97,12 +97,21 @@ internal sealed class UiCommand : ICommand
     /// </summary>
     public WhyNot? Refused { get; set; }
 
+    /// <summary>
+    /// Gets or sets what says why the command has no use where the window is now; null when it always has.
+    /// </summary>
+    /// <remarks>
+    /// A menu item or button of such a command is greyed out. <see cref="Refused"/> only stops it.
+    /// </remarks>
+    public WhyNot? Unavailable { get; set; }
+
     /// <inheritdoc/>
-    public event EventHandler? CanExecuteChanged
-    {
-        add { }
-        remove { }
-    }
+    public event EventHandler? CanExecuteChanged;
+
+    /// <summary>
+    /// Makes menu items and buttons ask <see cref="CanExecute"/> again.
+    /// </summary>
+    public void AskAgain() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Gets the command's name.
@@ -120,7 +129,7 @@ internal sealed class UiCommand : ICommand
     public string[] Arguments { get; }
 
     /// <inheritdoc/>
-    public bool CanExecute(object? parameter) => true;
+    public bool CanExecute(object? parameter) => Unavailable?.Invoke() == null;
 
     /// <inheritdoc/>
     public void Execute(object? parameter)

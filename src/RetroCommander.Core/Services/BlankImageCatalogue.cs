@@ -75,10 +75,19 @@ namespace RetroCommander.Core.Services
             }
 
             BlankImageChoice[] result = choices.ToArray();
-            Array.Sort(result, static (a, b) =>
+
+            // Two disks of one size stay in the order their provider gives them: it puts the ready-made
+            // one first. Array.Sort alone does not keep that order.
+            Array.Sort(result, (a, b) =>
             {
                 int byMachine = string.Compare(a.Layout.Machine, b.Layout.Machine, StringComparison.OrdinalIgnoreCase);
-                return byMachine != 0 ? byMachine : a.Layout.SizeBytes.CompareTo(b.Layout.SizeBytes);
+                if (byMachine != 0)
+                {
+                    return byMachine;
+                }
+
+                int bySize = a.Layout.SizeBytes.CompareTo(b.Layout.SizeBytes);
+                return bySize != 0 ? bySize : choices.IndexOf(a).CompareTo(choices.IndexOf(b));
             });
             return result;
         }

@@ -46,6 +46,9 @@ namespace RetroCommander.Core.Tests
                             .Append(" (").Append(held).Append("; held by: ").Append(Holders(path)).Append(')');
                         stream.Dispose();
                     }
+
+                    // All blank disks together are several GB, too much to keep at once.
+                    File.Delete(path);
                 }
             }
             finally

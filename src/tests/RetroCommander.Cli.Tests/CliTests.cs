@@ -427,7 +427,10 @@ namespace RetroCommander.Cli.Tests
                 Assert.That(code, Is.EqualTo(0), id + ": " + err);
                 Assert.That(new FileInfo(disk).Length, Is.EqualTo(all[i].Layout.SizeBytes), id);
 
-                (code, string copied, err) = await Run("copy-in", host, disk, "--as", id);
+                // The first level of a disk with a partition table holds only its partitions.
+                (_, string top, _) = await Run("ls", disk, "--as", id);
+                string target = top.Trim() == "DH0/" ? disk + ":DH0" : disk;
+                (code, string copied, err) = await Run("copy-in", host, target, "--as", id);
                 Assert.That(code, Is.EqualTo(0), id + " copy-in: " + err);
 
                 // Where the file landed and what it is called there is the driver's business
@@ -461,6 +464,9 @@ namespace RetroCommander.Cli.Tests
                 byte[] got = File.ReadAllBytes(dataFile!);
                 Assert.That(got.Length, Is.GreaterThanOrEqualTo(data.Length), id);
                 Assert.That(got.AsSpan(0, data.Length).SequenceEqual(data), Is.True, id);
+
+                // All blank disks together are several GB, too much to keep at once.
+                File.Delete(disk);
             }
         }
 

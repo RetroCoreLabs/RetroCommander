@@ -12,9 +12,11 @@ using Avalonia.Interactivity;
 using RetroCommander.Core;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
+using RetroCommander.Core.Services;
 using RetroCommander.Desktop.Controls;
 using RetroCommander.Desktop.ViewModels;
 using RetroFrame.Avalonia.Controls;
+using RetroIO.Storage.Core;
 
 namespace RetroCommander.Desktop;
 
@@ -46,10 +48,42 @@ public partial class MainWindow
         return true;
     }
 
-    private void AddCommand(string name, string description, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, description, run) { Refused = Refusal(name) });
+    private void AddCommand(string name, string description, UiCommand.Run run) => _commands.Add(name, new UiCommand(name, description, run) { Refused = Refusal(name), Unavailable = Unavailability(name) });
 
     private void AddCommand(string name, string description, string[] arguments, UiCommand.RunWithArguments run)
-        => _commands.Add(name, new UiCommand(name, description, arguments, run) { Refused = Refusal(name) });
+        => _commands.Add(name, new UiCommand(name, description, arguments, run) { Refused = Refusal(name), Unavailable = Unavailability(name) });
+
+    // Why a command has no use in the folder the active pane shows, by what its disk or server reports.
+    private UiCommand.WhyNot? Unavailability(string name)
+    {
+        return name switch
+        {
+            "ui.file.rename" => () => WhyNotHere(DriverCapabilities.Rename | DriverCapabilities.RenameDirectory, "rename"),
+            "ui.file.delete" => () => WhyNotHere(DriverCapabilities.Delete | DriverCapabilities.DeleteDirectory, "delete"),
+            "ui.folder.new" => () => WhyNotHere(DriverCapabilities.CreateDirectory, "make a folder"),
+            "ui.file.copy" => () => PanelOf(!_leftPanelActive) is { } target ? WhyNotCopy(target) : null,
+            "ui.file.move" => () => PanelOf(_leftPanelActive) is { } source && PanelOf(!_leftPanelActive) is { } target ? WhyNotMove(source, target) : null,
+            _ => null,
+        };
+    }
+
+    private string? WhyNotHere(DriverCapabilities needed, string what)
+        => PanelOf(_leftPanelActive) is { } panel ? PanelAbilities.WhyNot(panel, needed, what) : null;
+
+    private static string? WhyNotCopy(IFileSystemPanel target) => PanelAbilities.WhyNot(target, DriverCapabilities.Write, "copy to the other pane");
+
+    private static string? WhyNotMove(IFileSystemPanel source, IFileSystemPanel target)
+        => PanelAbilities.WhyNot(source, DriverCapabilities.Delete, "move files away") ?? PanelAbilities.WhyNot(target, DriverCapabilities.Write, "move to the other pane");
+
+    // After the active pane, its folder or its disk has changed.
+    private void UpdateAvailableCommands()
+    {
+        foreach (UiCommand command in _commands.Values)
+        {
+            if (command.Unavailable != null)
+                command.AskAgain();
+        }
+    }
 
     // What a command does in one pane.
     private delegate void InPane(bool left);
