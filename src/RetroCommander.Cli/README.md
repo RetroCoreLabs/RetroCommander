@@ -444,7 +444,8 @@ the same properties, with a `*` on the ones that can be changed.
 |---|---|---|
 | ND (NDFS) | 25 properties: name, type, owner, access (as the raw word `ndfs.access_bits` and as text `ndfs.access_string`), file kind, versions, reservation, open counts, created, last read and last written dates, pages, length | access; created and last written dates |
 | CP/M | user area, read-only, system, archived, password mode, password | read-only. The user area comes from the folder the file is copied into (`USER3`), not from the `.xat` |
-| Commodore (D64, D71, D81) | file type, locked | file type, locked |
+| Commodore (D64, D71, D81, CMD hard disk DHD) | file type, locked, record length of a REL file, GEOS file or not | file type, locked, record length |
+| Amiga (ADF) | comment, date changed, the protection flags (read, write, execute, delete, archive, pure, script, hold and the bits for group and others), user and group number | comment, date changed, script, delete, user number |
 | PC (FAT) | read-only, hidden, system, archive | hidden |
 | DragonDOS | write-protected | write-protected |
 | Color Computer (DECB) | file type, ASCII | ASCII |

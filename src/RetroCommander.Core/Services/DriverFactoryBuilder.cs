@@ -27,6 +27,8 @@ namespace RetroCommander.Core.Services
             // Register all standard RetroFS drivers
             factory.Register(new NdfsDriverProvider());                  // Nord Disk File System
             factory.Register(new CommodoreDiskDriverProvider());        // Commodore D64/D71/D81
+            factory.Register(new CmdHdDriverProvider());                // CMD hard disk for the Commodore 64/128 (.dhd)
+            factory.Register(new AmigaFloppyDriverProvider());          // Amiga floppies (.adf), OFS and FFS
             factory.Register(new T64DriverProvider());                  // Commodore T64 tape archives
             factory.Register(new P00DriverProvider());                  // Commodore PC64 .P00 program container
             factory.Register(new PrgDriverProvider());                  // Commodore PRG program file
