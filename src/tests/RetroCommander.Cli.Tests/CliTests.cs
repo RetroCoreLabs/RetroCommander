@@ -471,6 +471,23 @@ namespace RetroCommander.Cli.Tests
         }
 
         [Test]
+        public async Task NewList_NamesTheChoices_ThatHaveANameOfTheirOwn()
+        {
+            (int code, string list, string err) = await Run("new", "--list");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(list, Does.Contain("one of: 0 = OFS (every Amiga) | 1 = FFS | "));
+        }
+
+        [Test]
+        public async Task New_ATypedSize_IsTheSizeOfTheDisk()
+        {
+            string disk = Path.Combine(_dir, "small.hdf");
+            (int code, _, string err) = await Run("new", disk, "--disk", "amiga-hd-custom", "--set", "sizeMegabytes=3");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(new FileInfo(disk).Length, Is.EqualTo(3 * 1024 * 1024));
+        }
+
+        [Test]
         public async Task New_BadOptionValue_GivesTheDriversOwnMessage()
         {
             BlankImageChoice[] all = BlankImageCatalogue.List();

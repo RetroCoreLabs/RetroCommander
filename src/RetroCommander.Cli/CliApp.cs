@@ -601,12 +601,27 @@ namespace RetroCommander.Cli
             {
                 OptionDescription opt = options[k];
                 string kind = opt.Kind == OptionKind.Choice
-                    ? "one of: " + string.Join(" | ", opt.Choices)
+                    ? "one of: " + ChoicesOf(opt, " | ")
                     : opt.Kind.ToString().ToLowerInvariant();
                 _out.WriteLine("      --set " + opt.Id + "=...  " + opt.Label + " [" + kind
                     + (opt.Default.Length > 0 ? ", default " + opt.Default : string.Empty) + "]");
             }
         }
+
+        // The values to type, each with RetroIO's name for it when that is another text: "1 = FFS".
+        private static string ChoicesOf(OptionDescription option, string between)
+        {
+            string[] shown = new string[option.Choices.Count];
+            for (int i = 0; i < shown.Length; i++)
+            {
+                string value = option.Choices[i];
+                string name = option.ChoiceLabel(value);
+                shown[i] = name == value ? value : value + " = " + name;
+            }
+
+            return string.Join(between, shown);
+        }
+
         // ---------------------------------------------------------------- helpers
 
         // layouts DISK: the machines RetroIO's drivers say the disk may be from, surest first, with
@@ -650,7 +665,7 @@ namespace RetroCommander.Cli
                 for (int i = 0; i < options.Count; i++)
                 {
                     RetroIO.Storage.Core.OptionDescription d = options[i];
-                    string allowed = d.Choices.Count > 0 ? " (" + string.Join("/", d.Choices) + ")" : string.Empty;
+                    string allowed = d.Choices.Count > 0 ? " (" + ChoicesOf(d, "/") + ")" : string.Empty;
                     _out.WriteLine("  " + d.Id.PadRight(20) + d.Label + allowed + ", default " + d.Default + " - " + d.Description);
                 }
             }
