@@ -15,6 +15,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
 
 namespace RetroCommander.Desktop;
@@ -59,7 +60,7 @@ public partial class DiskInfoWindow : Window
     /// </param>
     public DiskInfoWindow(IFileSystemDriver driver, string imagePath, bool isReadOnly) : this()
     {
-        _info = VolumeInfoBuilder.Build(driver, imagePath, isReadOnly);
+        _info = DiskInformation.Build(driver, imagePath, isReadOnly);
         Render(_info);
     }
 

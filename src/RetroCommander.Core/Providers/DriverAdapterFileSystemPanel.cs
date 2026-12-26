@@ -188,9 +188,9 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// </returns>
     public Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        _entries.Clear();
-
+        // List first: a folder that cannot be listed leaves the old entries in place.
         var directoryEntries = _driver.ListDirectory(_currentPath);
+        _entries.Clear();
         foreach (var entry in directoryEntries)
         {
             var fileEntry = new DriverAdapterFileSystemEntry(_driver, entry.Metadata);
@@ -221,11 +221,24 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// New files are named current path + "/" + name, so a path kept as typed ("/SYSTEM/") gave
     /// "/SYSTEM//NAME", and the NDFS driver stored that file under the name "/NAME" (2026-11-23).
     /// </remarks>
-    public Task NavigateAsync(string path, CancellationToken cancellationToken = default)
+    public async Task NavigateAsync(string path, CancellationToken cancellationToken = default)
     {
+        // A folder that cannot be listed (a 1581 partition, which RetroIO lists but does not open)
+        // leaves the panel where it was, as FileSourcePanel does.
+        string before = _currentPath;
+        int selected = _selectedIndex;
         _currentPath = Tidy(path);
         _selectedIndex = 0;
-        return RefreshAsync(cancellationToken);
+        try
+        {
+            await RefreshAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _currentPath = before;
+            _selectedIndex = selected;
+            throw;
+        }
     }
 
     /// <summary>

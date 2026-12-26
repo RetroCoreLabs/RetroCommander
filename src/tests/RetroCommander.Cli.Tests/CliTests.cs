@@ -59,6 +59,21 @@ namespace RetroCommander.Cli.Tests
             }
         }
 
+        // info shows the free space RetroIO counts for the disk: a blank 1581 disk has 3160 blocks of
+        // 256 bytes for files (1581 User's Guide), a blank 1541 disk 664.
+        [TestCase("cbm-d81", "b.d81", 3160)]
+        [TestCase("cbm-d64", "b.d64", 664)]
+        public async Task Info_ShowsTheFreeSpace(string id, string name, int blocks)
+        {
+            string disk = Path.Combine(_dir, name);
+            Assert.That((await Run("new", disk, "--disk", id)).Code, Is.EqualTo(0));
+
+            (int code, string shown, string err) = await Run("info", disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(shown, Does.Match("Free space +" + (blocks * 256).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " bytes"));
+            Assert.That(shown, Does.Contain(blocks.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " blocks of 256 bytes"));
+        }
+
         // props shows RetroIO's labels with * on what can change; setprop changes it in place and
         // prints what the disk now holds; a refused value names the property and changes nothing.
         [Test]

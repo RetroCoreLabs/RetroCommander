@@ -2010,6 +2010,14 @@ public partial class MainWindow : Window
                 SetError("" + ex.Message);
                 return;
             }
+            catch (Exception ex)
+            {
+                // A disk image's driver throws its own kinds of exception (a 1581 partition gives
+                // DirectoryNotFoundException). Nothing after this method shows them.
+                SetError($"Cannot open {entry.Name}: {ex.Message}");
+                _logger?.LogError($"Cannot open {entry.FullPath}", ex);
+                return;
+            }
         }
     }
 

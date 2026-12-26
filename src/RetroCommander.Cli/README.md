@@ -216,8 +216,8 @@ Which columns show comes from the disk's file system (RetroIO), not from a list 
 info DISK
 ```
 
-What the disk is: format, label, size, geometry, what the driver can do, and the driver's own
-details. It is the same list the window's Disk Info shows. `info` opens the disk read-only, so
+What the disk is: format, label, size, geometry, what the driver can do, the driver's own details,
+and the free space when the driver can count it. It is the same list the window's Disk Info shows. `info` opens the disk read-only, so
 "Access" says read-only and "Write" says No for that opening.
 
 ### copy-in and copy-out
