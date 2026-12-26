@@ -232,6 +232,10 @@ copy-out DISK:FILE [FOLDER] [--convert ID [--set NAME=VALUE]...]
 go with it as described under [File properties and .xat files](#file-properties-and-xat-files).
 `--convert` is described under [Copy conversions](#copy-conversions).
 
+A GEOS file on a Commodore disk is copied out whole, as one `.CVT` file (the form of the GEOS program
+CONVERT), and gets `.CVT` after its name. A `.CVT` file copied onto a Commodore disk becomes a GEOS
+file again, still with `.CVT` in its name (`rename` takes it off); from disk to disk it stays one. `props` shows it as **GEOS file**.
+
 A file name Windows does not allow (an ND name `README:TXT`) gets the window's safe form on the
 host (`README.TXT`).
 

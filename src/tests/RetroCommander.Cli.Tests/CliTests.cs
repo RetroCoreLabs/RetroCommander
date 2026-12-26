@@ -83,6 +83,72 @@ namespace RetroCommander.Cli.Tests
             Assert.That(names.Length, Is.EqualTo(20));
         }
 
+        // A GEOS file leaves a Commodore disk as one .CVT file (RetroIO) and says so in its name; from
+        // disk to disk it stays a GEOS file under its own name. An ordinary file's name is not touched.
+        [Test]
+        public async Task AGeosFile_IsCopiedOutAsCvt_AndStaysGeosFromDiskToDisk()
+        {
+            string from = Path.Combine(_dir, "geos.d64");
+            string to = Path.Combine(_dir, "to.d81");
+            string plain = Path.Combine(_dir, "PLAIN");
+            File.WriteAllBytes(plain, new byte[] { 1, 2, 3 });
+            Assert.That((await Run("new", from, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
+            Assert.That((await Run("new", to, "--disk", "cbm-d81")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", plain, from)).Code, Is.EqualTo(0));
+            byte[] convert = GeosConvertFile();
+            using (FileStream stream = new FileStream(from, FileMode.Open, FileAccess.ReadWrite))
+            using (RetroIO.Storage.Local.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Local.Drivers.CommodoreDiskDriver())
+            {
+                driver.Mount(stream, readOnly: false);
+                driver.WriteFile("/Letter", convert);
+            }
+
+            (int code, _, string err) = await Run("copy", from + ":Letter", to);
+            Assert.That(code, Is.EqualTo(0), err);
+            (_, string props, _) = await Run("props", to + ":Letter");
+            Assert.That(props, Does.Match(@"cbm\.geos\s+yes"), "still a GEOS file on the other disk");
+
+            string outFolder = Path.Combine(_dir, "out");
+            Directory.CreateDirectory(outFolder);
+            (code, _, err) = await Run("copy-out", to + ":Letter", outFolder);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That((await Run("copy-out", from + ":PLAIN", outFolder)).Code, Is.EqualTo(0));
+            Assert.That(File.Exists(Path.Combine(outFolder, "PLAIN")), Is.True);
+
+            // The bytes come back, but for the four that say where on the disk the file lay.
+            byte[] copied = File.ReadAllBytes(Path.Combine(outFolder, "Letter.CVT"));
+            int[] place = { 1, 2, 19, 20 };
+            for (int i = 0; i < place.Length; i++)
+            {
+                copied[place[i]] = convert[place[i]];
+            }
+            Assert.That(copied, Is.EqualTo(convert));
+        }
+
+        // A small sequential GEOS file in the form of the GEOS program CONVERT: its directory entry and
+        // the mark, its info block, then its data; 254 bytes to a block.
+        private static byte[] GeosConvertFile()
+        {
+            byte[] file = new byte[(2 * 254) + 600];
+            file[0] = 0x83; // closed USR
+            for (int i = 3; i < 19; i++)
+            {
+                file[i] = 0xA0;
+            }
+            System.Text.Encoding.ASCII.GetBytes("Letter").CopyTo(file, 3);
+            file[22] = 7;   // GEOS type
+            file[28] = 4;   // blocks: the info block and three of data
+            System.Text.Encoding.ASCII.GetBytes("PRG formatted GEOS file V1.0").CopyTo(file, 30);
+            file[254] = 3;  // how an info block starts
+            file[255] = 21;
+            file[256] = 0xBF;
+            for (int i = 508; i < file.Length; i++)
+            {
+                file[i] = (byte)(i * 7);
+            }
+            return file;
+        }
+
         // info shows the free space RetroIO counts for the disk: a blank 1581 disk has 3160 blocks of
         // 256 bytes for files (1581 User's Guide), a blank 1541 disk 664.
         [TestCase("cbm-d81", "b.d81", 3160)]

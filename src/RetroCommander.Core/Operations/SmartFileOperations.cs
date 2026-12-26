@@ -110,7 +110,7 @@ public class SmartFileOperations : IFileOperationsManager
             // A new name given for this file (TargetNames) is used as it is, on the target too.
             string writeName = options.TargetNames != null && options.TargetNames.TryGetValue(source.FullPath, out string? given)
                 ? given
-                : source.Name;
+                : options.Convert != null ? source.Name : CopyName.For(source, targetPanel);
             var targetName = targetPanel.FileSystemType == "Windows"
                 ? NativeFileSystemPanel.SanitizeWindowsFileName(writeName)
                 : writeName;

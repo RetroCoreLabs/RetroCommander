@@ -1171,7 +1171,8 @@ public partial class MainWindow : Window
         Dictionary<string, string>? names = null;
         for (int i = 0; i < selection.Count; i++)
         {
-            var destName = GetDestinationName(targetPanel, selection[i].Name);
+            string copyName = CopyName.For(selection[i], targetPanel);
+            var destName = GetDestinationName(targetPanel, copyName);
 
             // Into a folder on this computer, a name the system does not allow (a PETSCII name
             // that reads as '?', a '*', a device name on Windows ...) is not changed behind the
@@ -1179,7 +1180,7 @@ public partial class MainWindow : Window
             // cannot be used turned into '_' as a suggestion. Cancel skips this file.
             if (targetPanel.FileSystemType == "Windows")
             {
-                string wanted = NativeFileSystemPanel.HostName(selection[i].Name);
+                string wanted = NativeFileSystemPanel.HostName(copyName);
                 string? problem = NativeFileSystemPanel.NameProblem(wanted);
                 string suggestion = NativeFileSystemPanel.SanitizeWindowsFileName(wanted).TrimEnd(' ', '.');
                 bool skip = false;
@@ -1201,7 +1202,7 @@ public partial class MainWindow : Window
                 }
                 if (skip)
                     continue;
-                if (wanted != NativeFileSystemPanel.HostName(selection[i].Name))
+                if (wanted != NativeFileSystemPanel.HostName(copyName))
                 {
                     names ??= new Dictionary<string, string>();
                     names[selection[i].FullPath] = wanted;
