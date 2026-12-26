@@ -296,7 +296,12 @@ namespace RetroCommander.Core.Tests
 
             FileInfo written = new FileInfo(Path.Combine(_tempDir, "dated.bin"));
             Assert.That(written.Length, Is.EqualTo(70000));
-            Assert.That(written.CreationTimeUtc, Is.EqualTo(created));
+            if (!OperatingSystem.IsLinux())
+            {
+                // Linux gives a program no way to set when a file was made; .NET gives the date changed there.
+                Assert.That(written.CreationTimeUtc, Is.EqualTo(created));
+            }
+
             Assert.That(written.LastWriteTimeUtc, Is.EqualTo(modified));
         }
     }
