@@ -1171,7 +1171,8 @@ public partial class MainWindow : Window
         Dictionary<string, string>? names = null;
         for (int i = 0; i < selection.Count; i++)
         {
-            var destName = GetDestinationName(targetPanel, selection[i].Name);
+            string copyName = await CopyName.ForAsync(selection[i], targetPanel);
+            var destName = GetDestinationName(targetPanel, copyName);
 
             // Into a folder on this computer, a name the system does not allow (a PETSCII name
             // that reads as '?', a '*', a device name on Windows ...) is not changed behind the
@@ -1179,7 +1180,7 @@ public partial class MainWindow : Window
             // cannot be used turned into '_' as a suggestion. Cancel skips this file.
             if (targetPanel.FileSystemType == "Windows")
             {
-                string wanted = NativeFileSystemPanel.HostName(selection[i].Name);
+                string wanted = NativeFileSystemPanel.HostName(copyName);
                 string? problem = NativeFileSystemPanel.NameProblem(wanted);
                 string suggestion = NativeFileSystemPanel.SanitizeWindowsFileName(wanted).TrimEnd(' ', '.');
                 bool skip = false;
@@ -1201,7 +1202,7 @@ public partial class MainWindow : Window
                 }
                 if (skip)
                     continue;
-                if (wanted != NativeFileSystemPanel.HostName(selection[i].Name))
+                if (wanted != NativeFileSystemPanel.HostName(copyName))
                 {
                     names ??= new Dictionary<string, string>();
                     names[selection[i].FullPath] = wanted;
@@ -1836,22 +1837,8 @@ public partial class MainWindow : Window
         if (string.IsNullOrEmpty(volumeUrn))
             return string.Empty;
 
-        string path = volumeUrn;
-
-        int schemeIndex = path.IndexOf("://", StringComparison.Ordinal);
-        if (schemeIndex >= 0)
-            path = path.Substring(schemeIndex + 3);
-
-        // "file:///E:/x" leaves a leading '/' before the drive letter — drop it.
-        if (path.Length > 2 && path[0] == '/' && char.IsLetter(path[1]) && path[2] == ':')
-            path = path.Substring(1);
-
-        // Strip any fragment (e.g. partition selector "#a").
-        int hash = path.IndexOf('#');
-        if (hash >= 0)
-            path = path.Substring(0, hash);
-
-        return path.Replace('/', System.IO.Path.DirectorySeparatorChar);
+        // RetroIO tells a partition ("#a") from a '#' in the file's own name ("Game #1.d64").
+        return PathCleaner.ExtractFilePathFromUri(volumeUrn).Replace('/', System.IO.Path.DirectorySeparatorChar);
     }
 
     /// <summary>
@@ -2008,6 +1995,14 @@ public partial class MainWindow : Window
             catch (RetroIO.Storage.Core.FileSources.FileSourceException ex)
             {
                 SetError("" + ex.Message);
+                return;
+            }
+            catch (Exception ex)
+            {
+                // A disk image's driver throws its own kinds of exception (a 1581 partition gives
+                // DirectoryNotFoundException). Nothing after this method shows them.
+                SetError($"Cannot open {entry.Name}: {ex.Message}");
+                _logger?.LogError($"Cannot open {entry.FullPath}", ex);
                 return;
             }
         }
@@ -3197,9 +3192,9 @@ File Viewer (F3):
         }
         scores.Dispose();
 
-        // ALWAYS show dialog for FFS/BSD to allow partition selection
-        bool needsPartitionSelection = detectedType.StartsWith("FFS") || detectedType.StartsWith("BSD");
-        bool showGenericDialog = maxConfidence < 0.8f || detectionConfidences.Count == 0 || needsPartitionSelection;
+        // An unsure detection shows the dialog, and so does a disk with partitions to pick from.
+        bool showGenericDialog = maxConfidence < 0.8f || detectionConfidences.Count == 0
+            || PartitionChoice.IsNeededFor(detectedType, fullPath);
 
         if (showGenericDialog)
         {

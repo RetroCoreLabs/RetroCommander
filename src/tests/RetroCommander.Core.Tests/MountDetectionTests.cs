@@ -84,6 +84,7 @@ namespace RetroCommander.Core.Tests
         }
 
         [Test]
+        [Platform(Include = "Win", Reason = "A drive letter means nothing elsewhere: RetroIO leaves such a path as it is.")]
         public void PathCleaner_NormalizePath_WindowsDrive_RemovesLeadingSlash()
         {
             // Act

@@ -120,7 +120,7 @@ where the file landed.
 |---|---|
 | `--ro` | Opens the disk read-only. A command that changes the disk then fails. |
 | `--as LAYOUT` | Opens the disk as a given machine's layout instead of detecting it: an id that `layouts DISK` lists for this disk, or one from `new --list`. Needed for a disk whose bytes are the same on several machines: an empty Kaypro 4 disk and an empty TIKI-100 400 KB disk are byte for byte the same. |
-| `--partition N` | One partition of a partitioned hard disk, counting from 0. |
+| `--partition N` | One partition of a partitioned hard disk, by the name its table gives it: a number from 0 on a PC disk, a letter on a BSD or Sun disk. |
 | `--link KEY=VALUE` | A setting that a server kind shares between all its connections, such as the COSMOS link to a network of ND machines. Give one each time; a setting not given takes RetroIO's default. A wrong or missing one is refused with the list of settings the kind takes. The window's kept settings are never read or changed. |
 | `--state FOLDER` | The folder for the small state file such a kind keeps (COSMOS keeps a message count per machine). Without it, RetroIO's default place (`%LOCALAPPDATA%\RetroIO\cosmos\<system number>\` for COSMOS), the window's too. |
 | `--charset FILE` | A character ROM to draw names with, on disks whose driver can draw them (see dirart). |
@@ -216,8 +216,8 @@ Which columns show comes from the disk's file system (RetroIO), not from a list 
 info DISK
 ```
 
-What the disk is: format, label, size, geometry, what the driver can do, and the driver's own
-details. It is the same list the window's Disk Info shows. `info` opens the disk read-only, so
+What the disk is: format, label, size, geometry, what the driver can do, the driver's own details,
+and the free space when the driver can count it. It is the same list the window's Disk Info shows. `info` opens the disk read-only, so
 "Access" says read-only and "Write" says No for that opening.
 
 ### copy-in and copy-out
@@ -231,6 +231,10 @@ copy-out DISK:FILE [FOLDER] [--convert ID [--set NAME=VALUE]...]
 (the current folder when none is given). They use the window's copy code: the file's properties
 go with it as described under [File properties and .xat files](#file-properties-and-xat-files).
 `--convert` is described under [Copy conversions](#copy-conversions).
+
+A GEOS file on a Commodore disk is copied out whole, as one `.CVT` file (the form of the GEOS program
+CONVERT), and gets `.CVT` after its name. A `.CVT` file copied onto a Commodore disk becomes a GEOS
+file again, without `.CVT` in its name; from disk to disk it stays one. `props` shows it as **GEOS file**.
 
 A file name Windows does not allow (an ND name `README:TXT`) gets the window's safe form on the
 host (`README.TXT`).
@@ -440,7 +444,8 @@ the same properties, with a `*` on the ones that can be changed.
 |---|---|---|
 | ND (NDFS) | 25 properties: name, type, owner, access (as the raw word `ndfs.access_bits` and as text `ndfs.access_string`), file kind, versions, reservation, open counts, created, last read and last written dates, pages, length | access; created and last written dates |
 | CP/M | user area, read-only, system, archived, password mode, password | read-only. The user area comes from the folder the file is copied into (`USER3`), not from the `.xat` |
-| Commodore (D64, D71, D81) | file type, locked | file type, locked |
+| Commodore (D64, D71, D81, CMD hard disk DHD) | file type, locked, record length of a REL file, GEOS file or not | file type, locked, record length |
+| Amiga (ADF) | comment, date changed, the protection flags (read, write, execute, delete, archive, pure, script, hold and the bits for group and others), user and group number | comment, date changed, script, delete, user number |
 | PC (FAT) | read-only, hidden, system, archive | hidden |
 | DragonDOS | write-protected | write-protected |
 | Color Computer (DECB) | file type, ASCII | ASCII |

@@ -390,11 +390,9 @@ public class VolumeProviderFactory : IVolumeProviderFactory
     private void ConfigurePartitionForDriver(IFileSystemDriver driver, string urn)
     {
         // Extract partition fragment (e.g., #a, #0, #raw)
-        int fragmentIndex = urn.IndexOf('#');
-        if (fragmentIndex >= 0)
+        PathCleaner.SplitPartition(urn, out _, out string? partition);
+        if (partition != null)
         {
-            string partition = urn.Substring(fragmentIndex + 1);
-
             // Handle partition selection for partition-supporting drivers
             if (driver is RetroIO.Storage.Core.IPartitionProvider partitionProvider)
             {
@@ -403,21 +401,15 @@ public class VolumeProviderFactory : IVolumeProviderFactory
                     partitionProvider.SetRawMode();
                     _logger?.LogOperation("ConfigurePartition", $"Driver set to raw mode (no partition table)", LogLevel.Debug);
                 }
-                else if ((partition.Length == 1 && partition[0] >= 'a' && partition[0] <= 'h') || IsDigits(partition))
-                {
-                    // 'a'-'h' identifies a BSD disk-label partition; a plain digit string (e.g.
-                    // "0") identifies an MBR partition index. Both route through the same
-                    // SelectPartition call — IPartitionProvider.SelectPartition's own doc comment
-                    // already documents both forms ("a", "b" for BSD; "0", "1" for MBR).
-                    if (!partitionProvider.SelectPartition(partition))
-                    {
-                        throw new ArgumentException($"Partition '{partition}' not found or invalid.");
-                    }
-                    _logger?.LogOperation("ConfigurePartition", $"Driver configured for partition '{partition}'", LogLevel.Debug);
-                }
                 else
                 {
-                    throw new ArgumentException($"Invalid partition identifier: '{partition}'. Expected 'a'-'h', a numeric MBR index, or 'raw'.");
+                    // The driver knows what its partitions are called: a letter on a BSD or Sun label,
+                    // a number from 0 in a PC table, a name such as DH0 on an Amiga disk.
+                    if (!partitionProvider.SelectPartition(partition))
+                    {
+                        throw new ArgumentException($"There is no partition '{partition}' that {driver.FileSystemType} can open on this disk.");
+                    }
+                    _logger?.LogOperation("ConfigurePartition", $"Driver configured for partition '{partition}'", LogLevel.Debug);
                 }
             }
         }
@@ -427,21 +419,5 @@ public class VolumeProviderFactory : IVolumeProviderFactory
             partitionProviderNoPartition.SetRawMode();
             _logger?.LogOperation("ConfigurePartition", $"Driver set to raw mode (no partition specified)", LogLevel.Debug);
         }
-    }
-
-    private static bool IsDigits(string s)
-    {
-        if (s.Length == 0)
-        {
-            return false;
-        }
-        for (int i = 0; i < s.Length; i++)
-        {
-            if (s[i] < '0' || s[i] > '9')
-            {
-                return false;
-            }
-        }
-        return true;
     }
 }

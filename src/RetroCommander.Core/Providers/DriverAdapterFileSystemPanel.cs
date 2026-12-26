@@ -188,9 +188,9 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// </returns>
     public Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        _entries.Clear();
-
+        // List first: a folder that cannot be listed leaves the old entries in place.
         var directoryEntries = _driver.ListDirectory(_currentPath);
+        _entries.Clear();
         foreach (var entry in directoryEntries)
         {
             var fileEntry = new DriverAdapterFileSystemEntry(_driver, entry.Metadata);
@@ -221,11 +221,24 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// New files are named current path + "/" + name, so a path kept as typed ("/SYSTEM/") gave
     /// "/SYSTEM//NAME", and the NDFS driver stored that file under the name "/NAME" (2026-11-23).
     /// </remarks>
-    public Task NavigateAsync(string path, CancellationToken cancellationToken = default)
+    public async Task NavigateAsync(string path, CancellationToken cancellationToken = default)
     {
+        // A folder that cannot be listed (a 1581 partition, which RetroIO lists but does not open)
+        // leaves the panel where it was, as FileSourcePanel does.
+        string before = _currentPath;
+        int selected = _selectedIndex;
         _currentPath = Tidy(path);
         _selectedIndex = 0;
-        return RefreshAsync(cancellationToken);
+        try
+        {
+            await RefreshAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _currentPath = before;
+            _selectedIndex = selected;
+            throw;
+        }
     }
 
     /// <summary>
@@ -465,8 +478,15 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
         string newName,
         CancellationToken cancellationToken = default)
     {
-        // Delegates to the driver's rename (drivers without rename support throw NotSupported).
-        _driver.RenameFile(entry.FullPath, newName);
+        // The driver takes a full path (IFileSystemDriver.RenameFile). A bare name means the top of
+        // the disk to it, so the file would leave its folder. The folder is what stands before the
+        // entry's own name, not before the last '/': a name on a Commodore disk can hold a '/'.
+        string folder = entry.FullPath.EndsWith(entry.Name, StringComparison.Ordinal)
+            ? entry.FullPath.Substring(0, entry.FullPath.Length - entry.Name.Length)
+            : entry.FullPath.Substring(0, entry.FullPath.LastIndexOf('/') + 1);
+
+        // Drivers without rename support throw NotSupported.
+        _driver.RenameFile(entry.FullPath, folder + newName);
         return RefreshAsync(cancellationToken);
     }
 

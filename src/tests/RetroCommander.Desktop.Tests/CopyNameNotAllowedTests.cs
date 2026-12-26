@@ -16,12 +16,15 @@ namespace RetroCommander.Desktop.Tests
 {
     /// <summary>
     /// A file whose name cannot be used in a folder on this computer (here a Commodore name with a
-    /// PETSCII graphics character, which reads as '?') is not renamed behind the user's back: the
+    /// PETSCII graphics character, which reads as '?', or on Linux and macOS a '/') is not renamed behind the user's back: the
     /// copy says the name is not allowed and asks for a new one. Cancel skips the file.
     /// </summary>
     [TestFixture]
     public class CopyNameNotAllowedTests
     {
+        // The character that cannot be in a file name here. Linux and macOS allow a '?'.
+        private static readonly char NotAllowed = OperatingSystem.IsWindows() ? '?' : '/';
+
         [AvaloniaTest]
         public void APetsciiName_AsksForANewName_AndTheCopyGetsIt()
         {
@@ -70,7 +73,7 @@ namespace RetroCommander.Desktop.Tests
         }
 
         // Writes "ART" onto the disk and makes its name's second byte a PETSCII graphics character
-        // (B1h, which the text name shows as '?'). Returns the name as the pane shows it.
+        // (B1h, which the text name shows as '?'), or a '/' where a '?' is allowed. Returns the name as the pane shows it.
         private static string WriteGraphicsName(MainWindowTestHost host)
         {
             using FileStream stream = new FileStream(host.ImagePath, FileMode.Open, FileAccess.ReadWrite);
@@ -80,15 +83,15 @@ namespace RetroCommander.Desktop.Tests
             IRawDirectoryNames raw = driver;
             RawDirectoryEntry[] entries = raw.ReadRawDirectory();
             byte[] bytes = entries[entries.Length - 1].Name;
-            bytes[1] = 0xB1;
+            bytes[1] = NotAllowed == '?' ? (byte)0xB1 : (byte)'/';
             raw.WriteRawName(entries[entries.Length - 1].Index, bytes);
             DirectoryEntry[] listed = driver.ListDirectory("/");
             string name = listed[listed.Length - 1].Name;
-            Assert.That(name, Does.Contain("?"), "the graphics character reads as '?' in the name: " + name);
+            Assert.That(name, Does.Contain(NotAllowed.ToString()), "the name holds the character: " + name);
             return name;
         }
 
-        private static string NameWithUnderscore(string name) => name.Replace('?', '_');
+        private static string NameWithUnderscore(string name) => name.Replace(NotAllowed, '_');
 
         private static string State(MainWindowTestHost host) => host.Window.Commands["ui.state"].Invoke(Array.Empty<string>()) ?? string.Empty;
     }

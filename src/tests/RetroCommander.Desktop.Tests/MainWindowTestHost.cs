@@ -15,6 +15,7 @@ using System.IO;
 using System.Threading;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Abstractions;
 using RetroIO.Storage.Local;
 
 namespace RetroCommander.Desktop.Tests
@@ -121,6 +122,119 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(reached, Is.True, "timed out; status: " + Status);
             Assert.That(Error, Is.Empty, "the error strip");
             Assert.That(Status, Is.EqualTo(expected));
+        }
+
+        /// <summary>
+        /// Runs one of the window's commands.
+        /// </summary>
+        /// <param name="command">
+        /// The command's id.
+        /// </param>
+        /// <param name="values">
+        /// Its values, in order.
+        /// </param>
+        public void Run(string command, params string[] values) => Window.Commands[command].Invoke(values);
+
+        /// <summary>
+        /// Gets what the window says about itself, open dialogs included.
+        /// </summary>
+        /// <returns>
+        /// The answer of the command <c>ui.state</c>.
+        /// </returns>
+        public string State() => Window.Commands["ui.state"].Invoke(Array.Empty<string>()) ?? string.Empty;
+
+        /// <summary>
+        /// Shows the window with a disk on the left, active, and an empty folder on the right.
+        /// </summary>
+        /// <param name="disk">
+        /// The disk image.
+        /// </param>
+        /// <returns>
+        /// The folder.
+        /// </returns>
+        public string OpenBesideAFolder(string disk)
+        {
+            string folder = Path.Combine(Folder, "Out");
+            Directory.CreateDirectory(folder);
+            Window.StartupImagePath = disk;
+            Window.Show();
+            WaitForStatus("\u2713 Mounted " + Path.GetFileName(disk) + " on left panel");
+            Run("ui.pane.goto", folder, "right");
+            Assert.That(PollUntil(() => Window.RightPanelPath.Text == folder), Is.True);
+            Run("ui.pane.activate", "left");
+            return folder;
+        }
+
+        /// <summary>
+        /// Tells whether a pane lists a name.
+        /// </summary>
+        /// <param name="side">
+        /// <c>left</c> or <c>right</c>.
+        /// </param>
+        /// <param name="name">
+        /// The name, as it is on the disk.
+        /// </param>
+        /// <returns>
+        /// <c>true</c> when it is in the list.
+        /// </returns>
+        public bool Has(string side, string name)
+        {
+            System.Collections.IEnumerable? rows = (side == "left" ? Window.LeftPanel : Window.RightPanel).ItemsSource;
+            if (rows == null)
+            {
+                return false;
+            }
+
+            foreach (object row in rows)
+            {
+                if (row is FileEntryViewModel { Entry: IFileSystemEntry entry } && entry.Name == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Opens a folder of the disk on the left, copies a file into it, renames it there and copies it back.
+        /// </summary>
+        /// <param name="diskFolder">
+        /// The folder's name in the top folder of the disk.
+        /// </param>
+        /// <param name="hostFolder">
+        /// The folder on the right.
+        /// </param>
+        /// <param name="content">
+        /// What the file holds.
+        /// </param>
+        public void CopyRenameAndCopyBackInAFolder(string diskFolder, string hostFolder, byte[] content)
+        {
+            File.WriteAllBytes(Path.Combine(hostFolder, "DATA"), content);
+            Run("ui.pane.refresh", "right");
+            Assert.That(PollUntil(() => Has("right", "DATA")), Is.True, "the host file is listed");
+            Run("ui.pane.select", diskFolder, "left");
+            Run("ui.pane.enter", "left");
+            Assert.That(PollUntil(() => Window.LeftPanelPath.Text == "/" + diskFolder), Is.True, "opened: " + Status + " " + Error);
+
+            Run("ui.pane.activate", "right");
+            Run("ui.pane.select", "DATA", "right");
+            Run("ui.file.copy");
+            Assert.That(PollUntil(() => Has("left", "DATA")), Is.True, "copied in: " + Status + " " + Error);
+
+            Run("ui.pane.activate", "left");
+            Run("ui.pane.select", "DATA", "left");
+            Run("ui.file.rename");
+            Assert.That(PollUntil(() => State().Contains("DialogInput")), Is.True, "asks for the new name");
+            Run("ui.dialog.set", "DialogInput", "MOVED");
+            Run("ui.dialog.answer", "Rename");
+            Assert.That(PollUntil(() => Has("left", "MOVED")), Is.True, "renamed in the same folder: " + Status + " " + Error);
+
+            Run("ui.pane.select", "MOVED", "left");
+            Run("ui.file.copy");
+            Assert.That(PollUntil(() => Status == "\u2713 Copied MOVED" || Error.Length > 0), Is.True, Status);
+            Assert.That(Error, Is.Empty);
+            Assert.That(File.ReadAllBytes(Path.Combine(hostFolder, "MOVED")), Is.EqualTo(content));
         }
 
         /// <summary>

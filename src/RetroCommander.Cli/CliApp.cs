@@ -424,7 +424,7 @@ namespace RetroCommander.Cli
                 }
 
                 // The same builder the Disk Info window draws from, so both show the same facts.
-                VolumeInfo info = VolumeInfoBuilder.Build(adapter.Driver, target.IsUrn ? string.Empty : target.Disk, panel.IsReadOnly);
+                VolumeInfo info = DiskInformation.Build(adapter.Driver, target.IsUrn ? string.Empty : target.Disk, panel.IsReadOnly);
                 for (int s = 0; s < info.Sections.Count; s++)
                 {
                     VolumeInfoSection section = info.Sections[s];

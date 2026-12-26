@@ -22,6 +22,7 @@ namespace RetroCommander.Core.Tests
     public class PathCleanerTests
     {
         [Test]
+        [Platform(Include = "Win", Reason = "A drive letter means nothing elsewhere: RetroIO leaves such a path as it is.")]
         public void ExtractFilePathFromUri_FileScheme_ExtractsPath()
         {
             // Act
@@ -86,6 +87,7 @@ namespace RetroCommander.Core.Tests
         }
 
         [Test]
+        [Platform(Include = "Win", Reason = "A drive letter means nothing elsewhere: RetroIO leaves such a path as it is.")]
         public void NormalizePath_WindowsDriveLetter_RemovesLeadingSlash()
         {
             // Act
@@ -97,6 +99,7 @@ namespace RetroCommander.Core.Tests
         }
 
         [Test]
+        [Platform(Include = "Win", Reason = "A drive letter means nothing elsewhere: RetroIO leaves such a path as it is.")]
         public void NormalizePath_DoubleSlash_RemovesBoth()
         {
             // Act
