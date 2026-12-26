@@ -451,10 +451,11 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// </exception>
     public Task DeleteAsync(IFileSystemEntry entry, CancellationToken cancellationToken = default)
     {
+        // The driver refuses a folder that still holds something (IFileSystemDriver.DeleteDirectory).
         if (entry.IsDirectory)
-            throw new NotSupportedException("Directory deletion not supported");
-
-        _driver.DeleteFile(entry.FullPath);
+            _driver.DeleteDirectory(entry.FullPath);
+        else
+            _driver.DeleteFile(entry.FullPath);
         return Task.CompletedTask;
     }
 

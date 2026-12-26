@@ -917,6 +917,8 @@ public partial class MainWindow : Window
             _leftHistory.NavigationCompleted();
             UpdateBackButtonState();
 
+            UpdateAvailableCommands();
+
             // The left panel may now be inside a different volume; reference-counted auto-unmount
             // reaps any mount that neither panel is viewing anymore.
             MaybeAutoUnmountIdleMounts();
@@ -972,6 +974,8 @@ public partial class MainWindow : Window
             _rightHistory.AddEntry(_rightPanel.CurrentPath);
             _rightHistory.NavigationCompleted();
             UpdateBackButtonState();
+
+            UpdateAvailableCommands();
 
             // The right panel may now be inside a different volume; reference-counted auto-unmount
             // reaps any mount that neither panel is viewing anymore.
@@ -1246,6 +1250,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // A drop comes here without the command's own check.
+        string? whyNot = WhyNotCopy(targetPanel);
+        if (whyNot != null)
+        {
+            SetError(whyNot);
+            return;
+        }
+
         try
         {
             var (toProcess, newNames) = await ResolveOverwritesAsync(targetPanel, selection);
@@ -1328,17 +1340,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Check if source filesystem is read-only (need to delete from source)
-        if (sourcePanel.IsReadOnly)
+        // A drop comes here without the command's own check.
+        string? whyNot = WhyNotMove(sourcePanel, targetPanel);
+        if (whyNot != null)
         {
-            SetError("Cannot move: source filesystem is read-only");
-            return;
-        }
-
-        // Check if target filesystem is read-only
-        if (targetPanel.IsReadOnly)
-        {
-            SetError("Cannot move: target filesystem is read-only");
+            SetError(whyNot);
             return;
         }
 
@@ -1399,13 +1405,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Check if filesystem is read-only
-        if (activePanel.IsReadOnly)
-        {
-            SetError("Cannot delete: filesystem is read-only");
-            return;
-        }
-
         // Show confirmation dialog
         var confirmMessage = selection.Count == 1
             ? $"Delete '{selection[0].Name}'?"
@@ -1443,13 +1442,6 @@ public partial class MainWindow : Window
         if (activePanel.SelectedEntry == null)
         {
             SetStatus("No file selected");
-            return;
-        }
-
-        // Check if filesystem is read-only
-        if (activePanel.IsReadOnly)
-        {
-            SetError("Cannot rename: filesystem is read-only");
             return;
         }
 
@@ -2306,6 +2298,7 @@ public partial class MainWindow : Window
         UpdatePanelVisualState();
         UpdatePathBox();
         UpdateNdfsMenuVisibility();
+        UpdateAvailableCommands();
     }
 
     /// <summary>
@@ -2830,12 +2823,6 @@ File Viewer (F3):
         if (_leftPanel == null || _rightPanel == null) return;
 
         var activePanel = _leftPanelActive ? _leftPanel : _rightPanel;
-
-        if (activePanel.IsReadOnly)
-        {
-            SetError("Cannot create directory: filesystem is read-only");
-            return;
-        }
 
         // NDFS has no nested directories — a root-level "directory" IS a user. Word the prompt
         // accordingly so the user understands what they are creating on an NDFS volume.

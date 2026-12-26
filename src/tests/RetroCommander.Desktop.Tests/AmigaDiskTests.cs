@@ -42,5 +42,29 @@ namespace RetroCommander.Desktop.Tests
 
             host.CopyRenameAndCopyBackInAFolder("Letters", folder, content);
         }
+
+        [AvaloniaTest]
+        public void AFolder_IsMadeAndDeleted()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string disk = Path.Combine(host.Folder, "Work.adf");
+            File.WriteAllBytes(disk, new AmigaFloppyDriverProvider().CreateBlank("amiga-880k", new Dictionary<string, string>()));
+            host.OpenBesideAFolder(disk);
+
+            Assert.That(host.Window.KeyF7.IsEffectivelyEnabled, Is.True);
+            host.Run("ui.folder.new");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.State().Contains("DialogInput")), Is.True, "asks for the name");
+            host.Run("ui.dialog.set", "DialogInput", "Letters");
+            // Create is greyed out until the window has seen the name.
+            Assert.That(MainWindowTestHost.PollUntil(() => host.State().Contains("Letters")), Is.True);
+            host.Run("ui.dialog.answer", "Create");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "Letters")), Is.True, host.Status + " " + host.Error);
+
+            host.Run("ui.pane.select", "Letters", "left");
+            host.Run("ui.file.delete");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.State().Contains("This cannot be undone.")), Is.True, "asks first");
+            host.Run("ui.dialog.answer", "Delete");
+            Assert.That(MainWindowTestHost.PollUntil(() => !host.Has("left", "Letters")), Is.True, host.Status + " " + host.Error);
+        }
     }
 }

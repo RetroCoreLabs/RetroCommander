@@ -286,10 +286,16 @@ public partial class MainWindow
             return null;
         return () =>
         {
-            if (Tabs.SelectedKey == FilesTab)
-                return null;
-            SetStatus("Show the Files tab first");
-            return "The Files tab is not showing (ui_tab_show shows it).";
+            if (Tabs.SelectedKey != FilesTab)
+            {
+                SetStatus("Show the Files tab first");
+                return "The Files tab is not showing (ui_tab_show shows it).";
+            }
+
+            string? whyNot = _commands[name].Unavailable?.Invoke();
+            if (whyNot != null)
+                SetError(whyNot);
+            return whyNot;
         };
     }
 }
