@@ -478,8 +478,15 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
         string newName,
         CancellationToken cancellationToken = default)
     {
-        // Delegates to the driver's rename (drivers without rename support throw NotSupported).
-        _driver.RenameFile(entry.FullPath, newName);
+        // The driver takes a full path (IFileSystemDriver.RenameFile). A bare name means the top of
+        // the disk to it, so the file would leave its folder. The folder is what stands before the
+        // entry's own name, not before the last '/': a name on a Commodore disk can hold a '/'.
+        string folder = entry.FullPath.EndsWith(entry.Name, StringComparison.Ordinal)
+            ? entry.FullPath.Substring(0, entry.FullPath.Length - entry.Name.Length)
+            : entry.FullPath.Substring(0, entry.FullPath.LastIndexOf('/') + 1);
+
+        // Drivers without rename support throw NotSupported.
+        _driver.RenameFile(entry.FullPath, folder + newName);
         return RefreshAsync(cancellationToken);
     }
 
