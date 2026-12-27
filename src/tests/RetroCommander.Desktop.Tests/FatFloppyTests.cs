@@ -37,9 +37,9 @@ namespace RetroCommander.Desktop.Tests
             host.CopyRenameAndCopyBackInAFolder("LETTERS", folder, content);
 
             // The driver keeps an .msa file unpacked while it is open; the change must be in the file itself, as another program sees it.
-            byte[] saved = File.ReadAllBytes(disk);
-            IBlankImageProvider provider = Choice(layout).Provider;
-            using IFileSystemDriver driver = provider.Mount(new MemoryStream(saved), readOnly: true, layout);
+            // Windows lets a second program read a file that is open for writing only when it allows that writing (FileShare.ReadWrite).
+            using FileStream saved = new FileStream(disk, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using IFileSystemDriver driver = Choice(layout).Provider.Mount(saved, readOnly: true, layout);
             Assert.That(driver.ReadFile("/LETTERS/MOVED"), Is.EqualTo(content));
         }
 
