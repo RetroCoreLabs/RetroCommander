@@ -41,6 +41,7 @@ namespace RetroCommander.Core.Services
             factory.Register(new PcFloppyDriverProvider());             // PC Floppy (FAT12/16/32)
             factory.Register(new AtariFloppyDriverProvider());          // Atari ST floppies (.st)
             factory.Register(new AtariMsaDriverProvider());             // Packed Atari ST floppies (.msa)
+            factory.Register(new AtariStxDriverProvider());             // Atari ST floppies with copy protection (.stx), only read
             factory.Register(new AtariHardDiskDriverProvider());        // Atari ST hard disks (.img), known by their partition table
             factory.Register(new V7DriverProvider());                   // UNIX V7 filesystem (BSD 2.11)
             factory.Register(new FfsDriverProvider());                  // Berkeley Fast File System (FFS/UFS) for SunOS 3.4 / 4.2BSD
