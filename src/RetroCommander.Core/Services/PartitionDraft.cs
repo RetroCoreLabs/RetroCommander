@@ -30,6 +30,9 @@ namespace RetroCommander.Core.Services
         private readonly IPartitionEditor _editor;
         private readonly List<DraftPartition> _partitions = new List<DraftPartition>();
 
+        // What the disk calls its partitions, by number. Only filled for a table whose partitions have no name setting.
+        private readonly Dictionary<int, string> _namesByNumber = new Dictionary<int, string>();
+
         private PartitionDraft(IPartitionEditor editor, PartitionTableDescription table)
         {
             _editor = editor;
@@ -46,11 +49,12 @@ namespace RetroCommander.Core.Services
         /// Gets the unit sizes are shown and typed in, <c>KB</c> or <c>MB</c>.
         /// </summary>
         /// <remarks>
-        /// Two decimals of a MB are too coarse for a table with small steps: a 1581 partition grows by 10 KB.
+        /// Decimals of a MB are too coarse for a table with small steps: a 1581 partition grows by 10 KB. A step of 64 KB, as on an
+        /// Atari disk, is 0.0625 MB and still shows whole.
         /// </remarks>
         public string Unit => UnitBytes == Kilobyte ? "KB" : "MB";
 
-        private long UnitBytes => Table.Step < 256 * Kilobyte ? Kilobyte : Megabyte;
+        private long UnitBytes => Table.Step < 64 * Kilobyte ? Kilobyte : Megabyte;
 
         /// <summary>
         /// Gets the partitions as they are to be, in the order of the table.
@@ -163,7 +167,11 @@ namespace RetroCommander.Core.Services
                 added.Settings[Table.Settings[i].Id] = Table.Settings[i].Default;
             }
 
-            added.Settings[Table.NameSetting] = FreeName(added.Settings[Table.NameSetting]);
+            if (HasNameSetting)
+            {
+                added.Settings[Table.NameSetting] = FreeName(added.Settings[Table.NameSetting]);
+            }
+
             added.Size = Nearest(added, Math.Min(size, piece.Size));
             _partitions.Add(added);
             return added;
@@ -241,13 +249,31 @@ namespace RetroCommander.Core.Services
         /// <summary>
         /// Gives a partition's name, as the table's own name setting has it.
         /// </summary>
+        /// <remarks>
+        /// Some tables have no such setting: an Atari ST gives its partitions letters by their place on the disk. The name is then the
+        /// one the partition has on the disk now, and a new one is called <c>New partition</c> until it is written.
+        /// </remarks>
         /// <param name="partition">
         /// The partition.
         /// </param>
         /// <returns>
         /// The name.
         /// </returns>
-        public string NameOf(DraftPartition partition) => partition.Setting(Table.NameSetting);
+        public string NameOf(DraftPartition partition)
+        {
+            if (HasNameSetting)
+            {
+                return partition.Setting(Table.NameSetting);
+            }
+
+            if (partition.WrittenNumber > 0 || !partition.IsNew)
+            {
+                return NameOnDisk(partition.WrittenNumber > 0 ? partition.WrittenNumber : partition.Number);
+            }
+
+            int place = _partitions.Where(static p => p.IsNew).TakeWhile(p => p != partition).Count();
+            return place == 0 ? "New partition" : "New partition " + (place + 1).ToString(CultureInfo.InvariantCulture);
+        }
 
         /// <summary>
         /// Finds a partition by its name.
@@ -311,7 +337,7 @@ namespace RetroCommander.Core.Services
                 bool formatted = piece.HasFileSystem && _partitions.Exists(p => p.Format && p.Number == piece.Number);
                 if (piece.Number > 0 && (formatted || lost.Contains(piece.Number)))
                 {
-                    names.Add(piece.Settings[Table.NameSetting]);
+                    names.Add(NameOnDisk(piece));
                 }
             }
 
@@ -330,7 +356,34 @@ namespace RetroCommander.Core.Services
         public IReadOnlyList<string> MovesFiles()
         {
             IReadOnlyList<int> moved = _editor.CheckPartitions(Plan()).MovesFiles;
-            return Table.Pieces.Where(p => p.Number > 0 && moved.Contains(p.Number)).Select(p => p.Settings[Table.NameSetting]).ToList();
+            return Table.Pieces.Where(p => p.Number > 0 && moved.Contains(p.Number)).Select(NameOnDisk).ToList();
+        }
+
+        /// <summary>
+        /// Gives the partitions that stay but get another name when the changes are written, because the table names them by their
+        /// place on the disk.
+        /// </summary>
+        /// <returns>
+        /// Their names as they are on the disk now, in the order of the table; none while there is a problem.
+        /// </returns>
+        public IReadOnlyList<string> ChangesNames()
+        {
+            List<string> names = new List<string>();
+            if (HasNameSetting)
+            {
+                return names;
+            }
+
+            PartitionCheck check = _editor.CheckPartitions(Plan());
+            for (int i = 0; check.Problems.Count == 0 && i < _partitions.Count; i++)
+            {
+                if (!_partitions[i].IsNew && check.Numbers[i] != _partitions[i].Number)
+                {
+                    names.Add(NameOf(_partitions[i]));
+                }
+            }
+
+            return names;
         }
 
         /// <summary>
@@ -374,6 +427,12 @@ namespace RetroCommander.Core.Services
                 }
 
                 PartitionTableDescription now = ReadAgain();
+                ReadNames();
+                for (int i = 0; i < _partitions.Count; i++)
+                {
+                    _partitions[i].WrittenNumber = numbers[i];
+                }
+
                 foreach ((int number, DraftPartition partition) in format)
                 {
                     if (now.Pieces.Any(p => p.Number == number && p.CanFormat))
@@ -403,9 +462,9 @@ namespace RetroCommander.Core.Services
         /// The size in bytes.
         /// </param>
         /// <returns>
-        /// The number without the unit, with at most two decimals and a point.
+        /// The number without the unit, with a point and at most two decimals, or four when the steps of the table need them.
         /// </returns>
-        public string InUnit(long bytes) => ((decimal)bytes / UnitBytes).ToString("0.##", CultureInfo.InvariantCulture);
+        public string InUnit(long bytes) => ((decimal)bytes / UnitBytes).ToString(Table.Step < 256 * Kilobyte ? "0.####" : "0.##", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// Reads a typed size.
@@ -439,8 +498,34 @@ namespace RetroCommander.Core.Services
         private PartitionTableDescription ReadAgain()
             => _editor.ReadPartitionTable() ?? throw new System.IO.IOException("The partition table cannot be read any more");
 
+        private bool HasNameSetting => Table.NameSetting.Length > 0;
+
+        private string NameOnDisk(PartitionPiece piece) => HasNameSetting ? piece.Settings[Table.NameSetting] : NameOnDisk(piece.Number);
+
+        private string NameOnDisk(int number) => _namesByNumber.TryGetValue(number, out string? name) ? name : number.ToString(CultureInfo.InvariantCulture);
+
+        // The first level of the disk lists every partition, also one that is not formatted, with its number in the table.
+        private void ReadNames()
+        {
+            _namesByNumber.Clear();
+            if (HasNameSetting || _editor is not IFileSystemDriver driver)
+            {
+                return;
+            }
+
+            DirectoryEntry[] entries = driver.ListDirectory("/");
+            for (int i = 0; i < entries.Length; i++)
+            {
+                if (entries[i].Metadata?.Properties.TryGetValue("PartitionNumber", out object? number) == true && number is int known)
+                {
+                    _namesByNumber[known] = entries[i].Name;
+                }
+            }
+        }
+
         private void Load()
         {
+            ReadNames();
             _partitions.Clear();
             foreach (PartitionPiece piece in Table.Pieces.Where(static p => p.Number > 0).OrderBy(static p => p.Number))
             {
@@ -551,6 +636,11 @@ namespace RetroCommander.Core.Services
         /// Gets the place in the table on the disk, from 1; 0 for a new partition.
         /// </summary>
         internal int Number => _onDisk?.Number ?? 0;
+
+        /// <summary>
+        /// Gets or sets the place in the table after writing, from 1; 0 before that.
+        /// </summary>
+        internal int WrittenNumber { get; set; }
 
         /// <summary>
         /// Gets the settings that were given here. One that is missing stays as it is on the disk.

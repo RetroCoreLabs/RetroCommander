@@ -42,6 +42,7 @@
             <TextBlock Name="ProblemText" TextWrapping="Wrap" Foreground="{DynamicResource UiFaultTextBrush}" IsVisible="False"/>
             <ProgressBar Name="WriteProgress" Maximum="1" IsVisible="False"/>
             <TextBlock Name="MovedText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
+            <TextBlock Name="RenamedText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
             <TextBlock Name="LostText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
         </StackPanel>
 

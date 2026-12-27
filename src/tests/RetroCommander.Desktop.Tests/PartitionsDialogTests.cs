@@ -116,6 +116,41 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "WORK")), Is.True, "nothing is lost, so nothing is asked: " + dialog.ProblemText.Text);
         }
 
+        // Its partitions have letters and no names, and a letter goes to the next partition when one is deleted.
+        [AvaloniaTest]
+        public void AnAtariHardDisk_IsDivided_AndChangedLettersAreSaidFirst()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string disk = Path.Combine(host.Folder, "Work.img");
+            using (FileStream file = File.Create(disk))
+            {
+                new AtariHardDiskDriverProvider().CreateBlank("atari-hd-20m", new Dictionary<string, string>(), file);
+            }
+
+            PartitionsDialog dialog = Open(host, disk);
+            Assert.That(dialog.PieceList.Items[0], Does.StartWith("C - "));
+            host.Run("ui.dialog.set", "SizeBox", "8");
+            Assert.That(MainWindowTestHost.PollUntil(() => dialog.PieceList.Items.Count == 2), Is.True, "the rest is free");
+            dialog.PieceList.SelectedIndex = 1;
+            host.Run("ui.dialog.answer", "Add partition");
+            Assert.That(dialog.PieceList.Items[1], Does.StartWith("New partition - "));
+            Assert.That(dialog.RenamedText.IsVisible, Is.False);
+            Assert.That(dialog.WriteButton.IsEnabled, Is.True, dialog.ProblemText.Text);
+            host.Run("ui.dialog.answer", "Write");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.State().Contains("Write and lose the files")), Is.True, "asks first");
+            host.Run("ui.dialog.answer", "Write and lose the files");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "D")), Is.True, host.Status + " " + host.Error);
+            Assert.That(host.Has("left", "C"), Is.True);
+
+            host.Run("ui.disk.partitions", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => Dialog(host) != null && Dialog(host) != dialog), Is.True, host.Error);
+            dialog = Dialog(host)!;
+            host.Run("ui.dialog.answer", "Delete partition");
+            Assert.That(MainWindowTestHost.PollUntil(() => dialog.RenamedText.IsVisible), Is.True);
+            Assert.That(dialog.RenamedText.Text, Does.StartWith("D will get another name"));
+            Assert.That(dialog.LostText.Text, Is.EqualTo("Everything in C will be lost."));
+        }
+
         [AvaloniaTest]
         public void ACmdHardDisk_TheSizeFollowsTheType_AndMovingIsSaidFirst()
         {

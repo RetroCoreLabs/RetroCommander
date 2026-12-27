@@ -196,6 +196,12 @@ namespace RetroCommander.Cli
                 _out.WriteLine("moving " + string.Join(", ", moved) + " with their files to close the gap; do not stop this");
             }
 
+            IReadOnlyList<string> renamed = draft.ChangesNames();
+            for (int i = 0; i < renamed.Count; i++)
+            {
+                _out.WriteLine(renamed[i] + " gets another name, and the files stay in it: this disk names its partitions by their place");
+            }
+
             IReadOnlyList<string> left = draft.Write();
             if (left.Count > 0)
             {

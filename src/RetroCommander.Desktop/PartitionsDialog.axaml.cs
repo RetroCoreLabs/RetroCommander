@@ -162,6 +162,9 @@ public partial class PartitionsDialog : Window
         IReadOnlyList<string> moved = _draft.MovesFiles();
         MovedText.Text = string.Join(", ", moved) + " will be moved with the files, to close the gap. If this breaks off, for example by a power cut, a partition can be damaged.";
         MovedText.IsVisible = moved.Count > 0;
+        IReadOnlyList<string> renamed = _draft.ChangesNames();
+        RenamedText.Text = string.Join(", ", renamed) + " will get another name, and the files stay in it: this disk names its partitions by their place.";
+        RenamedText.IsVisible = renamed.Count > 0;
         WriteButton.IsEnabled = _draft.IsChanged && problems.Count == 0;
     }
 
