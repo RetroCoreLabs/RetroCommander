@@ -5,6 +5,8 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using System.IO;
+using System.Text;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
 
@@ -23,7 +25,7 @@ namespace RetroCommander.Core.Tests
             // The drivers registered by DriverFactoryBuilder.CreateWithAllDrivers, sorted, each once.
             string[] expected =
             {
-                ".adf", ".bsd", ".crt", ".d64", ".d71", ".d81", ".dhd", ".dmk", ".dsk", ".ffs", ".flp", ".hdd", ".hdf", ".ima",
+                ".adf", ".bsd", ".cpio", ".crt", ".d64", ".d71", ".d81", ".dhd", ".dmk", ".dsk", ".ffs", ".flp", ".hdd", ".hdf", ".ima",
                 ".imd", ".img", ".jvc", ".nd", ".ndf", ".ndfs", ".nord", ".p00", ".prg", ".t64", ".tap", ".ufs",
                 ".vdk", ".vfd", ".vhd"
             };
@@ -39,6 +41,31 @@ namespace RetroCommander.Core.Tests
         public void IsKnown_UsesTheDriverList(string fileName, bool expected)
         {
             Assert.That(KnownDiskImageTypes.IsKnown(fileName), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void IsImageFile_LooksInsideAFileWithoutAKnownExtension()
+        {
+            string folder = Directory.CreateTempSubdirectory("rc-known-").FullName;
+            try
+            {
+                string Write(string name, byte[] content)
+                {
+                    string path = Path.Combine(folder, name);
+                    File.WriteAllBytes(path, content);
+                    return path;
+                }
+
+                Assert.That(KnownDiskImageTypes.IsImageFile(Write("03", CpioSample.Make("List", "hello"))), Is.True);
+                Assert.That(KnownDiskImageTypes.IsImageFile(Write("README", Encoding.ASCII.GetBytes("Just some text.\n"))), Is.False);
+                Assert.That(KnownDiskImageTypes.IsImageFile(Write("empty", System.Array.Empty<byte>())), Is.False);
+                Assert.That(KnownDiskImageTypes.IsImageFile(Write("any.d64", new byte[10])), Is.True, "the extension is enough");
+                Assert.That(KnownDiskImageTypes.IsImageFile(Path.Combine(folder, "missing.d64")), Is.False);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
 
         [Test]
