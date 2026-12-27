@@ -514,6 +514,35 @@ namespace RetroCommander.Cli.Tests
             Assert.That(text.Trim(), Is.EqualTo("DH0/"));
         }
 
+        // The partitions of an Atari have letters by their place on the disk, and no name that can be set.
+        [Test]
+        public async Task Partition_OnAnAtariDisk_GoesByLetter()
+        {
+            string disk = Path.Combine(_dir, "atari.img");
+            string host = Path.Combine(_dir, "DATA");
+            File.WriteAllText(host, "hello");
+            await Run("new", disk, "--disk", "atari-hd-20m");
+            (int code, _, string err) = await Run("partition", "set", disk, "C", "--size", "6", "--yes");
+            Assert.That(code, Is.EqualTo(0), err);
+            (code, string text, err) = await Run("partition", "add", disk, "--size", "6");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(text, Does.Contain("added D"));
+            (_, text, _) = await Run("partition", "add", disk);
+            Assert.That(text, Does.Contain("added E"));
+            (code, _, err) = await Run("copy-in", host, disk + ":E");
+            Assert.That(code, Is.EqualTo(0), err);
+
+            (code, text, err) = await Run("partition", "list", disk);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(text, Does.Contain("C  kind=GEM").And.Contain("E  kind=GEM"));
+
+            (code, text, err) = await Run("partition", "remove", disk, "D", "--yes");
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(text, Does.Contain("removed D").And.Contain("E gets another name"));
+            (_, text, _) = await Run("ls", disk + ":D");
+            Assert.That(text, Does.Contain("DATA"));
+        }
+
         [Test]
         public async Task Partition_OnADiskWithoutATable_SaysSo()
         {

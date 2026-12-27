@@ -96,6 +96,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 | Amiga Unix boot floppy | Commodore Amiga (Amiga Unix) | `.adf` | ✅ | — | — |
 | Amiga Unix install tape (index.tape) | Commodore Amiga (Amiga Unix) | `.tape` | ✅ | — | — |
 | Atari ST floppy images (.st) | Atari ST | `.st` | ✅ | ✅ | ✅ |
+| Atari ST hard disk images | Atari ST | `.img` | ✅ | ✅ | ✅ |
 | Atari ST packed floppy images (.msa) | Atari ST | `.msa` | ✅ | ✅ | ✅ |
 | Berkeley Fast File System (FFS/UFS) | — | `.ffs .ufs .img .dsk` | ✅ | — | — |
 | CMD hard disk image (DHD) | Commodore 64, Commodore 128 | `.dhd` | ✅ | ✅ | ✅ |

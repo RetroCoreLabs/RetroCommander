@@ -216,6 +216,51 @@ namespace RetroCommander.Core.Tests
             Assert.That(driver.ListDirectory("/"), Has.Length.EqualTo(3));
         }
 
+        // Partitions of an Atari have no name: TOS gives them letters by their place on the disk.
+        [Test]
+        public void AnAtariHardDisk_ShowsLetters_AndSaysWhichOnesChange()
+        {
+            AtariHardDiskDriverProvider provider = new AtariHardDiskDriverProvider();
+            MemoryStream stream = new MemoryStream();
+            provider.CreateBlank("atari-hd-20m", new Dictionary<string, string>(), stream);
+            stream.Position = 0;
+            using IFileSystemDriver driver = provider.Mount(stream, readOnly: false, "atari-hd-20m");
+            using DriverAdapterFileSystemPanel panel = new DriverAdapterFileSystemPanel("test", driver, "file:///atari");
+            Assert.That(PartitionDraft.WhyNot(panel), Is.Null);
+            PartitionDraft draft = PartitionDraft.Open(panel)!;
+            Assert.That(draft.NameOf(draft.Partitions[0]), Is.EqualTo("C"));
+            Assert.That(draft.Unit, Is.EqualTo("MB"));
+            Assert.That(draft.InUnit(6 * Megabyte + 65536), Is.EqualTo("6.0625"), "one step of the table, whole");
+
+            draft.Resize(draft.Partitions[0], 6 * Megabyte);
+            DraftPartition second = draft.Add(draft.Pieces()[^1], 6 * Megabyte);
+            Assert.That(draft.NameOf(second), Is.EqualTo("New partition"));
+            DraftPartition third = draft.Add(draft.Pieces()[^1], 6 * Megabyte);
+            Assert.That(draft.NameOf(third), Is.EqualTo("New partition 2"));
+            Assert.That(draft.Problems(), Is.Empty);
+            Assert.That(draft.LosesFiles(), Is.EqualTo(new[] { "C" }));
+            Assert.That(draft.ChangesNames(), Is.Empty);
+            Assert.That(draft.Write(), Is.Empty);
+            Assert.That(draft.NameOf(second), Is.EqualTo("D"), "the letter it got");
+            Assert.That(draft.NameOf(third), Is.EqualTo("E"));
+            driver.WriteFile("/E/KEEP.TXT", new byte[] { 7 });
+
+            draft.Remove(draft.Find("d")!);
+            Assert.That(draft.LosesFiles(), Is.EqualTo(new[] { "D" }));
+            Assert.That(draft.ChangesNames(), Is.EqualTo(new[] { "E" }));
+            draft.Write();
+            Assert.That(driver.ReadFile("/D/KEEP.TXT"), Is.EqualTo(new byte[] { 7 }), "the files stay and the letter changes");
+            Assert.That(draft.NameOf(draft.Partitions[1]), Is.EqualTo("D"));
+
+            // A new one in the gap: it is last in the draft but second on the disk.
+            DraftPartition between = draft.Add(System.Linq.Enumerable.First(draft.Pieces(), static p => p.IsFree), 5 * Megabyte);
+            Assert.That(draft.ChangesNames(), Is.EqualTo(new[] { "D" }));
+            Assert.That(draft.Write(), Is.Empty);
+            Assert.That(draft.NameOf(between), Is.EqualTo("D"));
+            Assert.That(driver.ListDirectory("/D"), Is.Empty);
+            Assert.That(driver.ReadFile("/E/KEEP.TXT"), Is.EqualTo(new byte[] { 7 }));
+        }
+
         private static DraftPartition AddLast(PartitionDraft draft, long size, string name)
         {
             IReadOnlyList<DraftPiece> pieces = draft.Pieces();
