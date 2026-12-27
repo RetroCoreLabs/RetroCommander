@@ -44,6 +44,7 @@ namespace RetroCommander.Core.Services
             factory.Register(new S5DriverProvider());                   // UNIX System V (s5), such as the root floppy of Amiga Unix
             factory.Register(new AmigaUnixBootDriverProvider());        // Boot floppy of Amiga Unix: its loader and kernel
             factory.Register(new CpioDriverProvider());                 // Unix cpio archives, such as the files of the Amiga Unix install tape
+            factory.Register(new AmigaUnixTapeDriverProvider());        // A whole Amiga Unix install tape, through its index.tape
             factory.Register(new LhaDriverProvider());                  // LhA archives (.lha), such as WHDLoad installs
             // CP/M: C128/C64 on D64/D71/D81, Kaypro .img, Amstrad CPC .dsk, CP/M-86 PC floppies.
             // It shares extensions with the Commodore, Dragon and PC floppy drivers; the
