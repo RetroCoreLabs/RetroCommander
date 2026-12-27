@@ -2569,7 +2569,9 @@ public partial class MainWindow : Window
         else
         {
             // Check if it's a disk image - if so, mount it
-            if (vm.Entry != null && IsDiskImage(vm.Entry.Name))
+            // Only a file in a folder of this computer can be looked into; the path of one inside a disk means nothing here.
+            if (vm.Entry != null && (IsDiskImage(vm.Entry.Name)
+                || (panel is NativeFileSystemPanel && KnownDiskImageTypes.IsImageFile(Path.Combine(panel.CurrentPath, vm.Entry.Name)))))
                 await MountDiskImageAsync(vm.Entry, sourceIsLeft: left);
             return;
         }
@@ -3246,7 +3248,7 @@ File Viewer (F3):
         scores.Dispose();
 
         // An unsure detection shows the dialog, and so does a disk with partitions to pick from.
-        bool showGenericDialog = maxConfidence < 0.8f || detectionConfidences.Count == 0
+        bool showGenericDialog = maxConfidence < KnownDiskImageTypes.SureEnough || detectionConfidences.Count == 0
             || PartitionChoice.IsNeededFor(detectedType, fullPath);
 
         if (showGenericDialog)
@@ -3693,7 +3695,7 @@ File Viewer (F3):
         // Recents lists the disk images mounted lately, by their file, so a click mounts that image again. A mount
         // that is not an image file (a server) is not a recent image.
         string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
-        if (File.Exists(imagePath) && IsDiskImage(Path.GetFileName(imagePath)))
+        if (KnownDiskImageTypes.IsImageFile(imagePath))
             NavigationSidebar.ViewModel.AddRecentItem(Path.GetFullPath(imagePath), fileSystemType);
 
         // A pane that shows it was filled before its name was in the list.
@@ -3754,7 +3756,7 @@ File Viewer (F3):
             if (panel == null)
             {
                 string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
-                if (File.Exists(imagePath) && IsDiskImage(Path.GetFileName(imagePath)))
+                if (KnownDiskImageTypes.IsImageFile(imagePath))
                 {
                     await MountImageFileAsync(Path.GetFullPath(imagePath), toLeft);
                     return;
@@ -4019,7 +4021,7 @@ File Viewer (F3):
             // and the guard against mounting twice at once). It goes to the panel the user chose
             // ("Open in Left/Right Panel"), else the active one; the old copy of this code always
             // used the active panel and ignored that choice for disk images.
-            if (File.Exists(actualPath) && IsDiskImage(Path.GetFileName(actualPath)))
+            if (KnownDiskImageTypes.IsImageFile(actualPath))
             {
                 await MountImageFileAsync(actualPath, toLeft);
                 return; // Never navigate into an image file

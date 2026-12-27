@@ -93,6 +93,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 |---|---|---|:-:|:-:|:-:|
 | Amiga floppy images (ADF, AmigaDOS OFS and FFS) | Commodore Amiga | `.adf` | ✅ | ✅ | ✅ |
 | Amiga hard disk images (HDF, with or without a partition table) | Commodore Amiga | `.hdf` | ✅ | ✅ | ✅ |
+| Amiga Unix boot floppy | Commodore Amiga (Amiga Unix) | `.adf` | ✅ | — | — |
 | Berkeley Fast File System (FFS/UFS) | — | `.ffs .ufs .img .dsk` | ✅ | — | — |
 | CMD hard disk image (DHD) | Commodore 64, Commodore 128 | `.dhd` | ✅ | ✅ | ✅ |
 | Commodore CRT cartridge image | Commodore 64 | `.crt` | ✅ | — | — |
@@ -105,8 +106,11 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 | Dragon 32/64 DSK/JVC disk images (35/40/80 tracks, DragonDOS) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dsk .jvc` | ✅ | ✅ | ✅ |
 | Dragon 32/64 VDK disk images (40/80 tracks, DragonDOS) | Dragon 32, Dragon 64 | `.vdk` | ✅ | ✅ | ✅ |
 | Dragon and Color Computer DMK disk images (DragonDOS, DECB, OS-9) | Dragon 32, Dragon 64, TRS-80 Color Computer | `.dmk` | ✅ | ✅ | ✅ |
+| LhA archive (also WHDLoad installs) | Commodore Amiga | `.lha .lzh` | ✅ | — | — |
 | Nord Disk File System | Norsk Data ND-100, Norsk Data ND-500 | `.nd .ndfs .nord .ndf` | ✅ | ✅ | ✅ |
 | PC floppy disk images (360KB-2.88MB, FAT12/FAT16) | IBM PC | `.img .ima .vfd .flp .hdd .vhd` | ✅ | ✅ | ✅ |
+| Unix cpio archive (also packed with compress) | Unix, Commodore Amiga (Amiga Unix) | `.cpio` | ✅ | — | — |
+| Unix System V disk (s5) | Commodore Amiga (Amiga Unix) | `.adf .img` | ✅ | — | — |
 | UNIX V7 filesystem (1979) | — | `.bsd .img .dsk` | ✅ | — | — |
 <!-- end of generated table -->
 
