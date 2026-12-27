@@ -141,10 +141,88 @@ namespace RetroCommander.Core.Tests
         [TestCase("20", 20 * Megabyte)]
         [TestCase("1.5", 3 * Megabyte / 2)]
         [TestCase("1,5", 3 * Megabyte / 2)]
+        [TestCase("120 kb", 120 * 1024)]
         [TestCase("0", null)]
         [TestCase("-3", null)]
         [TestCase("many", null)]
-        public void ATypedSize_IsInMegabytes(string typed, long? bytes) => Assert.That(PartitionDraft.FromMegabytes(typed), Is.EqualTo(bytes));
+        public void ATypedSize_IsInMegabytes_UnlessItSaysOtherwise(string typed, long? bytes) => Assert.That(PartitionDraft.ParseSize(typed, "MB"), Is.EqualTo(bytes));
+
+        // Files on a 1581 floppy lie beside its partitions, so the disk is not only partitions and free room.
+        [Test]
+        public void A1581Floppy_IsMeasuredInKB_AndAPartitionIsMadeBesideItsFiles()
+        {
+            CommodoreDiskDriverProvider provider = new CommodoreDiskDriverProvider();
+            MemoryStream stream = new MemoryStream();
+            stream.Write(provider.CreateBlank("cbm-d81", new Dictionary<string, string>()));
+            stream.Position = 0;
+            using IFileSystemDriver driver = provider.Mount(stream, readOnly: false, "cbm-d81");
+            driver.WriteFile("/LETTER", new byte[600]);
+            using DriverAdapterFileSystemPanel panel = new DriverAdapterFileSystemPanel("test", driver, "file:///floppy");
+            Assert.That(PartitionDraft.WhyNot(panel), Is.Null);
+            PartitionDraft draft = PartitionDraft.Open(panel)!;
+            Assert.That(draft.Unit, Is.EqualTo("KB"));
+
+            IReadOnlyList<DraftPiece> pieces = draft.Pieces();
+            DraftPiece taken = System.Linq.Enumerable.First(pieces, static p => p.IsTaken);
+            Assert.That(taken.IsFree, Is.False);
+            Assert.Throws<ArgumentException>(() => draft.Add(taken, 120 * 1024));
+
+            DraftPiece free = System.Linq.Enumerable.First(pieces, static p => p.IsFree && p.Size >= 200 * 1024);
+            DraftPartition partition = draft.Add(free, 125 * 1024);
+            Assert.That(draft.InUnit(partition.Size), Is.EqualTo("120"), "whole tracks");
+            draft.Set(partition, draft.Table.NameSetting, "LETTER");
+            Assert.That(draft.Problems(), Is.Not.Empty, "a file has that name");
+            draft.Set(partition, draft.Table.NameSetting, "WORK");
+            Assert.That(draft.Problems(), Is.Empty);
+            Assert.That(draft.Write(), Is.Empty);
+            driver.WriteFile("/WORK/NOTE", new byte[] { 5 });
+            Assert.That(driver.ReadFile("/LETTER"), Has.Length.EqualTo(600), "the file beside it is whole");
+            Assert.That(driver.ListDirectory("/WORK"), Has.Length.EqualTo(1));
+        }
+
+        // A CMD hard disk keeps no gaps: what lies behind a deleted partition is moved down, files and all.
+        [Test]
+        public void ACmdHardDisk_MovesTheLaterPartitions_AndATypeBringsItsSize()
+        {
+            CmdHdDriverProvider provider = new CmdHdDriverProvider();
+            MemoryStream stream = new MemoryStream();
+            provider.CreateBlank("cmd-hd", new Dictionary<string, string>(), stream);
+            stream.Position = 0;
+            using IFileSystemDriver driver = provider.Mount(stream, readOnly: false, "cmd-hd");
+            using DriverAdapterFileSystemPanel panel = new DriverAdapterFileSystemPanel("test", driver, "file:///cmd");
+            PartitionDraft draft = PartitionDraft.Open(panel)!;
+            draft.Resize(draft.Partitions[0], Megabyte);
+            AddLast(draft, 2 * Megabyte, "GAMES");
+            DraftPartition floppy = AddLast(draft, Megabyte, "EMU");
+            draft.Set(floppy, "type", "1581");
+            Assert.That(draft.HasOneSize(floppy), Is.True);
+            Assert.That(draft.InUnit(floppy.Size), Is.EqualTo("800"));
+            AddLast(draft, Megabyte, "WORK");
+            Assert.That(draft.Problems(), Is.Empty);
+            Assert.That(draft.MovesFiles(), Is.Empty);
+            draft.Write();
+
+            byte[] content = new byte[70000];
+            new Random(1).NextBytes(content);
+            driver.WriteFile("/EMU/ONE", content);
+            driver.WriteFile("/WORK/TWO", content);
+            draft = PartitionDraft.Open(panel)!;
+            draft.Remove(draft.Find("GAMES")!);
+            Assert.That(draft.LosesFiles(), Is.EqualTo(new[] { "GAMES" }));
+            Assert.That(draft.MovesFiles(), Is.EqualTo(new[] { "EMU", "WORK" }));
+            draft.Write();
+            Assert.That(driver.ReadFile("/EMU/ONE").AsSpan(0, content.Length).SequenceEqual(content), Is.True);
+            Assert.That(driver.ReadFile("/WORK/TWO").AsSpan(0, content.Length).SequenceEqual(content), Is.True);
+            Assert.That(driver.ListDirectory("/"), Has.Length.EqualTo(3));
+        }
+
+        private static DraftPartition AddLast(PartitionDraft draft, long size, string name)
+        {
+            IReadOnlyList<DraftPiece> pieces = draft.Pieces();
+            DraftPartition added = draft.Add(pieces[^1], size);
+            draft.Set(added, draft.Table.NameSetting, name);
+            return added;
+        }
 
         [Test]
         public void ADiskWithoutATable_SaysWhyNot()

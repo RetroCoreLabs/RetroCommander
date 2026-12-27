@@ -147,10 +147,9 @@ namespace RetroCommander.Core.Tests
                     // SYSTEM user, and the NDFS driver lists users at the top level. A disk with a
                     // partition table has its partition there, and that one is empty.
                     var root = driver.ListDirectory("/");
-                    if (root.Length == 1 && choices[i].FileSystemType == "Amiga-HD")
+                    if (root.Length == 1 && driver is IPartitionEditor)
                     {
-                        Assert.That(root[0].Name, Is.EqualTo("DH0"), layout.Id);
-                        root = driver.ListDirectory("/DH0");
+                        root = driver.ListDirectory("/" + root[0].Name);
                     }
 
                     if (choices[i].FileSystemType == "NDFS")

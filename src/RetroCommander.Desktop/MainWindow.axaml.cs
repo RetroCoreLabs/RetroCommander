@@ -2120,7 +2120,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private static bool HasPartitionEditor(IFileSystemPanel? panel) => panel is DriverAdapterFileSystemPanel { Driver: IPartitionEditor };
+    private static bool CanChangePartitions(IFileSystemPanel? panel) => panel != null && PartitionDraft.WhyNot(panel) == null;
 
     /// <summary>
     /// Opens the partition window for the disk in a pane, and shows the new partitions after they are written.
@@ -2397,13 +2397,13 @@ public partial class MainWindow : Window
 
         // "Partitions..." only where the disk's driver can change them.
         if (PartitionsMenuItem != null)
-            PartitionsMenuItem.IsVisible = HasPartitionEditor(activePanel);
+            PartitionsMenuItem.IsVisible = CanChangePartitions(activePanel);
 
         if (LeftPartitionsMenuItem != null)
-            LeftPartitionsMenuItem.IsVisible = HasPartitionEditor(_leftPanel);
+            LeftPartitionsMenuItem.IsVisible = CanChangePartitions(_leftPanel);
 
         if (RightPartitionsMenuItem != null)
-            RightPartitionsMenuItem.IsVisible = HasPartitionEditor(_rightPanel);
+            RightPartitionsMenuItem.IsVisible = CanChangePartitions(_rightPanel);
     }
 
     /// <summary>

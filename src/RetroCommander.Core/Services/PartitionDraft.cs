@@ -24,6 +24,7 @@ namespace RetroCommander.Core.Services
     /// </remarks>
     public sealed class PartitionDraft
     {
+        private const long Kilobyte = 1024;
         private const long Megabyte = 1024 * 1024;
 
         private readonly IPartitionEditor _editor;
@@ -40,6 +41,16 @@ namespace RetroCommander.Core.Services
         /// Gets the table as it is on the disk.
         /// </summary>
         public PartitionTableDescription Table { get; private set; }
+
+        /// <summary>
+        /// Gets the unit sizes are shown and typed in, <c>KB</c> or <c>MB</c>.
+        /// </summary>
+        /// <remarks>
+        /// Two decimals of a MB are too coarse for a table with small steps: a 1581 partition grows by 10 KB.
+        /// </remarks>
+        public string Unit => UnitBytes == Kilobyte ? "KB" : "MB";
+
+        private long UnitBytes => Table.Step < 256 * Kilobyte ? Kilobyte : Megabyte;
 
         /// <summary>
         /// Gets the partitions as they are to be, in the order of the table.
@@ -104,7 +115,7 @@ namespace RetroCommander.Core.Services
         }
 
         /// <summary>
-        /// Gives the partitions and the free room between them.
+        /// Gives the partitions, the free room between them and the room other things take, such as files beside the partitions.
         /// </summary>
         /// <returns>
         /// The pieces in the order they have on the disk.
@@ -113,11 +124,13 @@ namespace RetroCommander.Core.Services
         {
             List<DraftPiece> pieces = new List<DraftPiece>();
             long at = Table.FirstByte;
-            foreach (DraftPartition partition in _partitions.OrderBy(static p => p.Start))
+            IEnumerable<DraftPiece> used = _partitions.Select(static p => new DraftPiece(p.Start, p.Size, p))
+                .Concat(Table.Pieces.Where(static p => p.IsTaken).Select(static p => new DraftPiece(p.Start, p.Size, null) { IsTaken = true }));
+            foreach (DraftPiece piece in used.OrderBy(static p => p.Start))
             {
-                AddFree(pieces, at, partition.Start);
-                pieces.Add(new DraftPiece(partition.Start, partition.Size, partition));
-                at = Math.Max(at, partition.Start + partition.Size);
+                AddFree(pieces, at, piece.Start);
+                pieces.Add(piece);
+                at = Math.Max(at, piece.Start + piece.Size);
             }
 
             AddFree(pieces, at, Table.EndByte);
@@ -131,25 +144,27 @@ namespace RetroCommander.Core.Services
         /// The free piece.
         /// </param>
         /// <param name="size">
-        /// The size in bytes; rounded down to what the table can hold, and never more than the piece.
+        /// The size in bytes. It is made to fit the table: rounded down, never more than the piece, and the nearest one that the
+        /// type of a new partition can have.
         /// </param>
         /// <returns>
         /// The new partition, which is formatted when the changes are written.
         /// </returns>
         public DraftPartition Add(DraftPiece piece, long size)
         {
-            if (piece.Partition != null)
+            if (!piece.IsFree)
             {
                 throw new ArgumentException("this is not free room", nameof(piece));
             }
 
-            DraftPartition added = new DraftPartition(null, piece.Start, Rounded(Math.Min(size, piece.Size))) { Format = true };
+            DraftPartition added = new DraftPartition(null, piece.Start, 0) { Format = true };
             for (int i = 0; i < Table.Settings.Count; i++)
             {
                 added.Settings[Table.Settings[i].Id] = Table.Settings[i].Default;
             }
 
             added.Settings[Table.NameSetting] = FreeName(added.Settings[Table.NameSetting]);
+            added.Size = Nearest(added, Math.Min(size, piece.Size));
             _partitions.Add(added);
             return added;
         }
@@ -177,12 +192,24 @@ namespace RetroCommander.Core.Services
         public void Resize(DraftPartition partition, long size)
         {
             bool lost = IsLost(partition);
-            partition.Size = Rounded(size);
+            PartitionSizeRule? rule = RuleOf(partition);
+            partition.Size = rule == null ? Rounded(size) : HasOneSize(partition) ? rule.Minimum : size / rule.Step * rule.Step;
             FormatWhenLost(partition, lost);
         }
 
         /// <summary>
-        /// Gives a setting of a partition another value.
+        /// Says whether the type of a partition has only one size, such as a 1541 partition of a CMD hard disk.
+        /// </summary>
+        /// <param name="partition">
+        /// The partition.
+        /// </param>
+        /// <returns>
+        /// <c>true</c> when the size cannot be chosen.
+        /// </returns>
+        public bool HasOneSize(DraftPartition partition) => RuleOf(partition) is { } rule && rule.Minimum == rule.Maximum;
+
+        /// <summary>
+        /// Gives a setting of a partition another value. Its size changes with it when the value allows only other sizes.
         /// </summary>
         /// <param name="partition">
         /// The partition.
@@ -202,6 +229,12 @@ namespace RetroCommander.Core.Services
 
             bool lost = IsLost(partition);
             partition.Settings[id] = value;
+            if (Table.SizeRules.Any(r => r.Setting == id))
+            {
+                // Another type can have other sizes, so the size goes along with it.
+                partition.Size = Nearest(partition, partition.Size);
+            }
+
             FormatWhenLost(partition, lost);
         }
 
@@ -286,15 +319,33 @@ namespace RetroCommander.Core.Services
         }
 
         /// <summary>
+        /// Gives the partitions that are moved with their files when the changes are written, because the table keeps no gaps.
+        /// </summary>
+        /// <remarks>
+        /// When writing breaks off, for example by a power cut, the partition that is being moved can be damaged.
+        /// </remarks>
+        /// <returns>
+        /// Their names as they are on the disk now, in the order of the table.
+        /// </returns>
+        public IReadOnlyList<string> MovesFiles()
+        {
+            IReadOnlyList<int> moved = _editor.CheckPartitions(Plan()).MovesFiles;
+            return Table.Pieces.Where(p => p.Number > 0 && moved.Contains(p.Number)).Select(p => p.Settings[Table.NameSetting]).ToList();
+        }
+
+        /// <summary>
         /// Writes the changes and formats the partitions that are marked for it.
         /// </summary>
+        /// <param name="progress">
+        /// Gets the part that is done, from 0 to 1, when files are moved; it is not called otherwise.
+        /// </param>
         /// <returns>
         /// The names of the partitions that were to be formatted but are of a kind that cannot be formatted here.
         /// </returns>
         /// <exception cref="ArgumentException">
         /// Thrown when <see cref="Problems"/> has something. Nothing was written.
         /// </exception>
-        public IReadOnlyList<string> Write()
+        public IReadOnlyList<string> Write(IProgress<double>? progress = null)
         {
             IReadOnlyList<string> problems = Problems();
             if (problems.Count > 0)
@@ -302,15 +353,15 @@ namespace RetroCommander.Core.Services
                 throw new ArgumentException(problems[0]);
             }
 
-            // After writing, the partition at place i of the plan has the number i + 1. Without a change in the table it has the
-            // number it had.
+            // Writing can give the partitions other numbers; the check knows them.
             bool rewritten = TableIsChanged;
+            IReadOnlyList<int> numbers = rewritten ? _editor.CheckPartitions(Plan()).Numbers : _partitions.ConvertAll(static p => p.Number);
             List<(int Number, DraftPartition Partition)> format = new List<(int, DraftPartition)>();
             for (int i = 0; i < _partitions.Count; i++)
             {
                 if (_partitions[i].Format)
                 {
-                    format.Add((rewritten ? i + 1 : _partitions[i].Number, _partitions[i]));
+                    format.Add((numbers[i], _partitions[i]));
                 }
             }
 
@@ -319,7 +370,7 @@ namespace RetroCommander.Core.Services
             {
                 if (rewritten)
                 {
-                    _editor.WritePartitions(Plan());
+                    _editor.WritePartitions(Plan(), progress);
                 }
 
                 PartitionTableDescription now = ReadAgain();
@@ -346,29 +397,43 @@ namespace RetroCommander.Core.Services
         }
 
         /// <summary>
-        /// Shows a size in MB, for reading and for typing in again.
+        /// Shows a size in the unit of this disk, for reading and for typing in again.
         /// </summary>
         /// <param name="bytes">
         /// The size in bytes.
         /// </param>
         /// <returns>
-        /// The number of MB, with at most two decimals and a point.
+        /// The number without the unit, with at most two decimals and a point.
         /// </returns>
-        public static string ToMegabytes(long bytes) => ((decimal)bytes / Megabyte).ToString("0.##", CultureInfo.InvariantCulture);
+        public string InUnit(long bytes) => ((decimal)bytes / UnitBytes).ToString("0.##", CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// Reads a size typed in MB.
+        /// Reads a typed size.
         /// </summary>
         /// <param name="text">
-        /// The number, with a point or a comma for decimals.
+        /// The number, with a point or a comma for decimals. KB or MB may follow it.
+        /// </param>
+        /// <param name="unit">
+        /// The unit of a number without one, <c>KB</c> or <c>MB</c>.
         /// </param>
         /// <returns>
         /// The size in bytes, or <c>null</c> when it is not a size.
         /// </returns>
-        public static long? FromMegabytes(string text)
+        public static long? ParseSize(string text, string unit)
         {
-            bool number = decimal.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal megabytes);
-            return number && megabytes > 0 && megabytes <= long.MaxValue / Megabyte ? (long)(megabytes * Megabyte) : null;
+            string number = text.Trim();
+            foreach (string named in new[] { "KB", "MB" })
+            {
+                if (number.EndsWith(named, StringComparison.OrdinalIgnoreCase))
+                {
+                    unit = named;
+                    number = number.Substring(0, number.Length - named.Length).TrimEnd();
+                }
+            }
+
+            long factor = unit == "KB" ? Kilobyte : Megabyte;
+            bool good = decimal.TryParse(number.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal size);
+            return good && size > 0 && size <= long.MaxValue / factor ? (long)(size * factor) : null;
         }
 
         private PartitionTableDescription ReadAgain()
@@ -396,11 +461,17 @@ namespace RetroCommander.Core.Services
             to = Rounded(to);
             if (to > from)
             {
-                pieces.Add(new DraftPiece(from, to - from, null));
+                pieces.Add(new DraftPiece(from, to - from, null)); // neither a partition nor taken: free
             }
         }
 
         private long Rounded(long bytes) => bytes / Table.Step * Table.Step;
+
+        // The sizes that go with the type of a partition, or null when the table's own step and smallest size say it all.
+        private PartitionSizeRule? RuleOf(DraftPartition partition) => Table.SizeRules.FirstOrDefault(r => partition.Setting(r.Setting) == r.Value);
+
+        private long Nearest(DraftPartition partition, long size)
+            => RuleOf(partition) is { } rule ? Math.Clamp(size / rule.Step * rule.Step, rule.Minimum, rule.Maximum) : Rounded(size);
 
         // Whether what is on the disk now cannot be read any more in the partition as it is to be.
         private bool IsLost(DraftPartition partition)
@@ -423,7 +494,7 @@ namespace RetroCommander.Core.Services
         {
             string letters = wanted.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
             string name = wanted;
-            for (int i = 0; Find(name) != null; i++)
+            for (int i = 0; Find(name) != null || Table.NamesInUse.Contains(name, StringComparer.OrdinalIgnoreCase); i++)
             {
                 name = letters + i.ToString(CultureInfo.InvariantCulture);
             }
@@ -505,7 +576,7 @@ namespace RetroCommander.Core.Services
     }
 
     /// <summary>
-    /// A partition, or free room.
+    /// A partition, free room, or room that something else takes.
     /// </summary>
     /// <param name="Start">
     /// The first byte.
@@ -514,7 +585,18 @@ namespace RetroCommander.Core.Services
     /// The size in bytes.
     /// </param>
     /// <param name="Partition">
-    /// The partition, or <c>null</c> for free room.
+    /// The partition, or <c>null</c>.
     /// </param>
-    public sealed record DraftPiece(long Start, long Size, DraftPartition? Partition);
+    public sealed record DraftPiece(long Start, long Size, DraftPartition? Partition)
+    {
+        /// <summary>
+        /// Gets a value indicating whether the room is in use without being a partition, such as by files beside the partitions.
+        /// </summary>
+        public bool IsTaken { get; init; }
+
+        /// <summary>
+        /// Gets a value indicating whether a partition can be made here.
+        /// </summary>
+        public bool IsFree => Partition == null && !IsTaken;
+    }
 }

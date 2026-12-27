@@ -427,9 +427,9 @@ namespace RetroCommander.Cli.Tests
                 Assert.That(code, Is.EqualTo(0), id + ": " + err);
                 Assert.That(new FileInfo(disk).Length, Is.EqualTo(all[i].Layout.SizeBytes), id);
 
-                // The first level of a disk with a partition table holds only its partitions.
+                // The first level of a disk with a partition table holds only its partitions. A new disk has one, and nothing else.
                 (_, string top, _) = await Run("ls", disk, "--as", id);
-                string target = top.Trim() == "DH0/" ? disk + ":DH0" : disk;
+                string target = top.Trim().EndsWith('/') ? disk + ":" + top.Trim().TrimEnd('/') : disk;
                 (code, string copied, err) = await Run("copy-in", host, target, "--as", id);
                 Assert.That(code, Is.EqualTo(0), id + " copy-in: " + err);
 

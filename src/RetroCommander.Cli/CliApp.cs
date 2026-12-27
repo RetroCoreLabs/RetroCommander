@@ -51,6 +51,7 @@ namespace RetroCommander.Cli
             "  partition list DISK              the partitions of a hard disk, the free room and the settings\n" +
             "  partition add DISK [--size MB] [--set NAME=VALUE]... [--unformatted]\n" +
             "                                   a new partition, formatted; without --size it fills the largest free piece\n" +
+            "                                   (a size is in MB; 120KB is also understood)\n" +
             "  partition set DISK NAME [--size MB] [--set NAME=VALUE]...\n" +
             "                                   change a partition; another size empties it\n" +
             "  partition format DISK NAME [--set NAME=VALUE]...\n" +
