@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using RetroCommander.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -123,7 +124,7 @@ namespace RetroCommander.Desktop.ViewModels
                     if (!Enum.TryParse(r.OriginType, out SidebarItemType originType))
                         originType = SidebarItemType.UserFolder;
 
-                    var item = SidebarItemViewModel.CreateFavorite(r.Name, r.Path, r.FilesystemType, originType);
+                    var item = SidebarItemViewModel.CreateFavorite(r.Name, FileUrn.Repair(r.Path), r.FilesystemType, originType);
                     FavoritesSection.Items.Add(item);
                 }
             }

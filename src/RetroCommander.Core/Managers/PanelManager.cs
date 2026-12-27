@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using System.Threading;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 
@@ -144,6 +145,7 @@ public class PanelManager
     /// </summary>
     internal string GetNextPanelId()
     {
-        return $"panel-{_nextPanelId++}";
+        // A disk image is opened away from the window's thread, which can ask for a number at the same time.
+        return $"panel-{Interlocked.Increment(ref _nextPanelId) - 1}";
     }
 }

@@ -499,8 +499,12 @@ public partial class MainWindow : Window
         UpdateConnectionUi(left);
     }
 
+    private bool _isClosed;
+
     private void OnClosedUnmountAll(object? sender, EventArgs e)
     {
+        _isClosed = true;
+
         // Panels that are not mounts (servers, for example) are closed here; mounts below.
         IFileSystemPanel? left = _leftPanel;
         IFileSystemPanel? right = _rightPanel;
@@ -718,7 +722,7 @@ public partial class MainWindow : Window
 
             // Mount My Documents on left
             var docsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            var docsUrn = "file:///" + docsPath.Replace("\\", "/");
+            var docsUrn = FileUrn.FromPath(docsPath);
 
             SetStatus($"Mounting left: {docsPath}");
             SetPane(left: true, await _factory.CreatePanelAsync(docsUrn));
@@ -726,7 +730,7 @@ public partial class MainWindow : Window
 
             // Mount Temp on right
             var tempPath = System.IO.Path.GetTempPath();
-            var tempUrn = "file:///" + tempPath.Replace("\\", "/");
+            var tempUrn = FileUrn.FromPath(tempPath);
 
             SetStatus($"Mounting right: {tempPath}");
             SetPane(left: false, await _factory.CreatePanelAsync(tempUrn));
@@ -1818,6 +1822,14 @@ public partial class MainWindow : Window
             await panel.RefreshAsync();
     }
 
+    // The full path behind a sidebar item: a folder or file given as a path, or a disk image given as an address.
+    // An address of something that is not on this computer has no full path and is given back without its scheme.
+    private static string PathOfSidebarItem(string item)
+    {
+        string path = item.Contains("://", StringComparison.Ordinal) ? PathCleaner.ExtractFilePathFromUri(item) : item;
+        return Path.IsPathRooted(path) ? Path.GetFullPath(path) : path;
+    }
+
     /// <summary>
     /// Extracts the physical image file path from a panel's volume URN. Mounted disk images arrive
     /// either as "file:///E:/path/img.ndfs" or as "SCHEME://E:/path/img.ndfs" (e.g. ndfs://),
@@ -1867,8 +1879,13 @@ public partial class MainWindow : Window
 
             SetStatus($"Mounting '{entry.Name}' {modeLabel}...");
 
-            string urn = "file:///" + fullPath.Replace("\\", "/");
-            var newPanel = await _factory.CreatePanelAsync(urn, mode);
+            string urn = FileUrn.FromPath(fullPath);
+            var newPanel = await Task.Run(() => _factory.CreatePanelAsync(urn, mode));
+            if (_isClosed)
+            {
+                (newPanel as IDisposable)?.Dispose();
+                return;
+            }
 
             if (isLeft)
             {
@@ -2571,7 +2588,7 @@ public partial class MainWindow : Window
             // Check if it's a disk image - if so, mount it
             // Only a file in a folder of this computer can be looked into; the path of one inside a disk means nothing here.
             if (vm.Entry != null && (IsDiskImage(vm.Entry.Name)
-                || (panel is NativeFileSystemPanel && KnownDiskImageTypes.IsImageFile(Path.Combine(panel.CurrentPath, vm.Entry.Name)))))
+                || (panel is NativeFileSystemPanel && await IsImageFileAsync(Path.Combine(panel.CurrentPath, vm.Entry.Name)))))
                 await MountDiskImageAsync(vm.Entry, sourceIsLeft: left);
             return;
         }
@@ -3016,6 +3033,13 @@ File Viewer (F3):
         };
     }
 
+    // Looking into a file can mean unpacking an archive, so none of these three is done on the window's thread.
+    private static Task<bool> IsImageFileAsync(string path) => Task.Run(() => KnownDiskImageTypes.IsImageFile(path));
+
+    private static Task<List<LayoutOffer>> FindLayoutsAsync(string path) => Task.Run(() => LayoutChooser.Find(path));
+
+    private Task<Dictionary<string, float>> DetectFilesystemTypesAsync(string imagePath) => Task.Run(() => DetectFilesystemTypes(imagePath));
+
     // Helper: Detect filesystem types and return confidence scores
     // Uses RetroFS library directly through VolumeProviderFactory
     private Dictionary<string, float> DetectFilesystemTypes(string imagePath)
@@ -3084,7 +3108,11 @@ File Viewer (F3):
             }
 
             // Detect filesystem types
-            Dictionary<string, float> detectionConfidences = DetectFilesystemTypes(fullPath);
+            Dictionary<string, float> detectionConfidences = await DetectFilesystemTypesAsync(fullPath);
+            if (_isClosed)
+            {
+                return;
+            }
 
             string? urn = await ChooseMountUrnAsync(fullPath, detectionConfidences);
             if (urn == null)
@@ -3103,6 +3131,13 @@ File Viewer (F3):
             };
 
             var mountResult = await _mountManager.MountAsync(urn, mountOptions);
+            if (_isClosed)
+            {
+                // The window went away while the image was being read; nothing else would close the file.
+                _mountManager.UnmountAll();
+                return;
+            }
+
             if (mountResult.HasValue)
             {
                 var (mountPoint, panel) = mountResult.Value;
@@ -3123,7 +3158,7 @@ File Viewer (F3):
             // On mount failure, show generic dialog to allow retry
             try
             {
-                await RetryMountWithDialogAsync(fullPath, DetectFilesystemTypes(fullPath), toLeft);
+                await RetryMountWithDialogAsync(fullPath, await DetectFilesystemTypesAsync(fullPath), toLeft);
             }
             catch (Exception retryEx)
             {
@@ -3142,17 +3177,22 @@ File Viewer (F3):
     // recognises the image, so the older detection runs. A cancelled choice counts as handled.
     private async Task<bool> TryOpenByLayoutAsync(string fullPath, bool toLeft)
     {
-        List<LayoutOffer> offers = LayoutChooser.Find(fullPath);
+        List<LayoutOffer> offers = await FindLayoutsAsync(fullPath);
         List<CustomLayoutForm> forms = LayoutChooser.CustomForms();
         if (offers.Count == 0)
         {
             // No candidate. When the older detection knows the disk, it opens it as before. When
             // nothing knows it, the drivers' typed-in forms are the remaining way (RetroIO: the
             // driver's refusal on opening is the answer to "does this fit").
-            if (forms.Count == 0 || AnyDetected(DetectFilesystemTypes(fullPath)))
+            if (forms.Count == 0 || AnyDetected(await DetectFilesystemTypesAsync(fullPath)))
             {
                 return false;
             }
+        }
+
+        if (_isClosed)
+        {
+            return true;
         }
 
         const bool readOnly = false;
@@ -3261,7 +3301,7 @@ File Viewer (F3):
 
         // Auto-detect URN scheme based on file extension and detection
         string scheme = DetectUrnScheme(fullPath);
-        string urn = scheme + fullPath.Replace("\\", "/");
+        string urn = scheme == FileUrn.Prefix ? FileUrn.FromPath(fullPath) : scheme + fullPath.Replace("\\", "/");
         bool isNdfs = scheme == "ndfs://";
 
         // If using file:// scheme, use detection results
@@ -3652,9 +3692,9 @@ File Viewer (F3):
             SetStatus($"Navigating to {path}...");
 
             // Construct URN
-            var urn = path.StartsWith("file:///") || path.Contains("://")
+            var urn = path.Contains("://")
                 ? path
-                : "file:///" + path.Replace("\\", "/");
+                : FileUrn.FromPath(path);
 
             // Create panel for this path
             var panel = await _factory.CreatePanelAsync(urn);
@@ -3693,9 +3733,10 @@ File Viewer (F3):
         ShowMountCount();
 
         // Recents lists the disk images mounted lately, by their file, so a click mounts that image again. A mount
-        // that is not an image file (a server) is not a recent image.
+        // that is not an image file (a server) is not a recent image. The file has just been opened as an image, so it is
+        // not looked into again here, on the window's thread.
         string imagePath = PathCleaner.ExtractFilePathFromUri(urn);
-        if (KnownDiskImageTypes.IsImageFile(imagePath))
+        if (Path.IsPathRooted(imagePath) && File.Exists(imagePath))
             NavigationSidebar.ViewModel.AddRecentItem(Path.GetFullPath(imagePath), fileSystemType);
 
         // A pane that shows it was filled before its name was in the list.
@@ -3849,45 +3890,11 @@ File Viewer (F3):
                 // Strategy 2: Try matching by normalized file path
                 if (mountPoint == null)
                 {
-                    // Extract file path from sidebar item path
-                    string sidebarPath = e.Item.Path;
-                    if (sidebarPath.StartsWith("file:///"))
-                    {
-                        sidebarPath = sidebarPath.Substring(8).Replace("/", "\\");
-                    }
-                    else if (sidebarPath.Contains("://"))
-                    {
-                        // Extract path from URN schemes (ndfs://, bsd://, etc.)
-                        sidebarPath = PathCleaner.ExtractFilePathFromUri(sidebarPath).Replace("/", "\\");
-                    }
-
-                    // Normalize to absolute path
-                    if (Path.IsPathRooted(sidebarPath))
-                    {
-                        sidebarPath = Path.GetFullPath(sidebarPath);
-                    }
+                    string sidebarPath = PathOfSidebarItem(e.Item.Path);
 
                     // Try to find mount by matching file paths
                     mountPoint = _mountManager.MountPoints.Values.FirstOrDefault(mp =>
-                    {
-                        var mpPath = mp.Urn;
-                        if (mpPath.StartsWith("file:///"))
-                        {
-                            mpPath = mpPath.Substring(8).Replace("/", "\\");
-                        }
-                        else if (mpPath.Contains("://"))
-                        {
-                            mpPath = PathCleaner.ExtractFilePathFromUri(mpPath).Replace("/", "\\");
-                        }
-
-                        // Normalize to absolute path
-                        if (Path.IsPathRooted(mpPath))
-                        {
-                            mpPath = Path.GetFullPath(mpPath);
-                        }
-
-                        return string.Equals(mpPath, sidebarPath, StringComparison.OrdinalIgnoreCase);
-                    });
+                        string.Equals(PathOfSidebarItem(mp.Urn), sidebarPath, StringComparison.OrdinalIgnoreCase));
                 }
 
                 // Strategy 3: Try matching by display name (fallback)
@@ -3947,55 +3954,8 @@ File Viewer (F3):
                 }
             }
 
-            // Extract actual file path from URN if needed
-            string actualPath = e.Item.Path;
-            _logger?.LogInfo($"Extracting path from sidebar item: {actualPath}");
-
-            if (actualPath.StartsWith("file:///"))
-            {
-                // Extract path: file:///D:/path/file.img -> D:/path/file.img
-                actualPath = actualPath.Substring(8);
-                // Normalize separators
-                actualPath = actualPath.Replace("/", "\\");
-                // Ensure it's an absolute path with drive letter
-                if (!Path.IsPathRooted(actualPath) || string.IsNullOrEmpty(Path.GetPathRoot(actualPath)))
-                {
-                    // Try to resolve relative to current directory
-                    actualPath = Path.GetFullPath(actualPath);
-                }
-                else
-                {
-                    // Normalize to absolute path even if already rooted
-                    actualPath = Path.GetFullPath(actualPath);
-                }
-                _logger?.LogInfo($"Extracted from file:/// URN: {actualPath}");
-            }
-            else if (actualPath.Contains("://"))
-            {
-                // Extract path from other URN schemes (ndfs://, bsd://, etc.)
-                // Use PathCleaner instead of Uri.LocalPath to avoid path conversion issues
-                actualPath = PathCleaner.ExtractFilePathFromUri(actualPath);
-                _logger?.LogInfo($"Extracted from URN using PathCleaner: {actualPath}");
-                // Normalize separators
-                actualPath = actualPath.Replace("/", "\\");
-                // Ensure it's an absolute path
-                if (!Path.IsPathRooted(actualPath))
-                {
-                    actualPath = Path.GetFullPath(actualPath);
-                }
-                else
-                {
-                    // Normalize to absolute path even if already rooted
-                    actualPath = Path.GetFullPath(actualPath);
-                }
-                _logger?.LogInfo($"Normalized path: {actualPath}");
-            }
-            else
-            {
-                // Already a file path, ensure it's absolute
-                actualPath = Path.GetFullPath(actualPath);
-                _logger?.LogInfo($"Normalized direct path: {actualPath}");
-            }
+            string actualPath = PathOfSidebarItem(e.Item.Path);
+            _logger?.LogInfo($"Sidebar item {e.Item.Path} is {actualPath}");
 
             // Final check - ensure path exists and is absolute
             if (!Path.IsPathRooted(actualPath))

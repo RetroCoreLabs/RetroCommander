@@ -170,7 +170,7 @@ namespace RetroCommander.Cli
                 }
             }
 
-            string urn = IsUrn ? Disk : "file:///" + System.IO.Path.GetFullPath(Disk).Replace('\\', '/');
+            string urn = IsUrn ? Disk : FileUrn.FromPath(System.IO.Path.GetFullPath(Disk));
             if (options.Partition != null)
             {
                 urn += "#" + options.Partition;
@@ -352,7 +352,7 @@ namespace RetroCommander.Cli
             try
             {
                 IFileSystemDriver driver = choice.Provider.Mount(stream, readOnly, choice.Layout.Id);
-                string urn = "file:///" + System.IO.Path.GetFullPath(Disk).Replace('\\', '/');
+                string urn = FileUrn.FromPath(System.IO.Path.GetFullPath(Disk));
                 return new DriverAdapterFileSystemPanel("cli", driver, urn);
             }
             catch

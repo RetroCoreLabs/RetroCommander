@@ -39,7 +39,7 @@ namespace RetroCommander.Cli
             "                                   make a blank disk (DISK is an id or a name from new --list)\n" +
             "  ls DISK[:PATH] [-l]              list a folder on a disk\n" +
             "  info DISK                        what the disk is: format, size, free space, details\n" +
-            "  copy-out DISK:FILE [FOLDER]      copy a file off a disk into a folder (default: here)\n" +
+            "  copy-out DISK:FILE [FOLDER]      copy a file, or a folder with all in it, off a disk into a folder (default: here)\n" +
             "  copy-in FILE... DISK[:PATH]      copy host files onto a disk\n" +
             "  conversions DISK                 the conversions the disk offers for copy-in/copy-out\n" +
             "  copy-in/copy-out ... --convert ID [--set NAME=VALUE]...  convert the bytes on the way\n" +
@@ -469,7 +469,7 @@ namespace RetroCommander.Cli
             DiskTarget source = DiskTarget.Parse(o.Words[1]);
             if (source.Path == "/")
             {
-                throw new CliException("name the file to copy: DISK:FILE", usage: true);
+                throw new CliException("name the file or folder to copy: DISK:FILE", usage: true);
             }
             string folder = o.Words.Count == 3 ? o.Words[2] : ".";
             if (!Directory.Exists(folder))
@@ -483,7 +483,8 @@ namespace RetroCommander.Cli
                 IFileSystemEntry entry = await FindEntryAsync(panel, source.Path);
                 if (entry.IsDirectory)
                 {
-                    throw new CliException(source.Path + " is a folder; copy-out copies files");
+                    await CopyFolderOutAsync(panel, entry, Path.GetFullPath(folder), Conversion(panel, o, toHost: true));
+                    return;
                 }
                 NativeFileSystemPanel host = new NativeFileSystemPanel("host", Path.GetFullPath(folder));
                 await CopyAsync(entry, host, entry.FullPath, Path.GetFullPath(folder), Conversion(panel, o, toHost: true));
@@ -491,6 +492,27 @@ namespace RetroCommander.Cli
             finally
             {
                 source.Close(panel);
+            }
+        }
+
+        // A file that fails does not stop the rest; the command ends with an error when any did.
+        private async Task CopyFolderOutAsync(IFileSystemPanel panel, IFileSystemEntry folder, string hostFolder, ContentConversion? convert)
+        {
+            int failed = 0;
+            FolderCopy copy = new FolderCopy(new CopyOptions { Convert = convert }, (entry, result) =>
+            {
+                if (result.Skipped || result.Success)
+                {
+                    ReportCopy(entry, result, entry.FullPath, hostFolder);
+                    return;
+                }
+                failed++;
+                _err.WriteLine("error: " + entry.FullPath + ": " + result.ErrorMessage);
+            });
+            await copy.CopyAsync(panel, folder, hostFolder);
+            if (failed != 0)
+            {
+                throw new CliException(failed == 1 ? "1 file or folder was not copied" : failed + " files or folders were not copied");
             }
         }
 
@@ -536,14 +558,19 @@ namespace RetroCommander.Cli
         private async Task CopyAsync(IFileSystemEntry entry, IFileSystemPanel into, string from, string where, ContentConversion? convert)
         {
             CopyResult result = await new SmartFileOperations().CopyAsync(entry, into, new CopyOptions { Convert = convert });
+            if (!result.Skipped && !result.Success)
+            {
+                throw new CliException(from + ": " + result.ErrorMessage);
+            }
+            ReportCopy(entry, result, from, where);
+        }
+
+        private void ReportCopy(IFileSystemEntry entry, CopyResult result, string from, string where)
+        {
             if (result.Skipped)
             {
                 _out.WriteLine("skipped " + from + ": " + result.SkipReason);
                 return;
-            }
-            if (!result.Success)
-            {
-                throw new CliException(from + ": " + result.ErrorMessage);
             }
             // TargetPath is where the file really landed: a driver may rename it or put it in a
             // folder of its own choosing.

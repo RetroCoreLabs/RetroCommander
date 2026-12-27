@@ -147,6 +147,39 @@ namespace RetroCommander.Cli.Tests
             Assert.That(listing, Does.Not.Contain(name));
         }
 
+        // A folder comes off the disk with the folders in it. One file that cannot be written (it is there already) is
+        // reported, the others still come, and the command says that something went wrong.
+        [Test]
+        public async Task CopyOut_OfAFolder_TakesEverythingInIt()
+        {
+            string disk = Path.Combine(_dir, "tree.adf");
+            string back = Path.Combine(_dir, "back");
+            Directory.CreateDirectory(back);
+            string one = Path.Combine(_dir, "ONE");
+            string two = Path.Combine(_dir, "TWO");
+            File.WriteAllText(one, "first");
+            File.WriteAllText(two, "second");
+            Assert.That((await Run("new", disk, "--disk", "amiga-880k")).Code, Is.EqualTo(0));
+            Assert.That((await Run("mkdir", disk + ":/SUB")).Code, Is.EqualTo(0));
+            Assert.That((await Run("mkdir", disk + ":/SUB/DEEP")).Code, Is.EqualTo(0));
+            Assert.That((await Run("mkdir", disk + ":/SUB/EMPTY")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", one, disk + ":/SUB")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", two, disk + ":/SUB/DEEP")).Code, Is.EqualTo(0));
+
+            (int code, string output, string err) = await Run("copy-out", disk + ":/SUB", back);
+            Assert.That(code, Is.EqualTo(0), err);
+            Assert.That(File.ReadAllText(Path.Combine(back, "SUB", "ONE")), Is.EqualTo("first"));
+            Assert.That(File.ReadAllText(Path.Combine(back, "SUB", "DEEP", "TWO")), Is.EqualTo("second"));
+            Assert.That(Directory.Exists(Path.Combine(back, "SUB", "EMPTY")), Is.True);
+            Assert.That(output, Does.Contain("copied /SUB/DEEP/TWO -> "));
+
+            File.Delete(Path.Combine(back, "SUB", "DEEP", "TWO"));
+            (code, _, err) = await Run("copy-out", disk + ":/SUB", back);
+            Assert.That(code, Is.EqualTo(1));
+            Assert.That(err, Does.Contain("/SUB/ONE").And.Contain("1 file or folder was not copied"));
+            Assert.That(File.Exists(Path.Combine(back, "SUB", "DEEP", "TWO")), Is.True, "the rest still came");
+        }
+
         // Folders on the first blank disk whose driver can make one. Red while BUGS.md B3 is open:
         // a FAT driver gives a file in a folder the path of the root, so deleting it fails.
         [Test]

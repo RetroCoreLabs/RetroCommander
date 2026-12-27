@@ -121,7 +121,24 @@ namespace RetroCommander.Desktop.Controls
             ViewModel.RecentsSection, ViewModel.MountsSection, ViewModel.ServersSection,
         };
 
-        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ShowRows();
+        private bool _rowsAreOld;
+
+        // Opening one disk changes the sections two to four times in a row, and building the rows takes about 0.2 seconds
+        // (measured 2026-12-27), so they are built once, after all of the changes.
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (_rowsAreOld)
+            {
+                return;
+            }
+
+            _rowsAreOld = true;
+            Dispatcher.Post(() =>
+            {
+                _rowsAreOld = false;
+                ShowRows();
+            });
+        }
 
         // A heading per section that folds, then a row per item. Built again whenever a section's items change: the
         // menu reads its rows when it is given new ones.
