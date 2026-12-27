@@ -280,11 +280,15 @@ partition format DISK NAME [--set NAME=VALUE]...
 partition remove DISK NAME
 ```
 
-For a hard disk whose partition table RetroCommander can change; today that is an Amiga hard disk
-(`.hdf`) with a Rigid Disk Block. `partition list` shows the partitions, the free room and the
+For a disk whose partitions RetroCommander can change; today that is an Amiga hard disk (`.hdf`)
+with a Rigid Disk Block, a CMD hard disk (`.dhd`) and a Commodore 1581 floppy (`.d81`). `partition list` shows the partitions, the free room and the
 settings that `--set` takes. `partition add` uses the first free piece that is large enough, or
 fills the largest one without `--size`, and formats the new partition unless `--unformatted` is
-given. A size is rounded down to what the table can hold.
+given. A size is in MB, or in KB when that is typed behind it (`--size 120KB`); it is rounded down
+to what the table can hold.
+
+On a CMD hard disk the later partitions move down, with their files, when one is deleted or made
+smaller. Do not stop the command while it says it is moving: the partition being moved can be damaged.
 
 Another name or boot priority keeps the files. Another size or file system empties the partition,
 and so do `format` and `remove`; the command then names what would be lost and stops, unless

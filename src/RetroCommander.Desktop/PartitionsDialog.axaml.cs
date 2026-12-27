@@ -34,7 +34,9 @@ public partial class PartitionsDialog : Window
     private readonly List<Control> _formatFields = new();
     private IReadOnlyList<DraftPiece> _pieces = Array.Empty<DraftPiece>();
     private CheckBox? _formatCheck;
+    private TextBox? _sizeBox;
     private bool _filling;
+    private bool _writing;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PartitionsDialog"/> class. Used by the XAML tools only.
@@ -101,10 +103,10 @@ public partial class PartitionsDialog : Window
 
     private string Describe(DraftPiece piece)
     {
-        string size = PartitionDraft.ToMegabytes(piece.Size) + " MB";
+        string size = _draft.InUnit(piece.Size) + " " + _draft.Unit;
         if (piece.Partition is not { } partition)
         {
-            return "Free room - " + size;
+            return (piece.IsFree ? "Free room - " : "Files that are in no partition - ") + size;
         }
 
         string text = _draft.NameOf(partition) + " - " + size;
@@ -132,14 +134,14 @@ public partial class PartitionsDialog : Window
             Bar.ColumnDefinitions.Add(new ColumnDefinition(_pieces[i].Size, GridUnitType.Star) { MinWidth = 24 });
             TextBlock name = new TextBlock
             {
-                Text = partition == null ? "Free" : _draft.NameOf(partition),
+                Text = _pieces[i].IsFree ? "Free" : partition == null ? "Files" : _draft.NameOf(partition),
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             Border field = new Border { Child = name, Margin = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand) };
             bool selected = i == PieceList.SelectedIndex;
-            field.Bind(Border.BackgroundProperty, this.GetResourceObservable(selected ? "UiAccentBrush" : partition == null ? "UiWindowBrush" : "UiRaisedBrush"));
+            field.Bind(Border.BackgroundProperty, this.GetResourceObservable(selected ? "UiAccentBrush" : _pieces[i].IsFree ? "UiWindowBrush" : "UiRaisedBrush"));
             name.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(selected ? "UiOnAccentBrush" : partition == null ? "UiTextSecondaryBrush" : "UiTextBrush"));
             field.PointerPressed += (_, _) => PieceList.SelectedIndex = index;
             ToolTip.SetTip(field, Describe(_pieces[i]));
@@ -157,6 +159,9 @@ public partial class PartitionsDialog : Window
         IReadOnlyList<string> lost = _draft.LosesFiles();
         LostText.Text = "Everything in " + string.Join(", ", lost) + " will be lost.";
         LostText.IsVisible = lost.Count > 0;
+        IReadOnlyList<string> moved = _draft.MovesFiles();
+        MovedText.Text = string.Join(", ", moved) + " will be moved with the files, to close the gap. If this breaks off, for example by a power cut, a partition can be damaged.";
+        MovedText.IsVisible = moved.Count > 0;
         WriteButton.IsEnabled = _draft.IsChanged && problems.Count == 0;
     }
 
@@ -179,17 +184,20 @@ public partial class PartitionsDialog : Window
         FieldGrid.RowDefinitions.Clear();
         _formatFields.Clear();
         _formatCheck = null;
+        _sizeBox = null;
         DraftPiece? piece = Selected;
         bool changeable = _draft.Table.WhyNotChangeable.Length == 0;
-        AddButton.IsVisible = piece is { Partition: null } && changeable;
+        AddButton.IsVisible = piece is { IsFree: true } && changeable;
         DeleteButton.IsVisible = piece is { Partition: not null } && changeable;
-        if (piece != null)
+        if (piece is { IsTaken: false })
         {
-            TextBox size = new TextBox { Name = "SizeBox", Text = PartitionDraft.ToMegabytes(piece.Size), IsEnabled = changeable };
-            AddField("Size in MB:", size, null);
+            TextBox size = new TextBox { Name = "SizeBox", Text = _draft.InUnit(piece.Size), IsEnabled = changeable };
+            AddField("Size in " + _draft.Unit + ":", size, null);
             if (piece.Partition is { } partition)
             {
-                size.TextChanged += (_, _) => Change(partition, () => Resize(partition, size));
+                _sizeBox = size;
+                size.IsEnabled = changeable && !_draft.HasOneSize(partition);
+                OnChange(size, () => Change(partition, () => Resize(partition, size)));
                 AddSettings(partition, changeable);
                 AddFormat(partition);
             }
@@ -206,7 +214,7 @@ public partial class PartitionsDialog : Window
             Control control = OptionEditor.Make(setting, partition.Setting(setting.Id));
             control.Name = setting.Id;
             control.IsEnabled = changeable;
-            OnChange(control, () => Change(partition, () => _draft.Set(partition, setting.Id, OptionEditor.Read(setting, control) ?? string.Empty)));
+            OnChange(control, () => Change(partition, () => Set(partition, setting.Id, OptionEditor.Read(setting, control) ?? string.Empty)));
             AddField(setting.Label + ":", control, setting.Description);
         }
     }
@@ -234,7 +242,17 @@ public partial class PartitionsDialog : Window
         switch (control)
         {
             case TextBox box:
-                box.TextChanged += (_, _) => changed();
+                // A new text box reports its first text as a change a moment after it is made. Taking that for typing would
+                // take away the message of an error that was just shown.
+                string? last = box.Text;
+                box.TextChanged += (_, _) =>
+                {
+                    if (box.Text != last)
+                    {
+                        last = box.Text;
+                        changed();
+                    }
+                };
                 break;
             case ComboBox list:
                 list.SelectionChanged += (_, _) => changed();
@@ -267,9 +285,24 @@ public partial class PartitionsDialog : Window
     // The size shown is rounded, so only a size that was typed is used; otherwise opening a partition would change it.
     private void Resize(DraftPartition partition, TextBox box)
     {
-        if (box.Text != PartitionDraft.ToMegabytes(partition.Size) && PartitionDraft.FromMegabytes(box.Text ?? string.Empty) is { } bytes)
+        if (box.Text != _draft.InUnit(partition.Size) && PartitionDraft.ParseSize(box.Text ?? string.Empty, _draft.Unit) is { } bytes)
         {
             _draft.Resize(partition, bytes);
+        }
+    }
+
+    // Another type can bring another size, and the size field follows it.
+    private void Set(DraftPartition partition, string id, string value)
+    {
+        long before = partition.Size;
+        _draft.Set(partition, id, value);
+        if (_sizeBox != null && Selected?.Partition == partition)
+        {
+            _sizeBox.IsEnabled = !_draft.HasOneSize(partition);
+            if (partition.Size != before)
+            {
+                _sizeBox.Text = _draft.InUnit(partition.Size);
+            }
         }
     }
 
@@ -298,16 +331,16 @@ public partial class PartitionsDialog : Window
 
     private void OnAddClick(object? sender, RoutedEventArgs e)
     {
-        if (Selected is not { Partition: null } piece)
+        if (Selected is not { IsFree: true } piece)
         {
             return;
         }
 
         string typed = (FieldGrid.Children[1] as TextBox)?.Text ?? string.Empty;
-        long? size = typed == PartitionDraft.ToMegabytes(piece.Size) ? piece.Size : PartitionDraft.FromMegabytes(typed);
+        long? size = typed == _draft.InUnit(piece.Size) ? piece.Size : PartitionDraft.ParseSize(typed, _draft.Unit);
         if (size == null)
         {
-            ProblemText.Text = "The size is a number of MB.";
+            ProblemText.Text = "The size is a number of " + _draft.Unit + ".";
             ProblemText.IsVisible = true;
             return;
         }
@@ -358,20 +391,41 @@ public partial class PartitionsDialog : Window
         }
 
         IsEnabled = false;
+        _writing = true;
         try
         {
             Written = true;
-            NotFormatted = await Task.Run(_draft.Write);
+            Progress<double> progress = new(part =>
+            {
+                WriteProgress.IsVisible = true;
+                WriteProgress.Value = part;
+            });
+            NotFormatted = await Task.Run(() => _draft.Write(progress));
+            _writing = false;
             Close();
         }
         catch (Exception ex)
         {
             // The draft has read the disk again, so the window shows what is there now.
+            _writing = false;
             IsEnabled = true;
+            WriteProgress.IsVisible = false;
             Select(null);
             ProblemText.Text = "Writing failed: " + ex.Message;
             ProblemText.IsVisible = true;
         }
+    }
+
+    /// <summary>
+    /// Keeps the window open while the disk is being written: that goes on in the background and cannot be stopped.
+    /// </summary>
+    /// <param name="e">
+    /// The closing, which is cancelled then.
+    /// </param>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        e.Cancel |= _writing;
+        base.OnClosing(e);
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();

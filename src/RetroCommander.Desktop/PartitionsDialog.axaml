@@ -40,6 +40,8 @@
         <!-- Outside the part that scrolls: a warning about lost files must always be seen. -->
         <StackPanel Grid.Row="5" Spacing="4" Margin="16,6,16,10">
             <TextBlock Name="ProblemText" TextWrapping="Wrap" Foreground="{DynamicResource UiFaultTextBrush}" IsVisible="False"/>
+            <ProgressBar Name="WriteProgress" Maximum="1" IsVisible="False"/>
+            <TextBlock Name="MovedText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
             <TextBlock Name="LostText" TextWrapping="Wrap" Foreground="{DynamicResource UiWarningBrush}" IsVisible="False"/>
         </StackPanel>
 

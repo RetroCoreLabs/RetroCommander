@@ -30,9 +30,9 @@ namespace RetroCommander.Desktop.Tests
 
         private static PartitionsDialog? Dialog(MainWindowTestHost host) => host.Window.OwnedWindows.OfType<PartitionsDialog>().FirstOrDefault();
 
-        private static PartitionsDialog Open(MainWindowTestHost host)
+        private static PartitionsDialog Open(MainWindowTestHost host, string? disk = null)
         {
-            host.OpenBesideAFolder(NewDisk(host));
+            host.OpenBesideAFolder(disk ?? NewDisk(host));
             Assert.That(host.Window.PartitionsMenuItem.IsVisible, Is.True);
             host.Run("ui.disk.partitions", "left");
             Assert.That(MainWindowTestHost.PollUntil(() => Dialog(host) != null), Is.True, host.Error);
@@ -90,6 +90,60 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(host.Window.PartitionsMenuItem.IsVisible, Is.False);
             host.Run("ui.disk.partitions", "left");
             Assert.That(host.Error, Does.StartWith("Cannot change partitions"));
+        }
+
+        [AvaloniaTest]
+        public void A1581Floppy_ShowsItsFilesAsTaken_AndTakesAPartitionBesideThem()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string disk = Path.Combine(host.Folder, "Work.d81");
+            File.WriteAllBytes(disk, new CommodoreDiskDriverProvider().CreateBlank("cbm-d81", new Dictionary<string, string>()));
+            PartitionsDialog dialog = Open(host, disk);
+
+            // A new 1581 disk has only its directory, on the track in the middle.
+            Assert.That(dialog.PieceList.Items, Has.Count.EqualTo(3));
+            dialog.PieceList.SelectedIndex = 1;
+            Assert.That(dialog.PieceList.Items[1], Does.StartWith("Files that are in no partition"));
+            Assert.That(dialog.AddButton.IsVisible, Is.False);
+
+            dialog.PieceList.SelectedIndex = 0;
+            Assert.That(dialog.AddButton.IsVisible, Is.True);
+            host.Run("ui.dialog.set", "SizeBox", "120");
+            host.Run("ui.dialog.answer", "Add partition");
+            host.Run("ui.dialog.set", "name", "WORK");
+            Assert.That(MainWindowTestHost.PollUntil(() => dialog.PieceList.Items[0] is string row && row.StartsWith("WORK - 120 KB")), Is.True);
+            host.Run("ui.dialog.answer", "Write");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "WORK")), Is.True, "nothing is lost, so nothing is asked: " + dialog.ProblemText.Text);
+        }
+
+        [AvaloniaTest]
+        public void ACmdHardDisk_TheSizeFollowsTheType_AndMovingIsSaidFirst()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string disk = Path.Combine(host.Folder, "Work.dhd");
+            using (FileStream file = File.Create(disk))
+            {
+                new CmdHdDriverProvider().CreateBlank("cmd-hd", new Dictionary<string, string>(), file);
+            }
+
+            PartitionsDialog dialog = Open(host, disk);
+            dialog.PieceList.SelectedIndex = 1;
+            host.Run("ui.dialog.answer", "Add partition");
+            string list = ((Avalonia.Controls.ComboBoxItem)((Avalonia.Controls.ComboBox)dialog.FieldGrid.Children.First(static c => c.Name == "type")).Items[1]!).Content!.ToString()!;
+            host.Run("ui.dialog.set", "type", list);
+            Avalonia.Controls.TextBox size = (Avalonia.Controls.TextBox)dialog.FieldGrid.Children.First(static c => c.Name == "SizeBox");
+            Assert.That(MainWindowTestHost.PollUntil(() => size.Text == "171"), Is.True, list + ": " + size.Text);
+            Assert.That(size.IsEnabled, Is.False, "a 1541 partition has one size");
+            host.Run("ui.dialog.answer", "Write");
+            Assert.That(MainWindowTestHost.PollUntil(() => Dialog(host) == null), Is.True, dialog.ProblemText.Text);
+
+            host.Run("ui.disk.partitions", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => Dialog(host) != null), Is.True);
+            dialog = Dialog(host)!;
+            host.Run("ui.dialog.answer", "Delete partition");
+            Assert.That(dialog.MovedText.IsVisible, Is.True, "the partition behind it is moved");
+            host.Run("ui.dialog.answer", "Cancel");
+            Assert.That(MainWindowTestHost.PollUntil(() => Dialog(host) == null), Is.True);
         }
 
         [AvaloniaTest]

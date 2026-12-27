@@ -69,6 +69,11 @@ namespace RetroCommander.Cli
                     ApplySettings(draft, partition, o);
                 }
 
+                if (o.Value("--size") != null && draft.HasOneSize(partition) && partition.Size != SizeOf(o.Value("--size")!))
+                {
+                    throw new CliException("a partition of this type is always " + draft.InUnit(partition.Size) + " " + draft.Unit);
+                }
+
                 if (o.Flags.Contains("--unformatted"))
                 {
                     partition.Format = false;
@@ -88,10 +93,10 @@ namespace RetroCommander.Cli
             _out.WriteLine(draft.Table.Name);
             foreach (DraftPiece piece in draft.Pieces())
             {
-                string size = PartitionDraft.ToMegabytes(piece.Size).PadLeft(9) + " MB  ";
+                string size = draft.InUnit(piece.Size).PadLeft(9) + " " + draft.Unit + "  ";
                 if (piece.Partition == null)
                 {
-                    _out.WriteLine(size + "(free)");
+                    _out.WriteLine(size + (piece.IsFree ? "(free)" : "(in use by files that are in no partition)"));
                     continue;
                 }
 
@@ -122,7 +127,7 @@ namespace RetroCommander.Cli
         // Without --size the largest free piece is filled; with it, the first piece that is large enough is used.
         private static DraftPartition AddPartition(PartitionDraft draft, GlobalOptions o)
         {
-            List<DraftPiece> free = draft.Pieces().Where(static p => p.Partition == null).ToList();
+            List<DraftPiece> free = draft.Pieces().Where(static p => p.IsFree).ToList();
             DraftPiece? largest = free.MaxBy(static p => p.Size);
             if (largest == null)
             {
@@ -136,12 +141,12 @@ namespace RetroCommander.Cli
 
             long size = SizeOf(typed);
             DraftPiece piece = free.Find(p => p.Size >= size)
-                ?? throw new CliException("the largest free piece is " + PartitionDraft.ToMegabytes(largest.Size) + " MB");
+                ?? throw new CliException("the largest free piece is " + draft.InUnit(largest.Size) + " " + draft.Unit);
             return draft.Add(piece, size);
         }
 
         private static long SizeOf(string typed)
-            => PartitionDraft.FromMegabytes(typed) ?? throw new CliException("--size is a number of MB, got '" + typed + "'", usage: true);
+            => PartitionDraft.ParseSize(typed, "MB") ?? throw new CliException("--size is a number of MB, or a number with KB behind it, got '" + typed + "'", usage: true);
 
         private static void ApplySettings(PartitionDraft draft, DraftPartition partition, GlobalOptions o)
         {
@@ -183,6 +188,12 @@ namespace RetroCommander.Cli
             if (lost.Count > 0 && !o.Flags.Contains("--yes"))
             {
                 throw new CliException("everything in " + string.Join(", ", lost) + " would be lost; add --yes to do it");
+            }
+
+            IReadOnlyList<string> moved = draft.MovesFiles();
+            if (moved.Count > 0)
+            {
+                _out.WriteLine("moving " + string.Join(", ", moved) + " with their files to close the gap; do not stop this");
             }
 
             IReadOnlyList<string> left = draft.Write();
