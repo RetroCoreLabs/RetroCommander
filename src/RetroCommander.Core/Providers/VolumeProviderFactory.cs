@@ -142,23 +142,7 @@ public class VolumeProviderFactory : IVolumeProviderFactory
                     // compute their filesystem's offset/size during Mount.
                     ConfigurePartitionForDriver(detectedDriver, urn);
 
-                    // Open stream - DO NOT use 'using' because driver needs to keep stream open.
-                    // MUST open read-WRITE so changes persist: File.OpenRead() returns a read-only
-                    // stream, which silently turns every mount into a throwaway (writes live only in
-                    // the in-memory page cache and vanish on unmount).
-                    var (stream, mountReadOnly) = OpenImageStream(path, mode);
-
-                    try
-                    {
-                        detectedDriver.Mount(stream, mountReadOnly);
-                        _logger?.LogOperation("CreatePanel", $"Successfully mounted {path} (readOnly={mountReadOnly})", LogLevel.Debug);
-                    }
-                    catch (Exception ex)
-                    {
-                        stream.Dispose();
-                        _logger?.LogError($"Failed to mount {path}: {ex.Message}", ex);
-                        throw;
-                    }
+                    MountImage(detectedDriver, path, mode);
 
                     // Create panel adapter
                     var adapter = new DriverAdapterFileSystemPanel(panelId, detectedDriver, urn);
@@ -197,21 +181,7 @@ public class VolumeProviderFactory : IVolumeProviderFactory
 
                 _logger?.LogOperation("CreatePanel", $"Detected driver: {driver.FileSystemType}", LogLevel.Debug);
 
-                // Open stream - DO NOT use 'using' because driver needs to keep stream open.
-                // Read-WRITE so changes persist (see note above; File.OpenRead would discard writes).
-                var (stream, mountReadOnly) = OpenImageStream(imagePath, mode);
-
-                try
-                {
-                    driver.Mount(stream, mountReadOnly);
-                    _logger?.LogOperation("CreatePanel", $"Successfully mounted {imagePath} (readOnly={mountReadOnly})", LogLevel.Debug);
-                }
-                catch (Exception ex)
-                {
-                    stream.Dispose();
-                    _logger?.LogError($"Failed to mount {imagePath}: {ex.Message}", ex);
-                    throw;
-                }
+                MountImage(driver, imagePath, mode);
 
                 return Task.FromResult<IFileSystemPanel>(new DriverAdapterFileSystemPanel(panelId, driver, urn));
             }
@@ -223,6 +193,30 @@ public class VolumeProviderFactory : IVolumeProviderFactory
         catch (Exception ex)
         {
             _logger?.LogError($"Failed to create panel for URN: {urn}", ex);
+            throw;
+        }
+    }
+
+    // Opens the image and mounts the driver on it. The stream stays open for the driver, so it is closed here only when mounting
+    // fails. It is opened for writing when that is allowed: on a read-only stream changes would be lost when the disk is closed.
+    private void MountImage(IFileSystemDriver driver, string imagePath, MountMode mode)
+    {
+        var (stream, mountReadOnly) = OpenImageStream(imagePath, mode);
+        try
+        {
+            // Some drivers need files beside the image, such as an Amiga Unix tape; they are told before Mount.
+            if (driver is IImagePathReceiver receiver)
+            {
+                receiver.SetImagePath(Path.GetFullPath(imagePath));
+            }
+
+            driver.Mount(stream, mountReadOnly);
+            _logger?.LogOperation("CreatePanel", $"Successfully mounted {imagePath} (readOnly={mountReadOnly})", LogLevel.Debug);
+        }
+        catch (Exception ex)
+        {
+            stream.Dispose();
+            _logger?.LogError($"Failed to mount {imagePath}: {ex.Message}", ex);
             throw;
         }
     }
