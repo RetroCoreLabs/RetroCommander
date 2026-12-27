@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using RetroCommander.Core.Services;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Logging;
 using RetroCommander.Core.Providers;
@@ -163,7 +164,9 @@ public class MountManager
             }
 
             // Create panel
-            var panel = await _providerFactory.CreatePanelAsync(urn, cancellationToken);
+            // The provider reads the whole image before it returns, over a second for a big archive, so the window's thread
+            // must not do it. What follows is on the caller's thread again: the lists of mounts belong to it.
+            var panel = await Task.Run(() => _providerFactory.CreatePanelAsync(urn, cancellationToken), cancellationToken);
 
             // Check if panel with same ID already exists (shouldn't happen, but safety check)
             var existingPanelWithId = _panelManager.GetPanel(panel.Id);
@@ -244,7 +247,7 @@ public class MountManager
         RetroIO.Storage.Core.IBlankImageProvider provider,
         string layoutId)
     {
-        string urn = "file:///" + path.Replace('\\', '/');
+        string urn = FileUrn.FromPath(path);
         FileStream? stream = null;
         try
         {

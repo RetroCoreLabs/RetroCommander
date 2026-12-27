@@ -485,7 +485,7 @@ public partial class GenericMountDialog : Window
             partition = "#" + tag;
         }
 
-        UrnPreviewText.Text = scheme + path + partition;
+        UrnPreviewText.Text = (scheme == FileUrn.Prefix ? FileUrn.FromPath(path) : scheme + path) + partition;
     }
 
     private async void OnMountClick(object? sender, RoutedEventArgs e)

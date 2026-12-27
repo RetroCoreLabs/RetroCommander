@@ -249,7 +249,7 @@ public static class LayoutChooser
             IFileSystemDriver driver = layoutId != null
                 ? provider.MountWithLayout(stream, readOnly, layoutId)
                 : provider.MountWithCustomLayout(stream, readOnly, custom ?? new Dictionary<string, string>());
-            string urn = "file:///" + Path.GetFullPath(imagePath).Replace('\\', '/');
+            string urn = FileUrn.FromPath(Path.GetFullPath(imagePath));
 
             // The file is closed by the panel as well as by the driver: whoever opens a file
             // closes it, and some drivers do not close the stream they are given (BUGS.md B1).

@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using RetroCommander.Core.Services;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.PropertyBags;
 
@@ -45,7 +46,7 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// <summary>
     /// Gets a <c>file:///</c> URN built from the current path, with backslashes turned into forward slashes.
     /// </summary>
-    public string VolumeUrn => $"file:///{_currentPath.Replace("\\", "/")}";
+    public string VolumeUrn => FileUrn.FromPath(_currentPath);
 
     /// <summary>
     /// Gets the full host path of the folder being shown.

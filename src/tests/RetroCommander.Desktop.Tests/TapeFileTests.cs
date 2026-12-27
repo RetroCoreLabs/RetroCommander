@@ -34,10 +34,14 @@ namespace RetroCommander.Desktop.Tests
             host.Run("ui.pane.select", "index", "left");
             host.Run("ui.pane.enter", "left");
             Assert.That(host.Has("left", "03"), Is.True, "a text file is not opened");
-            Assert.That(host.Error, Is.Null.Or.Empty);
 
             host.Run("ui.pane.select", "03", "left");
             host.Run("ui.pane.enter", "left");
+
+            // Had the archive been read on the window's own thread, the pane would show it already; the window would have
+            // stood still for as long as that took (1.2 seconds for the largest file of the real tape).
+            Assert.That(host.Has("left", "03"), Is.True, "the window goes on while the archive is read");
+            Assert.That(host.Error, Is.Null.Or.Empty);
             Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "Version")), Is.True, "the archive is listed: " + host.Error);
         }
 

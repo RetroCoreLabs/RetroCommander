@@ -136,6 +136,19 @@ namespace RetroCommander.Core.Tests
             // Assert
             Assert.That(result, Is.Null);
         }
+
+        [Test]
+        public async Task MountAsync_ReadsTheImage_AwayFromTheCallersThread()
+        {
+            int reader = 0;
+            _mockFactory.Setup(static f => f.CreatePanelAsync(It.IsAny<string>(), It.IsAny<System.Threading.CancellationToken>()))
+                .Callback(() => reader = System.Environment.CurrentManagedThreadId)
+                .ReturnsAsync(_mockPanel1.Object);
+            int caller = System.Environment.CurrentManagedThreadId;
+            Task<(MountPoint MountPoint, IFileSystemPanel Panel)?> mount =
+                new MountManager(_mockFactory.Object, _panelManager, _mockLogger.Object).MountAsync("file:///disk.img");
+            Assert.That(await mount, Is.Not.Null);
+            Assert.That(reader, Is.Not.Zero.And.Not.EqualTo(caller), "a window calling this would stand still");
+        }
     }
 }
-

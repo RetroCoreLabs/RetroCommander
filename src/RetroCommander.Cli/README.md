@@ -227,8 +227,9 @@ copy-in FILE... DISK[:PATH] [--convert ID [--set NAME=VALUE]...]
 copy-out DISK:FILE [FOLDER] [--convert ID [--set NAME=VALUE]...]
 ```
 
-`copy-in` copies host files onto a disk; `copy-out` copies one file off a disk into a host folder
-(the current folder when none is given). They use the window's copy code: the file's properties
+`copy-in` copies host files onto a disk; `copy-out` copies one file, or one folder with everything in
+it, off a disk into a host folder (the current folder when none is given). Copying a folder, a file
+that cannot be copied is reported and the rest goes on; the command then ends with an error. They use the window's copy code: the file's properties
 go with it as described under [File properties and .xat files](#file-properties-and-xat-files).
 `--convert` is described under [Copy conversions](#copy-conversions).
 

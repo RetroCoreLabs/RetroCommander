@@ -5,6 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
+using RetroCommander.Core.Services;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Caching;
 using RetroCommander.Core.Configuration;
@@ -69,8 +70,8 @@ public static class CoreDemo
         Console.WriteLine("\n=== Demo 1: Native Windows File Operations ===");
 
         // Create panels using factory
-        var sourceUrn = "file:///" + Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments).Replace("\\", "/");
-        var targetUrn = "file:///" + Path.GetTempPath().Replace("\\", "/");
+        var sourceUrn = FileUrn.FromPath(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        var targetUrn = FileUrn.FromPath(Path.GetTempPath());
 
         var sourcePanel = await factory.CreatePanelAsync(sourceUrn);
         var targetPanel = await factory.CreatePanelAsync(targetUrn);
