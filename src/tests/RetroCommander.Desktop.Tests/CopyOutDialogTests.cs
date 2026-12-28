@@ -9,6 +9,7 @@
 // the state it is given (the user's last choice), Copy closes with the box's state, Cancel with
 // null; and the status bar shows RetroIO's parity note.
 
+using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -64,6 +65,20 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(shown.IsCompleted, Is.True);
             Assert.That(shown.Result, Is.Null);
             owner.Close();
+        }
+
+        [Test]
+        public void FormatBatchStatus_SeveralFailed_GivesTheFirstReasonWithItsFile()
+        {
+            BatchOperationResult result = new BatchOperationResult { SucceededCount = 1 };
+            result.FailedNames.Add("A.DAT");
+            result.ErrorMessages.Add("the disk is full");
+            result.FailedNames.Add("B.DAT");
+            result.ErrorMessages.Add("the name is too long");
+
+            string text = MainWindow.FormatBatchStatus("Copied", result, Array.Empty<IFileSystemEntry>());
+
+            Assert.That(text, Is.EqualTo("\u26A0 Copied 1 of 3 (2 failed: A.DAT, B.DAT). A.DAT: the disk is full"));
         }
 
         [Test]

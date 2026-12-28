@@ -1081,10 +1081,10 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Formats a batch result for the status bar. Per-entry failures don't abort the batch (see
-    /// BatchOperationResult), so a partial failure is reported as a count + failed-name summary
-    /// rather than silently swallowed or aborting the whole operation.
+    /// BatchOperationResult), so a partial failure is reported as a count, the failed names and
+    /// the first reason, rather than silently swallowed or aborting the whole operation.
     /// </summary>
-    private static string FormatBatchStatus(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
+    internal static string FormatBatchStatus(string verb, BatchOperationResult result, IReadOnlyList<IFileSystemEntry> selection)
     {
         return FormatBatchStatusWithoutParity(verb, result, selection) + FormatParityNotes(result);
     }
@@ -1133,7 +1133,14 @@ public partial class MainWindow : Window
         }
 
         return $"⚠ {verb} {result.SucceededCount} of {result.TotalCount} " +
-               $"({result.FailedNames.Count} failed: {string.Join(", ", result.FailedNames)}){skippedSuffix}";
+               $"({result.FailedNames.Count} failed: {string.Join(", ", result.FailedNames)}){skippedSuffix}" +
+               FormatFirstReason(result);
+    }
+
+    // Why the first of the failed entries failed. One reason is enough to act on; all of them would not fit in the strip.
+    private static string FormatFirstReason(BatchOperationResult result)
+    {
+        return result.ErrorMessages.Count == 0 ? string.Empty : $". {result.FailedNames[0]}: {result.ErrorMessages[0]}";
     }
 
     /// <summary>
