@@ -23,7 +23,7 @@ namespace RetroCommander.Desktop.Tests
     public class AtariStxTests
     {
         [AvaloniaTest]
-        public void AFile_IsCopiedOut_AndAFileWithAProtectedSector_IsNot()
+        public void AFile_IsCopiedOut_AndAFileWithAProtectedSector_SaysWhyNot()
         {
             byte[] content = new byte[30000];
             new Random(5).NextBytes(content);
@@ -33,7 +33,7 @@ namespace RetroCommander.Desktop.Tests
             host.Run("ui.pane.select", "BAD.DAT", "left");
             host.Run("ui.file.copy");
             Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, host.Status);
-            Assert.That(host.Error, Does.Contain("1 failed: BAD.DAT"));
+            Assert.That(host.Error, Does.Contain("1 failed: BAD.DAT").And.Contain("Sector 1 of track 1, side 0, has no data"));
             Assert.That(File.Exists(Path.Combine(folder, "BAD.DAT")), Is.False, "no half file is left");
 
             host.Run("ui.pane.select", "GOOD.DAT", "left");

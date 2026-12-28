@@ -365,6 +365,18 @@ public class RenameResult
 }
 
 /// <summary>
+/// An entry that could not be copied, moved or deleted, with its reason. The two are kept together so that a reason can
+/// never end up beside the wrong name.
+/// </summary>
+/// <param name="Name">
+/// The entry's name.
+/// </param>
+/// <param name="Reason">
+/// Why it failed, in words for the user.
+/// </param>
+public readonly record struct BatchFailure(string Name, string Reason);
+
+/// <summary>
 /// Summary result of a multi-entry copy/move/delete. Per-entry failures do not abort the batch —
 /// remaining entries are still attempted, and each failure is recorded here.
 /// </summary>
@@ -376,14 +388,9 @@ public class BatchOperationResult
     public int SucceededCount { get; set; }
 
     /// <summary>
-    /// Names of the entries that failed.
+    /// The entries that failed, each with its reason, in the order they were tried.
     /// </summary>
-    public List<string> FailedNames { get; } = new();
-
-    /// <summary>
-    /// Error messages recorded for the failed entries.
-    /// </summary>
-    public List<string> ErrorMessages { get; } = new();
+    public List<BatchFailure> Failures { get; } = new();
 
     /// <summary>
     /// Entries intentionally not copied as their own file (see <see cref="CopyResult.Skipped"/>).
@@ -399,15 +406,15 @@ public class BatchOperationResult
     public List<string> ParityNotes { get; } = new();
 
     /// <summary>
-    /// <see cref="SucceededCount"/> plus the number of <see cref="FailedNames"/>. Skipped
+    /// <see cref="SucceededCount"/> plus the number of <see cref="Failures"/>. Skipped
     /// entries are not counted.
     /// </summary>
-    public int TotalCount => SucceededCount + FailedNames.Count;
+    public int TotalCount => SucceededCount + Failures.Count;
 
     /// <summary>
-    /// True when <see cref="FailedNames"/> is empty.
+    /// True when <see cref="Failures"/> is empty.
     /// </summary>
-    public bool AllSucceeded => FailedNames.Count == 0;
+    public bool AllSucceeded => Failures.Count == 0;
 }
 
 /// <summary>
@@ -453,7 +460,7 @@ public interface IFileOperationsManager
 
     /// <summary>
     /// Copy multiple entries to the target panel. Continues past per-entry failures; check
-    /// <see cref="BatchOperationResult.AllSucceeded"/> and <see cref="BatchOperationResult.FailedNames"/>
+    /// <see cref="BatchOperationResult.AllSucceeded"/> and <see cref="BatchOperationResult.Failures"/>
     /// to report which entries failed.
     /// </summary>
     Task<BatchOperationResult> CopyManyAsync(

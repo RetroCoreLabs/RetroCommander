@@ -107,7 +107,7 @@ namespace RetroCommander.Core.Tests
             BatchOperationResult batch = await new SmartFileOperations().CopyManyAsync(new[] { source }, _host!,
                 new CopyOptions { Overwrite = true, StripTextParity = true });
 
-            Assert.That(batch.AllSucceeded, Is.True, string.Join("; ", batch.ErrorMessages));
+            Assert.That(batch.AllSucceeded, Is.True, string.Join("; ", batch.Failures));
             Assert.That(File.ReadAllBytes(Path.Combine(_host!.CurrentPath, "MIXED.DATA")), Is.EqualTo(mixed));
             Assert.That(batch.ParityNotes.Count, Is.EqualTo(1));
             Assert.That(batch.ParityNotes[0], Does.Contain("even parity"));
