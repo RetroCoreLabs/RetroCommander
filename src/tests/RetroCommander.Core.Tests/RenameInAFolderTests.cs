@@ -14,6 +14,7 @@ using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
+using RetroIO.Storage.Local.Drivers;
 
 namespace RetroCommander.Core.Tests
 {
@@ -96,6 +97,43 @@ namespace RetroCommander.Core.Tests
             await panel.DeleteAsync(folder);
             await panel.RefreshAsync();
             Assert.That(panel.Entries, Has.Count.EqualTo(before), "the folder is gone");
+        }
+
+        // On a Commodore disk a name can be there twice, and can hold a slash. The path of such a file does not end in its name.
+        [Test]
+        public async Task OneOfTwoFilesWithOneName_IsWritten_AndRenamed([Values("NOTE", "NO/E")] string name)
+        {
+            string path = Path.Combine(Path.GetTempPath(), "rc-same-" + Guid.NewGuid().ToString("N") + ".d64");
+            SameNameDisk.Create(path);
+            try
+            {
+                using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite))
+                using (CommodoreDiskDriver driver = new CommodoreDiskDriver())
+                {
+                    driver.Mount(stream, readOnly: false);
+                    IRawDirectoryNames names = driver;
+                    RawDirectoryEntry[] raw = names.ReadRawDirectory();
+                    for (int i = 0; i < raw.Length; i++)
+                    {
+                        raw[i].Name[2] = (byte)name[2];
+                        names.WriteRawName(raw[i].Index, raw[i].Name);
+                    }
+
+                    DriverAdapterFileSystemPanel panel = new DriverAdapterFileSystemPanel("test", driver, "file:///same");
+                    await panel.RefreshAsync();
+                    Assert.That(panel.Entries[1].Name, Is.EqualTo(name));
+                    await panel.OverwriteAsync(panel.Entries[1], new MemoryStream(new byte[] { 65, 66 }));
+                    await panel.RenameAsync(panel.Entries[1], "NEW");
+                    Assert.That(panel.Entries[0].Name, Is.EqualTo(name));
+                    Assert.That(panel.Entries[1].Name, Is.EqualTo("NEW"));
+                }
+
+                Assert.That(SameNameDisk.Read(path), Is.EqualTo(new[] { "first", "AB" }));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         // The top of the disk, or its first partition when the disk has a partition table.

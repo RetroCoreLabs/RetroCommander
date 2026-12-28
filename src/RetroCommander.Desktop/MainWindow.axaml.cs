@@ -1138,19 +1138,6 @@ public partial class MainWindow : Window
                $"{result.Failures[0].Name}: {result.Failures[0].Reason}";
     }
 
-    /// <summary>
-    /// Maps a source entry's name to what it will be called once written into the target panel's
-    /// naming convention — e.g. NDFS's colon separator maps to a Windows target's period, see
-    /// NativeFileSystemPanel.SanitizeWindowsFileName — so an existing-file check compares against
-    /// the name that will actually land on disk, not the source's own name.
-    /// </summary>
-    private static string GetDestinationName(IFileSystemPanel targetPanel, string sourceName)
-    {
-        return targetPanel.FileSystemType == "Windows"
-            ? NativeFileSystemPanel.SanitizeWindowsFileName(sourceName)
-            : sourceName;
-    }
-
     // The last part of a folder's path, or the path itself for a drive root.
     private static string FolderName(string path)
     {
@@ -1179,45 +1166,51 @@ public partial class MainWindow : Window
     {
         var toProcess = new List<IFileSystemEntry>();
         Dictionary<string, string>? names = null;
+        HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // names the earlier files get
         for (int i = 0; i < selection.Count; i++)
         {
-            string copyName = await CopyName.ForAsync(selection[i], targetPanel);
-            var destName = GetDestinationName(targetPanel, copyName);
-
             // Into a folder on this computer, a name the system does not allow (a PETSCII name
             // that reads as '?', a '*', a device name on Windows ...) is not changed behind the
             // user's back: the copy says why and asks for a new name, with the characters that
-            // cannot be used turned into '_' as a suggestion. Cancel skips this file.
-            if (targetPanel.FileSystemType == "Windows")
+            // cannot be used turned into '_' as a suggestion. Cancel skips this file. The same is
+            // asked when an earlier file of this copy has the name already: the second would take
+            // the place of the first (a Commodore disk can have a name twice).
+            bool toHost = targetPanel.FileSystemType == "Windows";
+            string copyName = await CopyName.ForAsync(selection[i], targetPanel);
+            string ownName = toHost ? NativeFileSystemPanel.HostName(copyName) : copyName;
+            string destName = ownName;
+            string suggestion = Unused(toHost ? NativeFileSystemPanel.SanitizeWindowsFileName(destName).TrimEnd(' ', '.') : destName, used);
+            bool skip = false;
+            while (true)
             {
-                string wanted = NativeFileSystemPanel.HostName(copyName);
-                string? problem = NativeFileSystemPanel.NameProblem(wanted);
-                string suggestion = NativeFileSystemPanel.SanitizeWindowsFileName(wanted).TrimEnd(' ', '.');
-                bool skip = false;
-                while (problem != null)
+                string? notAllowed = toHost ? NativeFileSystemPanel.NameProblem(destName) : null;
+                if (notAllowed == null && !used.Contains(destName))
+                    break;
+
+                string where = $"in the folder '{FolderName(targetPanel.CurrentPath)}'";
+                string? typed = await ShowInputDialogAsync(
+                    notAllowed != null ? "Name not allowed" : "Name used twice",
+                    notAllowed != null
+                        ? $"'{selection[i].Name}' cannot be used as a file name {where}: {notAllowed}. Type a name for the copy:"
+                        : $"'{destName}' is the name of another file in this copy too. Type another name for this one {where}:",
+                    "Copy",
+                    suggestion);
+                if (typed == null)
                 {
-                    string? typed = await ShowInputDialogAsync(
-                        "Name not allowed",
-                        $"'{selection[i].Name}' cannot be used as a file name in the folder '{FolderName(targetPanel.CurrentPath)}': {problem}. Type a name for the copy:",
-                        "Copy",
-                        suggestion);
-                    if (typed == null)
-                    {
-                        skip = true;
-                        break;
-                    }
-                    wanted = typed;
-                    suggestion = typed;
-                    problem = NativeFileSystemPanel.NameProblem(wanted);
+                    skip = true;
+                    break;
                 }
-                if (skip)
-                    continue;
-                if (wanted != NativeFileSystemPanel.HostName(copyName))
-                {
-                    names ??= new Dictionary<string, string>();
-                    names[selection[i].FullPath] = wanted;
-                }
-                destName = wanted;
+
+                destName = typed;
+                suggestion = Unused(typed, used);
+            }
+
+            if (skip)
+                continue;
+            if (destName != ownName)
+            {
+                names ??= new Dictionary<string, string>();
+                names[selection[i].FullPath] = destName;
             }
 
             if (TargetHasEntryNamed(targetPanel, destName))
@@ -1229,8 +1222,21 @@ public partial class MainWindow : Window
                     continue;
             }
             toProcess.Add(selection[i]);
+            used.Add(destName);
         }
         return (toProcess, names);
+    }
+
+    // The name itself, or with the first number behind it that no other file of the copy has: "NOTE", "NOTE-2", "NOTE-3".
+    private static string Unused(string name, HashSet<string> used)
+    {
+        string free = name;
+        for (int number = 2; used.Contains(free); number++)
+        {
+            free = Path.GetFileNameWithoutExtension(name) + "-" + number + Path.GetExtension(name);
+        }
+
+        return free;
     }
 
     private async void OnCopyClick(object? sender, RoutedEventArgs? e)
@@ -2880,7 +2886,7 @@ File Viewer (F3):
 
             using (var saveStream = new MemoryStream(dialog.EditedData))
             {
-                await panel.CreateFileAsync(entry.Name, saveStream);
+                await panel.OverwriteAsync(entry, saveStream);
             }
 
             await (_leftPanelActive ? RefreshLeftPanelAsync() : RefreshRightPanelAsync());

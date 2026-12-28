@@ -331,15 +331,34 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
         IPropertyBag? properties = null,
         CancellationToken cancellationToken = default)
     {
-        // Read content
+        string filePath = _currentPath == "/"
+            ? $"/{name}"
+            : $"{_currentPath}/{name}";
+        await WriteAsync(filePath, content, properties, cancellationToken);
+
+        // Get metadata for the new file
+        var metadata = _driver.GetMetadata(filePath);
+        if (metadata == null)
+            throw new InvalidOperationException("File created but metadata not found");
+
+        var entry = new DriverAdapterFileSystemEntry(_driver, metadata);
+        await RefreshAsync(cancellationToken);
+
+        return entry;
+    }
+
+    /// <inheritdoc/>
+    public async Task OverwriteAsync(IFileSystemEntry entry, Stream content, CancellationToken cancellationToken = default)
+    {
+        await WriteAsync(entry.FullPath, content, null, cancellationToken);
+        await RefreshAsync(cancellationToken);
+    }
+
+    private async Task WriteAsync(string filePath, Stream content, IPropertyBag? properties, CancellationToken cancellationToken)
+    {
         using var ms = new MemoryStream();
         await content.CopyToAsync(ms, cancellationToken);
         var data = ms.ToArray();
-
-        // Create path
-        var filePath = _currentPath == "/"
-            ? $"/{name}"
-            : $"{_currentPath}/{name}";
 
         // Drivers with richer, filesystem-native metadata (currently NDFS) accept it via
         // IExtendedAttributeSupport.WriteFileWithProperties instead of a plain byte write. Write
@@ -358,16 +377,6 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
         {
             _driver.WriteFile(filePath, data);
         }
-
-        // Get metadata for the new file
-        var metadata = _driver.GetMetadata(filePath);
-        if (metadata == null)
-            throw new InvalidOperationException("File created but metadata not found");
-
-        var entry = new DriverAdapterFileSystemEntry(_driver, metadata);
-        await RefreshAsync(cancellationToken);
-
-        return entry;
     }
 
     /// <summary>
@@ -481,10 +490,10 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     {
         // The driver takes a full path (IFileSystemDriver.RenameFile). A bare name means the top of
         // the disk to it, so the file would leave its folder. The folder is what stands before the
-        // entry's own name, not before the last '/': a name on a Commodore disk can hold a '/'.
-        string folder = entry.FullPath.EndsWith(entry.Name, StringComparison.Ordinal)
-            ? entry.FullPath.Substring(0, entry.FullPath.Length - entry.Name.Length)
-            : entry.FullPath.Substring(0, entry.FullPath.LastIndexOf('/') + 1);
+        // entry's own name, not before the last '/': a name on a Commodore disk can hold a '/'. After
+        // the name the path can have a number, when more files have that name.
+        int name = entry.FullPath.LastIndexOf("/" + entry.Name, StringComparison.Ordinal);
+        string folder = entry.FullPath.Substring(0, (name >= 0 ? name : entry.FullPath.LastIndexOf('/')) + 1);
 
         // Drivers without rename support throw NotSupported.
         _driver.RenameFile(entry.FullPath, folder + newName);
