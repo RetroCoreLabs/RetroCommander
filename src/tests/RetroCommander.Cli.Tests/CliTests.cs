@@ -11,6 +11,9 @@ using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
+using RetroIO.Storage.Core;
+using RetroIO.Storage.Local;
+using RetroIO.Storage.Local.Drivers;
 
 namespace RetroCommander.Cli.Tests
 {
@@ -57,6 +60,64 @@ namespace RetroCommander.Cli.Tests
             {
                 Assert.That(output, Does.Contain("  " + commands[i] + " "), commands[i]);
             }
+        }
+
+        // Commodore names may hold a slash, as PLUS/4 on the floppy of the game Bridgehead does. It is no folder.
+        [Test]
+        public async Task ANameWithASlash_IsFound_OnADiskWithoutFolders()
+        {
+            byte[] content = { 1, 2, 3, 4, 5 };
+            string disk = Path.Combine(_dir, "slash.d64");
+            CbmImageFactory.CreateBlankFile(CbmDiskType.D64, disk, "TEST", "01");
+            using (FileStream stream = new FileStream(disk, FileMode.Open, FileAccess.ReadWrite))
+            using (CommodoreDiskDriver driver = new CommodoreDiskDriver())
+            {
+                driver.Mount(stream, readOnly: false);
+                driver.WriteFile("PLUS-4", content);
+                driver.WriteFile("4", new byte[] { 9 });
+                IRawDirectoryNames names = driver;
+                RawDirectoryEntry entry = names.ReadRawDirectory()[0];
+                entry.Name[4] = (byte)'/';
+                names.WriteRawName(entry.Index, entry.Name);
+            }
+
+            string folder = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+            (int code, _, string error) = await Run("copy-out", disk + ":PLUS/4", folder);
+            Assert.That(code, Is.EqualTo(0), error);
+            string[] copied = Directory.GetFiles(folder, "PLUS*4");
+            Assert.That(copied, Has.Length.EqualTo(1));
+            Assert.That(File.ReadAllBytes(copied[0]), Is.EqualTo(content));
+
+            // A move to where the file already is would delete the only copy.
+            (code, _, error) = await Run("move", disk + ":PLUS/4", disk + ":/");
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(error, Does.Contain("is already in /"));
+
+            (code, _, error) = await Run("copy-out", disk + ":NONE/4", folder);
+            Assert.That(code, Is.Not.EqualTo(0), "the file 4 is no answer to NONE/4");
+            Assert.That(error, Does.Contain("/NONE"));
+
+            Assert.That((await Run("rename", disk + ":PLUS/4", "PLUS4")).Code, Is.EqualTo(0));
+            Assert.That((await Run("ls", disk)).Out, Does.Contain("PLUS4").And.Not.Contain("PLUS/4"));
+        }
+
+        [Test]
+        public async Task Rm_OfSeveralFiles_LooksForEachInItsOwnFolder()
+        {
+            string disk = Path.Combine(_dir, "folders.st");
+            string a = Path.Combine(_dir, "A.TXT");
+            string b = Path.Combine(_dir, "B.TXT");
+            File.WriteAllText(a, "a");
+            File.WriteAllText(b, "b");
+            Assert.That((await Run("new", disk, "--disk", "atari-720k")).Code, Is.EqualTo(0));
+            Assert.That((await Run("mkdir", disk + ":/SUB")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", a, b, disk + ":/SUB")).Code, Is.EqualTo(0));
+            Assert.That((await Run("copy-in", b, disk)).Code, Is.EqualTo(0));
+
+            (int code, _, string error) = await Run("rm", disk + ":/SUB/A.TXT", disk + ":/B.TXT");
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That((await Run("ls", disk + ":/SUB")).Out, Does.Contain("B.TXT"), "the one in SUB stays");
+            Assert.That((await Run("ls", disk)).Out, Does.Not.Contain("B.TXT"), "the one at the top is gone");
         }
 
         // One directory sector of a 1581 disk holds 8 names. The ninth file needs a second sector, which
