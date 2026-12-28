@@ -527,7 +527,7 @@ namespace RetroCommander.Core.Tests
 
             Assert.That(result.SucceededCount, Is.EqualTo(1));
             Assert.That(result.SkippedNames, Does.Contain("BATCH.TXT.xat"));
-            Assert.That(result.FailedNames, Is.Empty);
+            Assert.That(result.Failures, Is.Empty);
             Assert.That(result.TotalCount, Is.EqualTo(1));
         }
 
@@ -802,7 +802,7 @@ namespace RetroCommander.Core.Tests
             Assert.That(result.SucceededCount, Is.EqualTo(1));
             Assert.That(result.AllSucceeded, Is.False);
             Assert.That(result.TotalCount, Is.EqualTo(2));
-            Assert.That(result.FailedNames, Does.Contain("bad.txt"));
+            Assert.That(result.Failures, Is.EqualTo(new[] { new BatchFailure("bad.txt", "simulated read failure") }));
             Assert.That(File.Exists(Path.Combine(_testDirectory, "good.txt")), Is.True,
                 "the failure on bad.txt must not stop good.txt from being copied");
             Assert.That(File.Exists(Path.Combine(_testDirectory, "bad.txt")), Is.False);
@@ -844,7 +844,7 @@ namespace RetroCommander.Core.Tests
 
             // Assert
             Assert.That(result.SucceededCount, Is.EqualTo(1));
-            Assert.That(result.FailedNames, Does.Contain("dbad.txt"));
+            Assert.That(result.Failures, Is.EqualTo(new[] { new BatchFailure("dbad.txt", "simulated delete failure") }));
             panel.Verify(p => p.DeleteAsync(goodEntry.Object, It.IsAny<CancellationToken>()), Times.Once,
                 "the failure on dbad.txt must not stop dgood.txt from being deleted");
         }

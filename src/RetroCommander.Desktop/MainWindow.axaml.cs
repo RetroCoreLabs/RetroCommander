@@ -1132,15 +1132,10 @@ public partial class MainWindow : Window
             return successText + skippedSuffix;
         }
 
+        // Only the first reason: it is enough to act on, and all of them would not fit in the strip.
         return $"⚠ {verb} {result.SucceededCount} of {result.TotalCount} " +
-               $"({result.FailedNames.Count} failed: {string.Join(", ", result.FailedNames)}){skippedSuffix}" +
-               FormatFirstReason(result);
-    }
-
-    // Why the first of the failed entries failed. One reason is enough to act on; all of them would not fit in the strip.
-    private static string FormatFirstReason(BatchOperationResult result)
-    {
-        return result.ErrorMessages.Count == 0 ? string.Empty : $". {result.FailedNames[0]}: {result.ErrorMessages[0]}";
+               $"({result.Failures.Count} failed: {string.Join(", ", result.Failures.Select(failure => failure.Name))}){skippedSuffix}. " +
+               $"{result.Failures[0].Name}: {result.Failures[0].Reason}";
     }
 
     /// <summary>

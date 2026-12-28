@@ -71,10 +71,8 @@ namespace RetroCommander.Desktop.Tests
         public void FormatBatchStatus_SeveralFailed_GivesTheFirstReasonWithItsFile()
         {
             BatchOperationResult result = new BatchOperationResult { SucceededCount = 1 };
-            result.FailedNames.Add("A.DAT");
-            result.ErrorMessages.Add("the disk is full");
-            result.FailedNames.Add("B.DAT");
-            result.ErrorMessages.Add("the name is too long");
+            result.Failures.Add(new BatchFailure("A.DAT", "the disk is full"));
+            result.Failures.Add(new BatchFailure("B.DAT", "the name is too long"));
 
             string text = MainWindow.FormatBatchStatus("Copied", result, Array.Empty<IFileSystemEntry>());
 

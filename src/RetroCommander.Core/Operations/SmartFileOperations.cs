@@ -462,8 +462,7 @@ public class SmartFileOperations : IFileOperationsManager
             }
             else
             {
-                batchResult.FailedNames.Add(sources[i].Name);
-                batchResult.ErrorMessages.Add(copyResult.ErrorMessage ?? "Unknown error");
+                batchResult.Failures.Add(new BatchFailure(sources[i].Name, copyResult.ErrorMessage ?? "Unknown error"));
             }
         }
         return batchResult;
@@ -507,8 +506,7 @@ public class SmartFileOperations : IFileOperationsManager
             }
             else
             {
-                batchResult.FailedNames.Add(sources[i].Name);
-                batchResult.ErrorMessages.Add(moveResult.ErrorMessage ?? "Unknown error");
+                batchResult.Failures.Add(new BatchFailure(sources[i].Name, moveResult.ErrorMessage ?? "Unknown error"));
             }
         }
         return batchResult;
@@ -544,8 +542,7 @@ public class SmartFileOperations : IFileOperationsManager
             }
             else
             {
-                batchResult.FailedNames.Add(entries[i].Name);
-                batchResult.ErrorMessages.Add(deleteResult.ErrorMessage ?? "Unknown error");
+                batchResult.Failures.Add(new BatchFailure(entries[i].Name, deleteResult.ErrorMessage ?? "Unknown error"));
             }
         }
         return batchResult;
