@@ -64,12 +64,6 @@ namespace RetroCommander.Cli
             // One disk image opened once: a second open of the same file would be refused.
             bool sameDisk = SameDisk(from, to);
 
-            // Into the folder it is already in: a copy would land on itself, and a move would then
-            // delete the only copy. Measured: "move b.img:A.TXT b.img:/" emptied the disk.
-            if (sameDisk && string.Equals(FolderOf(from.Path), Normalise(to.Path), StringComparison.OrdinalIgnoreCase))
-            {
-                throw new CliException(from.Path + " is already in " + Normalise(to.Path) + "; to change its name use rename", usage: true);
-            }
             IFileSystemPanel source = await from.OpenAsync(o, write: move || sameDisk);
             IFileSystemPanel? target = null;
             try
@@ -79,7 +73,15 @@ namespace RetroCommander.Cli
                 if (sameDisk)
                 {
                     // The entry was found; the same panel now goes to the target folder.
+                    string folder = source.CurrentPath;
                     await target.NavigateAsync(to.Path);
+
+                    // Into the folder it is already in: a copy would land on itself, and a move would then
+                    // delete the only copy. Measured: "move b.img:A.TXT b.img:/" emptied the disk.
+                    if (string.Equals(folder, target.CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new CliException(from.Path + " is already in " + target.CurrentPath + "; to change its name use rename", usage: true);
+                    }
                 }
                 else if (to.Path != "/")
                 {
@@ -662,14 +664,6 @@ namespace RetroCommander.Cli
                 words.Add(word.ToString());
             }
             return words;
-        }
-
-        // "/SUB/A.TXT" -> "/SUB", "A.TXT" -> "/".
-        private static string FolderOf(string path)
-        {
-            string p = Normalise(path);
-            int slash = p.LastIndexOf('/');
-            return slash <= 0 ? "/" : p.Substring(0, slash);
         }
 
         // Forward slashes, a leading slash, no trailing slash except for the root.

@@ -720,27 +720,38 @@ namespace RetroCommander.Cli
             return DiskTarget.Parse(o.Words[1]);
         }
 
-        // Finds a file by its path inside the disk: opens its folder, then matches the name the
-        // way the disk lists it (case is ignored, as the panes do).
+        // Finds a file by its path inside the disk: opens its folder, then matches the name the way the disk lists it (case is
+        // ignored, as the panes do). The panel is then in that folder. A name may hold a slash itself, as PLUS/4 on Commodore
+        // disks, so when the part before the last slash is no folder, the slash before it is tried.
         private static async Task<IFileSystemEntry> FindEntryAsync(IFileSystemPanel panel, string path)
         {
-            string p = path.Replace('\\', '/');
-            int slash = p.LastIndexOf('/');
-            string folder = slash > 0 ? p.Substring(0, slash) : "/";
-            string name = slash >= 0 ? p.Substring(slash + 1) : p;
-            if (folder != "/")
+            string p = Normalise(path);
+            DirectoryNotFoundException? noFolder = null;
+            for (int slash = p.LastIndexOf('/'); slash >= 0; slash = slash == 0 ? -1 : p.LastIndexOf('/', slash - 1))
             {
-                await panel.NavigateAsync(folder);
-            }
-            await panel.RefreshAsync();
-            for (int i = 0; i < panel.Entries.Count; i++)
-            {
-                if (string.Equals(panel.Entries[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    return panel.Entries[i];
+                    await panel.NavigateAsync(slash == 0 ? "/" : p.Substring(0, slash));
                 }
+                catch (DirectoryNotFoundException problem)
+                {
+                    noFolder ??= problem;
+                    continue;
+                }
+
+                string name = p.Substring(slash + 1);
+                for (int i = 0; i < panel.Entries.Count; i++)
+                {
+                    if (string.Equals(panel.Entries[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return panel.Entries[i];
+                    }
+                }
+
+                break;
             }
-            throw new CliException("no file '" + path + "' on the disk");
+
+            throw new CliException(noFolder?.Message ?? "no file '" + path + "' on the disk");
         }
 
         // A disk file name made safe for the host: characters Windows refuses become '_'.
