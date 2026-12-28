@@ -28,41 +28,14 @@ namespace RetroCommander.Desktop.Tests
             byte[] content = new byte[30000];
             new Random(5).NextBytes(content);
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
-            string folder = host.OpenBesideAFolder(NewDisk(host, content));
-
-            host.Run("ui.pane.select", "BAD.DAT", "left");
-            host.Run("ui.file.copy");
-            Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, host.Status);
-            Assert.That(host.Error, Does.Contain("1 failed: BAD.DAT").And.Contain("Sector 1 of track 1, side 0, has no data"));
-            Assert.That(File.Exists(Path.Combine(folder, "BAD.DAT")), Is.False, "no half file is left");
-
-            host.Run("ui.pane.select", "GOOD.DAT", "left");
-            host.Run("ui.file.copy");
-            Assert.That(MainWindowTestHost.PollUntil(() => host.Status == "\u2713 Copied GOOD.DAT"), Is.True, host.Status + " " + host.Error);
-            Assert.That(File.ReadAllBytes(Path.Combine(folder, "GOOD.DAT")), Is.EqualTo(content));
+            host.CopyOutABadAndAGoodFile(NewDisk(host, content), "BAD.DAT", "Sector 1 of track 1, side 0, has no data", "GOOD.DAT", content);
         }
 
         [AvaloniaTest]
         public void NothingIsCopiedIn_AndTheImageStaysTheSame()
         {
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
-            string disk = NewDisk(host, new byte[600]);
-            byte[] before = File.ReadAllBytes(disk);
-            string folder = host.OpenBesideAFolder(disk);
-            File.WriteAllText(Path.Combine(folder, "NEW.TXT"), "new");
-            host.Run("ui.pane.refresh", "right");
-            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("right", "NEW.TXT")), Is.True);
-
-            host.Run("ui.pane.activate", "right");
-            host.Run("ui.pane.select", "NEW.TXT", "right");
-            Assert.That(() => host.Run("ui.file.copy"), Throws.ArgumentException.With.Message.Contains("filesystem is read-only"));
-            Assert.That(host.Has("left", "NEW.TXT"), Is.False);
-
-            // The image is still open. Windows lets it be read then only when writing is allowed too (FileShare.ReadWrite).
-            using FileStream image = new FileStream(disk, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            byte[] after = new byte[image.Length];
-            image.ReadExactly(after);
-            Assert.That(after, Is.EqualTo(before));
+            host.CopyInIsRefused(NewDisk(host, new byte[600]));
         }
 
         // Makes a 720 KB disk with BAD.DAT, whose first sector has no data, and GOOD.DAT, and packs it as .stx.

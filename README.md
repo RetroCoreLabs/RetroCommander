@@ -101,6 +101,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 | Atari ST packed floppy images (.msa) | Atari ST | `.msa` | ✅ | ✅ | ✅ |
 | Berkeley Fast File System (FFS/UFS) | — | `.ffs .ufs .img .dsk` | ✅ | — | — |
 | CMD hard disk image (DHD) | Commodore 64, Commodore 128 | `.dhd` | ✅ | ✅ | ✅ |
+| Commodore 1541 disk images with raw tracks (.g64) | Commodore 64 (1541) | `.g64` | ✅ | — | — |
 | Commodore CRT cartridge image | Commodore 64 | `.crt` | ✅ | — | — |
 | Commodore disk images (D64/D71/D81) | Commodore 64 (1541), Commodore 128 (1571, 1581) | `.d64 .d71 .d81` | ✅ | ✅ | ✅ |
 | Commodore PC64 program container (.P00) | Commodore 64 | `.p00` | ✅ | — | — |

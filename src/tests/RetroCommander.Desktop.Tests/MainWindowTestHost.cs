@@ -238,6 +238,66 @@ namespace RetroCommander.Desktop.Tests
         }
 
         /// <summary>
+        /// Opens a disk that is only read, and copies two files out: one with a sector that cannot be read, which must say why
+        /// and leave nothing behind, and then a good one.
+        /// </summary>
+        /// <param name="disk">
+        /// The disk image.
+        /// </param>
+        /// <param name="badName">
+        /// The file with the bad sector.
+        /// </param>
+        /// <param name="reason">
+        /// What the window must say about it.
+        /// </param>
+        /// <param name="goodName">
+        /// The good file.
+        /// </param>
+        /// <param name="content">
+        /// What the good file holds.
+        /// </param>
+        public void CopyOutABadAndAGoodFile(string disk, string badName, string reason, string goodName, byte[] content)
+        {
+            string folder = OpenBesideAFolder(disk);
+            Run("ui.pane.select", badName, "left");
+            Run("ui.file.copy");
+            Assert.That(PollUntil(() => Error.Length > 0), Is.True, Status);
+            Assert.That(Error, Does.Contain("1 failed: " + badName).And.Contain(reason));
+            Assert.That(File.Exists(Path.Combine(folder, badName)), Is.False, "no half file is left");
+
+            Run("ui.pane.select", goodName, "left");
+            Run("ui.file.copy");
+            Assert.That(PollUntil(() => Status == "\u2713 Copied " + goodName), Is.True, Status + " " + Error);
+            Assert.That(File.ReadAllBytes(Path.Combine(folder, goodName)), Is.EqualTo(content));
+        }
+
+        /// <summary>
+        /// Opens a disk that is only read, and tries to copy a file onto it: the window must refuse and the image must not change.
+        /// </summary>
+        /// <param name="disk">
+        /// The disk image.
+        /// </param>
+        public void CopyInIsRefused(string disk)
+        {
+            byte[] before = File.ReadAllBytes(disk);
+            string folder = OpenBesideAFolder(disk);
+            File.WriteAllText(Path.Combine(folder, "NEW.TXT"), "new");
+            Run("ui.pane.refresh", "right");
+            Assert.That(PollUntil(() => Has("right", "NEW.TXT")), Is.True);
+
+            Run("ui.pane.activate", "right");
+            Run("ui.pane.select", "NEW.TXT", "right");
+            Assert.That(() => Run("ui.file.copy"), Throws.ArgumentException.With.Message.Contains("filesystem is read-only"));
+            Assert.That(Has("left", "NEW.TXT"), Is.False);
+
+            // The image is still open. Windows lets it be read then only when writing is allowed too (FileShare.ReadWrite).
+            using FileStream image = new FileStream(disk, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            byte[] after = new byte[image.Length];
+            image.ReadExactly(after);
+            Assert.That(after, Is.EqualTo(before));
+        }
+
+        /// <summary>
         /// Closes the window (which unmounts the image and closes its file) and deletes the folder.
         /// </summary>
         public void Dispose()

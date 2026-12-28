@@ -27,6 +27,7 @@ namespace RetroCommander.Core.Services
             // Register all standard RetroFS drivers
             factory.Register(new NdfsDriverProvider());                  // Nord Disk File System
             factory.Register(new CommodoreDiskDriverProvider());        // Commodore D64/D71/D81
+            factory.Register(new G64DriverProvider());                  // Commodore 1541 disks with raw tracks (.g64), only read
             factory.Register(new CmdHdDriverProvider());                // CMD hard disk for the Commodore 64/128 (.dhd)
             factory.Register(new AmigaFloppyDriverProvider());          // Amiga floppies (.adf), OFS and FFS
             factory.Register(new AmigaHardDiskDriverProvider());        // Amiga hard disks (.hdf), with or without a partition table
