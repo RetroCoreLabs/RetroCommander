@@ -11,6 +11,7 @@ using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
+using RetroCommander.Core.Tests;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Local;
 using RetroIO.Storage.Local.Drivers;
@@ -118,6 +119,28 @@ namespace RetroCommander.Cli.Tests
             Assert.That(code, Is.EqualTo(0), error);
             Assert.That((await Run("ls", disk + ":/SUB")).Out, Does.Contain("B.TXT"), "the one in SUB stays");
             Assert.That((await Run("ls", disk)).Out, Does.Not.Contain("B.TXT"), "the one at the top is gone");
+        }
+
+        // Picking the first of two files with one name would give, or delete, the wrong one without a word.
+        [Test]
+        public async Task TwoFilesWithOneName_AreNotGuessed_AndEachIsReachedByItsPath()
+        {
+            string disk = Path.Combine(_dir, "same.d64");
+            SameNameDisk.Create(disk);
+            string folder = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+
+            (int code, _, string error) = await Run("copy-out", disk + ":NOTE", folder);
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(error, Does.Contain("/NOTE{1}").And.Contain("/NOTE{2}"));
+            Assert.That(Directory.GetFiles(folder), Is.Empty);
+
+            (code, _, error) = await Run("copy-out", disk + ":NOTE{2}", folder);
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That(File.ReadAllText(Path.Combine(folder, "NOTE")), Is.EqualTo("second"));
+
+            (code, _, error) = await Run("rm", disk + ":/NOTE{2}");
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That(SameNameDisk.Read(disk), Is.EqualTo(new[] { "first" }));
         }
 
         // One directory sector of a 1581 disk holds 8 names. The ninth file needs a second sector, which

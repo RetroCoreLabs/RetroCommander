@@ -105,6 +105,24 @@ public interface IFileSystemPanel
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes new contents into a file that is there already. Where two files can have one name, the one that was given is written.
+    /// </summary>
+    /// <param name="entry">
+    /// The file, from <see cref="Entries"/>.
+    /// </param>
+    /// <param name="content">
+    /// The new contents, read to the end.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Stops the writing.
+    /// </param>
+    /// <returns>
+    /// A task that ends when the file is written and the folder listed again.
+    /// </returns>
+    Task OverwriteAsync(IFileSystemEntry entry, Stream content, CancellationToken cancellationToken = default) =>
+        CreateFileAsync(entry.Name, content, null, cancellationToken);
+
+    /// <summary>
     /// Create a new directory
     /// </summary>
     Task<IFileSystemEntry> CreateDirectoryAsync(

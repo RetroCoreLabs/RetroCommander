@@ -721,7 +721,7 @@ namespace RetroCommander.Cli
         }
 
         // Finds a file by its path inside the disk: opens its folder, then matches the name the way the disk lists it (case is
-        // ignored, as the panes do). The panel is then in that folder. A name may hold a slash itself, as PLUS/4 on Commodore
+        // ignored, as the panes do). When more files fit, none is picked: that could be the wrong one. The panel is then in that folder. A name may hold a slash itself, as PLUS/4 on Commodore
         // disks, so when the part before the last slash is no folder, the slash before it is tried.
         private static async Task<IFileSystemEntry> FindEntryAsync(IFileSystemPanel panel, string path)
         {
@@ -740,12 +740,30 @@ namespace RetroCommander.Cli
                 }
 
                 string name = p.Substring(slash + 1);
+                List<IFileSystemEntry> found = new List<IFileSystemEntry>();
                 for (int i = 0; i < panel.Entries.Count; i++)
                 {
-                    if (string.Equals(panel.Entries[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    // The whole path fits one file only. It ends in a number when more files have the name.
+                    if (panel.Entries[i].FullPath == p)
                     {
                         return panel.Entries[i];
                     }
+
+                    if (string.Equals(panel.Entries[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found.Add(panel.Entries[i]);
+                    }
+                }
+
+                if (found.Count > 1)
+                {
+                    throw new CliException(found.Count + " files are called '" + name + "'. Give one of these: "
+                        + string.Join("  ", found.ConvertAll(entry => entry.FullPath)));
+                }
+
+                if (found.Count == 1)
+                {
+                    return found[0];
                 }
 
                 break;
