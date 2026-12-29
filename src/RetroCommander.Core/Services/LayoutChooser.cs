@@ -252,7 +252,7 @@ public static class LayoutChooser
             string urn = FileUrn.FromPath(Path.GetFullPath(imagePath));
 
             // The file is closed by the panel as well as by the driver: whoever opens a file
-            // closes it, and some drivers do not close the stream they are given (BUGS.md B1).
+            // closes it, and some drivers do not close the stream they are given (fault B1).
             return new DriverAdapterFileSystemPanel(Guid.NewGuid().ToString(), driver, urn, stream);
         }
         catch

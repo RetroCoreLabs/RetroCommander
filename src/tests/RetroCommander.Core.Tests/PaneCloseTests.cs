@@ -15,7 +15,7 @@ using RetroCommander.Core.Providers;
 namespace RetroCommander.Core.Tests;
 
 /// <summary>
-/// A panel a pane stops showing is closed only when nothing else uses it (BUGS.md B5, fixed).
+/// A panel a pane stops showing is closed only when nothing else uses it (fault B5, fixed).
 /// </summary>
 [TestFixture]
 public class PaneCloseTests

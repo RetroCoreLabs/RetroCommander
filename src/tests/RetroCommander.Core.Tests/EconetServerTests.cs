@@ -114,7 +114,7 @@ public class EconetServerTests
     }
 
     // What the connection said during a test. Printed when the test fails, so the first error is kept
-    // (BUGS.md B18: a folder could not be made once on GitHub, and only the reconnect after it was seen).
+    // (fault B18: a folder could not be made once on GitHub, and only the reconnect after it was seen).
     private readonly ConnectionLog _log = new();
 
     [SetUp]

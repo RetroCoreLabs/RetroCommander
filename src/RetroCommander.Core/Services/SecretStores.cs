@@ -73,7 +73,7 @@ public interface ISecretStore
 /// </summary>
 /// <remarks>
 /// Windows has the Credential Manager; Linux has the keyring (Secret Service) through libsecret,
-/// when that library is installed; a Mac has the keychain (not yet run on a Mac, PLAN.md).
+/// when that library is installed; a Mac has the keychain (not yet run on a Mac).
 /// Anywhere else this gives null and passwords fall back to the encrypted file.
 /// </remarks>
 public static class SecretStores

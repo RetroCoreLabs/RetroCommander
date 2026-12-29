@@ -28,7 +28,7 @@ namespace RetroCommander.Core.Services;
 /// held (by this program or another) still fails, just about two seconds later.
 /// </para>
 /// <para>
-/// Seen as BUGS.md B12 (a test's open of an image it had just closed) and B15 (a tour's delete of
+/// Seen as fault B12 (a test's open of an image it had just closed) and B15 (a tour's delete of
 /// an image it had just closed). In the Auto mount mode the same error used to make a brand-new
 /// image mount read-only without a word.
 /// </para>

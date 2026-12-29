@@ -66,7 +66,7 @@ namespace RetroCommander.Core.Tests
         {
             // The disk is written straight to the file (RetroIO's stream form of CreateBlank). Before,
             // the whole disk was made as one array of its full size, up to 601 MB, and a full test run
-            // ran out of memory there (BUGS.md B4). Measured: the memory this thread allocates while the
+            // ran out of memory there (fault B4). Measured: the memory this thread allocates while the
             // biggest disk the drivers offer is written must be well under the size of that disk.
             BlankImageChoice[] all = BlankImageCatalogue.List();
             BlankImageChoice biggest = all[0];

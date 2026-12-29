@@ -636,7 +636,3 @@ error: this command changes the disk, and --ro was given
 - Use `--as LAYOUT` for a disk made with `new` until it holds files.
 - Put a series of steps in a `script` file: it stops at the first failure and names the line.
 - Nothing asks a question; no command waits for input except the prompt.
-
-## Not done yet
-
-- **Known defects** are in `src/BUGS.md`.

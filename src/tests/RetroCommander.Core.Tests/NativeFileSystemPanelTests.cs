@@ -277,7 +277,7 @@ namespace RetroCommander.Core.Tests
         }
 
         // A new file gets the created and modified times it was given, set while it is still open
-        // from writing (BUGS.md B10: the file is never opened a second time for them), and closing
+        // from writing (fault B10: the file is never opened a second time for them), and closing
         // it afterwards does not move the modified time.
         [Test]
         public async Task CreateFile_WithTimes_KeepsThem()
