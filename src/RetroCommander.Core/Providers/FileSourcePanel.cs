@@ -265,7 +265,7 @@ public sealed class FileSourcePanel : IFileSystemPanel, IDisposable
     /// </summary>
     /// <remarks>
     /// The file's own properties are not passed on here. Properties travel in .xat side files
-    /// when copying to a source that has none (PLAN.md, ".xat side files").
+    /// when copying to a source that has none (the rule for .xat side files).
     /// </remarks>
     /// <param name="name">
     /// The new file's name.

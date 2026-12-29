@@ -141,7 +141,7 @@ namespace RetroCommander.Desktop.Tests
             while (!move.IsCompleted)
                 Dispatcher.UIThread.RunJobs();
             // Null means the move threw a file error part-way; the page shows why, so the failure carries the page's text
-            // (BUGS.md B6: failed once like this on 2026-12-05 with no reason kept).
+            // (fault B6: failed once like this on 2026-12-05 with no reason kept).
             Assert.That(move.Result, Is.Not.Null, "the page says: " + ShownText(page));
             Assert.That(move.Result!.Value.Outcome, Is.EqualTo(MoveOutcome.Moved));
 
@@ -167,7 +167,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(host.Window.Tabs.SelectedKey, Is.EqualTo("settings"));
             Assert.That(host.Window.Settings!.Tab.SelectedSection, Is.EqualTo("Storage"));
             // A move that fails part-way shows its reason on the Storage page; the failure carries the window's text
-            // (failed once like this in a full run on 2026-12-06 with no reason kept, beside BUGS.md B6).
+            // (failed once like this in a full run on 2026-12-06 with no reason kept, beside fault B6).
             // Wait for the whole move, not for the new home to show: the home is set before the note naming it is
             // written, and a test that ended at the new home deleted its folders under that write (CI on main,
             // 2026-12-09: "The process cannot access the file 'data-root.json.new'" in the cleanup).

@@ -14,7 +14,7 @@ namespace RetroCommander.Cli.Tests
 {
     /// <summary>
     /// An error the command line does not expect ends it with an "error:" line and exit code 1, not an
-    /// unhandled exception (BUGS.md B17).
+    /// unhandled exception (fault B17).
     /// </summary>
     [TestFixture]
     public class CliUnexpectedErrorTests

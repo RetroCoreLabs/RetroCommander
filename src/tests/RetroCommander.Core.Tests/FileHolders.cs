@@ -7,7 +7,7 @@
 
 // RetroCommander.Core.Tests -- which processes have a file open, asked from Windows' Restart Manager
 // (RmStartSession / RmRegisterResources / RmGetList, rstrtmgr.dll). Used only to make a failure
-// message say who held a file (BUGS.md B12); it never changes what a test checks.
+// message say who held a file (fault B12); it never changes what a test checks.
 
 using System;
 using System.Runtime.InteropServices;

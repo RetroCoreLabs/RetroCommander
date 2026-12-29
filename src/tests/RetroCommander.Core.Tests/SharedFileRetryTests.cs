@@ -6,7 +6,7 @@
 //
 
 // RetroCommander.Core.Tests -- SharedFileRetry: an open or delete of a file that another handle
-// holds for a moment waits for it (BUGS.md B12, B15); one held for good still fails with Windows'
+// holds for a moment waits for it (fault B12, B15); one held for good still fails with Windows'
 // own message.
 
 using System;

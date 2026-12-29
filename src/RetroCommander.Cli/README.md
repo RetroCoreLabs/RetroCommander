@@ -240,6 +240,18 @@ file again, without `.CVT` in its name; from disk to disk it stays one. `props` 
 A file name Windows does not allow (an ND name `README:TXT`) gets the window's safe form on the
 host (`README.TXT`).
 
+A Commodore disk can have two files with the same name. The program does not guess which one is meant:
+it stops with an error that lists the path of each, such as `/NOTE{1}  /NOTE{2}`. Give that path in place
+of the name:
+
+```text
+retrocommander-cli copy-out games.d64:/NOTE{2} out
+```
+
+This works in every command that takes a file. The number is the file's place in the disk's
+directory. Put the path in quotes if your shell gives `{` and `}` a meaning of their own. The copy is
+called `NOTE`, without the number.
+
 ### conversions
 
 ```text
@@ -624,7 +636,3 @@ error: this command changes the disk, and --ro was given
 - Use `--as LAYOUT` for a disk made with `new` until it holds files.
 - Put a series of steps in a `script` file: it stops at the first failure and names the line.
 - Nothing asks a question; no command waits for input except the prompt.
-
-## Not done yet
-
-- **Known defects** are in `src/BUGS.md`.

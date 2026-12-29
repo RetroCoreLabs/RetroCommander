@@ -397,7 +397,7 @@ public partial class MainWindow : Window
         => new MountDialog(new FileSourceConnections(), SharedSettings, SavedConnections) { Log = _logger };
 
     // Puts a panel in the left or right pane, and closes the one it showed before when nothing
-    // else uses it (BUGS.md B5): its image file or its server connection is closed then, not
+    // else uses it (fault B5): its image file or its server connection is closed then, not
     // when the program ends.
     private void SetPane(bool left, IFileSystemPanel? panel)
     {

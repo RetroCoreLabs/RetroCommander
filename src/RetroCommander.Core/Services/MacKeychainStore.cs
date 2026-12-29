@@ -25,7 +25,7 @@ namespace RetroCommander.Core.Services;
 /// and the account set to the key RetroCommander gives it; Keychain Access shows them under
 /// that name.
 /// <para><b>Not yet proved</b></para>
-/// No Mac has run this yet (PLAN.md). A failure of any call makes a write give false, and the
+/// No Mac has run this yet. A failure of any call makes a write give false, and the
 /// caller then keeps the password in the encrypted file. A failure is never a crash.
 /// </remarks>
 [SupportedOSPlatform("macos")]

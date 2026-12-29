@@ -267,7 +267,7 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// <returns>
     /// An entry for the new file.
     /// </returns>
-    // Virtual so a test can stand in for a program that holds a just-written file (BUGS.md B10).
+    // Virtual so a test can stand in for a program that holds a just-written file (fault B10).
     public virtual async Task<IFileSystemEntry> CreateFileAsync(
         string name,
         Stream content,
@@ -282,7 +282,7 @@ public class NativeFileSystemPanel : IFileSystemPanel
 
             // The times are set through the handle that wrote the file, before it is closed: opening
             // a just-closed file again can be refused while a program outside this process (most
-            // likely the virus scanner) holds it for a moment (BUGS.md B10, Ronny 2026-12-06: write
+            // likely the virus scanner) holds it for a moment (fault B10, Ronny 2026-12-06: write
             // the file once, never open it again for this).
             if (properties != null)
             {

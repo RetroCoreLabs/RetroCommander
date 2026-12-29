@@ -221,7 +221,7 @@ namespace RetroCommander.Cli
             {
                 // Any other error is a fault in RetroCommander or RetroIO, not in what the user asked. It still ends the
                 // program with an error line and exit code 1, and names the kind of error so the fault can be found
-                // (BUGS.md B17: a divide by zero from RetroIO ended the program with a stack trace, 2026-12-20).
+                // (fault B17: a divide by zero from RetroIO ended the program with a stack trace, 2026-12-20).
                 _err.WriteLine("error: " + ex.Message + " (" + ex.GetType().Name + "; this is a fault, please report it)");
                 return 1;
             }
