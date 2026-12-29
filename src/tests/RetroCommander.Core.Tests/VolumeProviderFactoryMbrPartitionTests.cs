@@ -116,8 +116,7 @@ namespace RetroCommander.Core.Tests
             var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _factory.CreatePanelAsync($"file:///{_tempImagePath.Replace('\\', '/')}#5"));
 
-            Assert.That(ex!.Message, Does.Contain("5"));
-            Assert.That(ex.Message, Does.Contain("not found"));
+            Assert.That(ex!.Message, Does.Contain("There is no partition '5'"));
         }
 
         [Test]
