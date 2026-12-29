@@ -118,6 +118,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 | Unix cpio archive (also packed with compress) | Unix, Commodore Amiga (Amiga Unix) | `.cpio` | ✅ | — | — |
 | Unix System V disk (s5) | Commodore Amiga (Amiga Unix) | `.adf .img` | ✅ | — | — |
 | UNIX V7 filesystem (1979) | — | `.bsd .img .dsk` | ✅ | — | — |
+| ZIP archive | — | `.zip` | ✅ | — | — |
 <!-- end of generated table -->
 
 Ordinary folders on your own computer are read and written as usual. The remote servers the

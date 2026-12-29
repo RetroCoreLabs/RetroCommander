@@ -27,7 +27,7 @@ namespace RetroCommander.Core.Tests
             {
                 ".adf", ".bsd", ".cpio", ".crt", ".d64", ".d71", ".d81", ".dhd", ".dmk", ".dsk", ".ffs", ".flp", ".g64", ".hdd", ".hdf", ".ima",
                 ".imd", ".img", ".jvc", ".lha", ".lzh", ".msa", ".nd", ".ndf", ".ndfs", ".nord", ".p00", ".prg", ".st", ".stx", ".t64", ".tap", ".tape",
-                ".ufs", ".vdk", ".vfd", ".vhd"
+                ".ufs", ".vdk", ".vfd", ".vhd", ".zip"
             };
             Assert.That(KnownDiskImageTypes.Extensions, Is.EqualTo(expected));
         }
