@@ -18,10 +18,10 @@ $frames = Join-Path ([System.IO.Path]::GetTempPath()) ('rc-showcase-frames-' + [
 
 try {
     $env:RC_SCREENSHOT_DIR = $frames
-    dotnet build (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release -nodeReuse:false
+    dotnet build (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release -m:4 -nodeReuse:false
     if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
     if (-not $env:RETROIO_TEST_IMAGES) { throw 'RETROIO_TEST_IMAGES is not set; it names the test-image collection' }
-    dotnet test (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release --no-build -nodeReuse:false --filter 'FullyQualifiedName~ShowcaseScreenshots|FullyQualifiedName~ShowcaseTours'
+    dotnet test (Join-Path $src 'tests\RetroCommander.Desktop.Tests') -c Release --no-build -m:4 -nodeReuse:false --filter 'FullyQualifiedName~ShowcaseScreenshots|FullyQualifiedName~ShowcaseTours'
     if ($LASTEXITCODE -ne 0) { throw 'the showcase tests failed' }
 
     New-Item -ItemType Directory -Force $out | Out-Null

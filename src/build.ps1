@@ -62,7 +62,8 @@ if (-not $Output) { $Output = Join-Path $root (Join-Path 'publish' $Runtime) }
 # nodeReuse:false on every call. Node reuse is ON by default and leaves MSBuild worker processes
 # behind; each one holds a DLL open, so the NEXT build silently keeps the old binary and the tests
 # then pass against stale code.
-$common = @('-nodeReuse:false')
+# m:4: without it dotnet starts one build helper for each core and slows down everything else that runs.
+$common = @('-m:4', '-nodeReuse:false')
 
 function Write-Head($text) {
     Write-Host ''
