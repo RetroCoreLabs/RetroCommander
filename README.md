@@ -29,7 +29,7 @@ Every picture here is the real program, opening real disk images. Each tour star
 
 ![Six Commodore disks one after another, the names drawn in PETSCII in the pane and in the listing window: separator lines, block letters and logos made of graphics characters, light blue on dark blue. A file whose name a PC cannot use is copied out: RetroCommander says why and asks for a new name.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/tour-c64.gif)
 
-Copying is the same for every format: pick the files, press F5.
+Copying is the same for every format: pick the files, press F5. A folder is copied to your PC with everything in it.
 
 ![Three programs on a Commodore 64 disk picked one by one in the left pane, copied with F5, and shown in the folder in the right pane.](https://raw.githubusercontent.com/RetroCoreLabs/RetroCommander/main/src/docs/images/demo.gif)
 

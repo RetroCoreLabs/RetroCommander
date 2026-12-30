@@ -69,6 +69,88 @@ namespace RetroCommander.Desktop.Tests
         }
 
         [AvaloniaTest]
+        public void AFolder_IsCopiedOutWithAllInIt_AndAsksBeforeItOverwrites()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string path = Path.Combine(host.Folder, "Deep.zip");
+            using (ZipArchive zip = new ZipArchive(new FileStream(path, FileMode.Create), ZipArchiveMode.Create))
+            {
+                Add(zip, "Top/Elite/readme.txt", Encoding.ASCII.GetBytes("Right on, Commander!"));
+                Add(zip, "Top/Elite/Saves/Old/one.sav", s_data);
+                zip.CreateEntry("Top/Elite/Empty/");
+            }
+
+            string folder = host.OpenBesideAFolder(path);
+            host.Run("ui.pane.select", "Top", "left");
+            host.Run("ui.pane.enter", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "Elite")), Is.True, host.Error);
+            host.Run("ui.pane.select", "Elite", "left");
+            host.Run("ui.file.copy");
+            host.WaitForStatus("\u2713 Copied Elite (2 files)");
+            string readme = Path.Combine(folder, "Elite", "readme.txt");
+            Assert.That(File.ReadAllText(readme), Is.EqualTo("Right on, Commander!"));
+            Assert.That(File.ReadAllBytes(Path.Combine(folder, "Elite", "Saves", "Old", "one.sav")), Is.EqualTo(s_data));
+            Assert.That(Directory.Exists(Path.Combine(folder, "Elite", "Empty")), Is.True);
+            Assert.That(host.Window.LeftPanelPath.Text, Is.EqualTo("/Top"), "the pane stays where it was");
+            host.Run("ui.pane.refresh", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "Elite")), Is.True);
+
+            File.WriteAllText(readme, "mine");
+            string own = Path.Combine(folder, "Elite", "own.txt");
+            File.WriteAllText(own, "stays");
+            host.Run("ui.pane.select", "Elite", "left");
+            host.Run("ui.file.copy");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.State().Contains("Copy into the folder")), Is.True, host.State());
+            Assert.That(File.ReadAllText(readme), Is.EqualTo("mine"), "nothing is written before the answer");
+            host.Run("ui.dialog.answer", "Overwrite");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Status == "\u2713 Copied Elite (2 files)" || host.Error.Length > 0), Is.True, host.Status);
+            Assert.That(host.Error, Is.Empty);
+            Assert.That(File.ReadAllText(readme), Is.EqualTo("Right on, Commander!"));
+            Assert.That(File.ReadAllText(own), Is.EqualTo("stays"));
+        }
+
+        [AvaloniaTest]
+        [Platform("Win", Reason = "The names are only a problem on Windows")]
+        public void NamesInAFolderThatWindowsCannotHold_AreSaid_AndTheOthersAreCopied()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string path = Path.Combine(host.Folder, "Names.zip");
+            using (ZipArchive zip = new ZipArchive(new FileStream(path, FileMode.Create), ZipArchiveMode.Create))
+            {
+                Add(zip, "Unix/README", Encoding.ASCII.GetBytes("first"));
+                Add(zip, "Unix/readme", Encoding.ASCII.GetBytes("second"));
+                Add(zip, "Unix/what?", Encoding.ASCII.GetBytes("third"));
+                Add(zip, "Unix/good", Encoding.ASCII.GetBytes("fourth"));
+            }
+
+            string folder = Path.Combine(host.OpenBesideAFolder(path), "Unix");
+            host.Run("ui.pane.select", "Unix", "left");
+            host.Run("ui.file.copy");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, host.Status);
+            Assert.That(host.Error, Does.Contain("Copied 2 of 4 (2 failed: /Unix/readme, /Unix/what?)").And.Contain("has the same name here"));
+            Assert.That(Directory.GetFiles(folder), Has.Length.EqualTo(2));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "README")), Is.EqualTo("first"));
+            Assert.That(File.ReadAllText(Path.Combine(folder, "good")), Is.EqualTo("fourth"));
+        }
+
+        [AvaloniaTest]
+        public void AFolder_IsNotCopiedOntoADisk_AndTheWindowSaysWhy()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: true);
+            string folder = Path.Combine(host.Folder, "Out");
+            Directory.CreateDirectory(Path.Combine(folder, "Games"));
+            host.Window.Show();
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Status.Contains("Mounted")), Is.True, host.Error);
+            host.Run("ui.pane.goto", folder, "right");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("right", "Games")), Is.True);
+            host.Run("ui.pane.activate", "right");
+            host.Run("ui.pane.select", "Games", "right");
+            host.Run("ui.file.copy");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Error.Length > 0), Is.True, host.Status);
+            Assert.That(host.Error, Does.Contain("Games: a folder can only be copied to a folder on this computer"));
+        }
+
+        [AvaloniaTest]
         public void NothingIsCopiedIn_AndTheArchiveStaysTheSame()
         {
             using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);

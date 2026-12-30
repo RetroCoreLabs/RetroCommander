@@ -14,6 +14,7 @@ using Moq;
 using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Operations;
+using RetroCommander.Core.Providers;
 
 namespace RetroCommander.Core.Tests
 {
@@ -69,6 +70,32 @@ namespace RetroCommander.Core.Tests
 
             Assert.That(results, Has.Count.EqualTo(1));
             Assert.That(results[0].ErrorMessage, Does.Contain("deep"));
+        }
+
+        [Test]
+        public async Task AFolderOfThisComputer_IsNotCopiedIntoItself()
+        {
+            string inner = Path.Combine(_dir, "a", "b");
+            Directory.CreateDirectory(inner);
+            File.WriteAllText(Path.Combine(_dir, "a", "file"), "text");
+            IFileSystemPanel panel = FolderCopy.SecondPanel(new NativeFileSystemPanel("host", _dir));
+            IFileSystemEntry folder = new NativeFileSystemEntry(new DirectoryInfo(Path.Combine(_dir, "a")));
+            List<CopyResult> results = new List<CopyResult>();
+            FolderCopy copy = new FolderCopy(new CopyOptions { Overwrite = true }, (_, r) => results.Add(r));
+
+            await copy.CopyAsync(panel, folder, _dir);
+            await copy.CopyAsync(panel, folder, inner);
+            Assert.That(results, Has.Count.EqualTo(2));
+            Assert.That(results[0].ErrorMessage, Does.Contain("into itself"));
+            Assert.That(results[1].ErrorMessage, Does.Contain("into itself"));
+            Assert.That(Directory.GetFileSystemEntries(inner), Is.Empty);
+            Assert.That(File.ReadAllText(Path.Combine(_dir, "a", "file")), Is.EqualTo("text"));
+
+            // A folder beside it whose name begins the same is not inside it.
+            string beside = Path.Combine(_dir, "ab");
+            Directory.CreateDirectory(beside);
+            await copy.CopyAsync(panel, folder, beside);
+            Assert.That(File.ReadAllText(Path.Combine(beside, "a", "file")), Is.EqualTo("text"));
         }
 
         private static IFileSystemEntry Folder(string name)

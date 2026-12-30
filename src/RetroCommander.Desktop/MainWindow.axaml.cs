@@ -1108,7 +1108,7 @@ public partial class MainWindow : Window
     {
         for (int i = 0; i < entries.Count; i++)
         {
-            if (!entries[i].IsDirectory && SmartFileOperations.CanStripTextParity(entries[i], targetPanel))
+            if (SmartFileOperations.CanStripTextParity(entries[i], targetPanel))
                 return true;
         }
 
@@ -1128,13 +1128,17 @@ public partial class MainWindow : Window
         {
             var successText = result.TotalCount == 1 && selection.Count > 0
                 ? $"✓ {verb} {selection[0].Name}"
-                : $"✓ {verb} {result.SucceededCount} items";
+                : selection.Count == 1 && selection[0].IsDirectory
+                    ? $"✓ {verb} {selection[0].Name} ({result.SucceededCount} files)"
+                    : $"✓ {verb} {result.SucceededCount} items";
             return successText + skippedSuffix;
         }
 
-        // Only the first reason: it is enough to act on, and all of them would not fit in the strip.
+        // Only the first reason and a few names (a copied folder can have thousands): enough to act on, and more would not fit in the strip.
+        const int NamesShown = 5;
+        string more = result.Failures.Count > NamesShown ? $" and {result.Failures.Count - NamesShown} more" : string.Empty;
         return $"⚠ {verb} {result.SucceededCount} of {result.TotalCount} " +
-               $"({result.Failures.Count} failed: {string.Join(", ", result.Failures.Select(failure => failure.Name))}){skippedSuffix}. " +
+               $"({result.Failures.Count} failed: {string.Join(", ", result.Failures.Take(NamesShown).Select(failure => failure.Name))}{more}){skippedSuffix}. " +
                $"{result.Failures[0].Name}: {result.Failures[0].Reason}";
     }
 
@@ -1215,9 +1219,11 @@ public partial class MainWindow : Window
 
             if (TargetHasEntryNamed(targetPanel, destName))
             {
+                // A folder is not replaced: what is in it stays, but for the files that the copy has too.
                 var overwrite = await ShowConfirmationDialogAsync(
-                    $"Overwrite '{destName}'?",
-                    $"It already exists in {targetPanel.CurrentPath}.", "Overwrite", DialogKind.Question, danger: true);
+                    selection[i].IsDirectory ? $"Copy into the folder '{destName}'?" : $"Overwrite '{destName}'?",
+                    $"It already exists in {targetPanel.CurrentPath}." + (selection[i].IsDirectory ? " Files in it with the same names are overwritten." : string.Empty),
+                    "Overwrite", DialogKind.Question, danger: true);
                 if (!overwrite)
                     continue;
             }
@@ -1318,7 +1324,7 @@ public partial class MainWindow : Window
                 TargetNames = newNames
             };
 
-            var result = await _fileOps.CopyManyAsync(toProcess, targetPanel, options);
+            var result = await CopyFilesAndFoldersAsync(sourcePanel, targetPanel, toProcess, options);
 
             await (ReferenceEquals(targetPanel, _rightPanel) ? RefreshRightPanelAsync() : RefreshLeftPanelAsync());
             ShowBatchResult("Copied", result, toProcess);
@@ -1327,6 +1333,53 @@ public partial class MainWindow : Window
         {
             SetError($"Error: {ex.Message}");
         }
+    }
+
+    // The files first, then each folder with everything in it. A folder only goes to a folder on this computer.
+    private async Task<BatchOperationResult> CopyFilesAndFoldersAsync(IFileSystemPanel sourcePanel, IFileSystemPanel targetPanel, IReadOnlyList<IFileSystemEntry> entries, CopyOptions options)
+    {
+        List<IFileSystemEntry> files = new List<IFileSystemEntry>();
+        List<IFileSystemEntry> folders = new List<IFileSystemEntry>();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            (entries[i].IsDirectory ? folders : files).Add(entries[i]);
+        }
+
+        // Kept now: the user may go to another folder in the pane while the files are copied.
+        string hostFolder = targetPanel.CurrentPath;
+        BatchOperationResult result = await _fileOps.CopyManyAsync(files, targetPanel, options);
+        for (int i = 0; i < folders.Count; i++)
+        {
+            if (targetPanel is not NativeFileSystemPanel)
+            {
+                result.Failures.Add(new BatchFailure(folders[i].Name, "a folder can only be copied to a folder on this computer; open it and copy the files in it"));
+                continue;
+            }
+
+            FolderCopy copy = new FolderCopy(options, (entry, copied) =>
+            {
+                SetStatus($"Copying {entry.FullPath}...");
+                if (copied.Success)
+                {
+                    result.SucceededCount++;
+                    if (!string.IsNullOrEmpty(copied.ParityNote))
+                        result.ParityNotes.Add(copied.ParityNote);
+                }
+                else
+                {
+                    result.Failures.Add(new BatchFailure(entry.FullPath, copied.ErrorMessage ?? "Unknown error"));
+                }
+            })
+            {
+                KeepNames = true,
+
+                // The window goes on drawing and answering during a large folder.
+                Pause = () => Dispatcher.InvokeAsync(static () => { }, Avalonia.Threading.DispatcherPriority.Background).GetTask()
+            };
+            await copy.CopyAsync(FolderCopy.SecondPanel(sourcePanel), folders[i], hostFolder);
+        }
+
+        return result;
     }
 
     private async void OnMoveClick(object? sender, RoutedEventArgs? e)

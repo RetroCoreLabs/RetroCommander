@@ -16,7 +16,7 @@ using RetroCommander.Core.Providers;
 namespace RetroCommander.Core.Operations;
 
 /// <summary>
-/// Copies a folder off a disk, with everything in it, into a folder on this computer.
+/// Copies a folder of a disk, a server or this computer, with everything in it, into a folder on this computer.
 /// </summary>
 /// <remarks>
 /// Each file goes through <see cref="SmartFileOperations"/>, so its properties are kept as for a single file.
@@ -29,6 +29,15 @@ public sealed class FolderCopy
     private readonly SmartFileOperations _files = new SmartFileOperations();
     private readonly CopyOptions _options;
     private readonly Action<IFileSystemEntry, CopyResult> _done;
+    private readonly HashSet<string> _written = new HashSet<string>(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Something to wait for between two files.
+    /// </summary>
+    /// <returns>
+    /// A task that ends when the copy can go on.
+    /// </returns>
+    public delegate Task BetweenFiles();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FolderCopy"/> class.
@@ -44,6 +53,34 @@ public sealed class FolderCopy
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _done = done ?? throw new ArgumentNullException(nameof(done));
     }
+
+    /// <summary>
+    /// Gets or sets whether a name that this computer does not allow, or that an earlier file of the copy has already, is an error
+    /// for that file or folder. When false, the characters that are not allowed are changed.
+    /// </summary>
+    public bool KeepNames { get; set; }
+
+    /// <summary>
+    /// Gets or sets what to wait for after each file, or null. A window lets its own work go on here.
+    /// </summary>
+    public BetweenFiles? Pause { get; set; }
+
+    /// <summary>
+    /// Makes a second panel on the same disk, server or folder, for reading the folders while the first stays where it is.
+    /// </summary>
+    /// <param name="panel">
+    /// The panel the user sees.
+    /// </param>
+    /// <returns>
+    /// The second panel. It is not to be disposed: what it reads from belongs to the first.
+    /// </returns>
+    public static IFileSystemPanel SecondPanel(IFileSystemPanel panel) => panel switch
+    {
+        DriverAdapterFileSystemPanel disk => new DriverAdapterFileSystemPanel(disk.Id, disk.Driver, disk.VolumeUrn),
+        FileSourcePanel source => new FileSourcePanel(source.Id, source.Source, source.VolumeUrn, source.IsRemote),
+        NativeFileSystemPanel host => new NativeFileSystemPanel(host.Id, host.CurrentPath),
+        _ => throw new NotSupportedException("folders of a " + panel.FileSystemType + " panel cannot be copied"),
+    };
 
     /// <summary>
     /// Copies the folder. A file or folder that fails is reported and the rest goes on.
@@ -82,16 +119,23 @@ public sealed class FolderCopy
             }
 
             // These would put the files outside the chosen folder. "::" is one of them too: a ':' becomes a '.'.
-            string name = NativeFileSystemPanel.SanitizeWindowsFileName(folder.Name);
+            string given = _options.TargetNames != null && _options.TargetNames.TryGetValue(folder.FullPath, out string? other) ? other : folder.Name;
+            string name = NativeFileSystemPanel.SanitizeWindowsFileName(given);
             if (name.Length == 0 || name == "." || name == "..")
             {
                 throw new InvalidDataException("a folder cannot be called '" + folder.Name + "'");
             }
 
+            CheckName(given);
+            if (depth == 1 && folder is NativeFileSystemEntry && IsInside(Path.Combine(hostFolder, name), folder.FullPath))
+            {
+                throw new InvalidDataException("a folder cannot be copied into itself");
+            }
+
             await panel.NavigateAsync(folder.FullPath, cancellationToken);
             await panel.RefreshAsync(cancellationToken);
             inside = new List<IFileSystemEntry>(panel.Entries);
-            IFileSystemEntry made = await new NativeFileSystemPanel("host", hostFolder).CreateDirectoryAsync(folder.Name, cancellationToken);
+            IFileSystemEntry made = await new NativeFileSystemPanel("host", hostFolder).CreateDirectoryAsync(name, cancellationToken);
             host = new NativeFileSystemPanel("host", made.FullPath);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -106,7 +150,11 @@ public sealed class FolderCopy
             if (!inside[i].IsDirectory)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                _done(inside[i], await _files.CopyAsync(inside[i], host, _options, cancellationToken));
+                _done(inside[i], await CopyFileAsync(inside[i], host, cancellationToken));
+                if (Pause != null)
+                {
+                    await Pause();
+                }
             }
         }
 
@@ -117,5 +165,46 @@ public sealed class FolderCopy
                 await CopyAsync(panel, inside[i], host.CurrentPath, depth + 1, cancellationToken);
             }
         }
+    }
+
+    private async Task<CopyResult> CopyFileAsync(IFileSystemEntry file, NativeFileSystemPanel host, CancellationToken cancellationToken)
+    {
+        if (KeepNames)
+        {
+            try
+            {
+                string name = await CopyName.ForAsync(file, host, cancellationToken);
+                CheckName(name);
+
+                // An archive or a UNIX disk can have README and readme in one folder. The second must not take the place of the first.
+                if (!_written.Add(Path.Combine(host.CurrentPath, NativeFileSystemPanel.HostName(name))))
+                {
+                    return CopyResult.Failure("another file of this copy has the same name here");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return CopyResult.Failure(ex.Message);
+            }
+        }
+
+        return await _files.CopyAsync(file, host, _options, cancellationToken);
+    }
+
+    private void CheckName(string name)
+    {
+        string? problem = KeepNames ? NativeFileSystemPanel.NameProblem(NativeFileSystemPanel.HostName(name)) : null;
+        if (problem != null)
+        {
+            throw new InvalidDataException(problem);
+        }
+    }
+
+    // True for the folder itself too.
+    private static bool IsInside(string path, string folder)
+    {
+        string end = Path.DirectorySeparatorChar.ToString();
+        string outer = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + end;
+        return (Path.GetFullPath(path) + end).StartsWith(outer, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
     }
 }
