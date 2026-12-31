@@ -42,7 +42,7 @@ it is wrong.
 |---|---|---|---|
 | P1 | .NET SDK as pinned in `src/global.json`, or the published exe | To build or run | `dotnet --info` |
 | P2 | **A desktop session** (Windows, Linux or macOS) | It opens windows | Not usable over a plain SSH session |
-| P3 | The RetroIO and RetroFrame packages in the local feed | Only to build it; see [CONTRIBUTING](../../.github/CONTRIBUTING.md) | `dir ..\localfeed` |
+| P3 | The RetroIO and RetroFrame packages in the local feed | Only to build it; see [CONTRIBUTING](https://github.com/RetroCoreLabs/RetroCommander/blob/main/.github/CONTRIBUTING.md) | `dir ..\localfeed` |
 | P4 | Disk images to open | Anything useful | Your own, or make a blank one with F2 |
 | P5 | A copy of anything you will modify | It writes in place | Copy it to a scratch directory first |
 | P6 | A server to connect to | Only for the servers | Optional; see "Connecting to a server" |
