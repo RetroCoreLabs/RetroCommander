@@ -12,7 +12,7 @@ using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using RetroIO.Storage.Local.Images;
+using RetroIO.Storage.Formats.Images;
 
 namespace RetroCommander.Desktop;
 

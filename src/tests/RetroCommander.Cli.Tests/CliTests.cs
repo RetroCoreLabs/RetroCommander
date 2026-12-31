@@ -13,8 +13,8 @@ using NUnit.Framework;
 using RetroCommander.Core.Services;
 using RetroCommander.Core.Tests;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Cli.Tests
 {
@@ -217,7 +217,7 @@ namespace RetroCommander.Cli.Tests
             Assert.That((await Run("copy-in", plain, from)).Code, Is.EqualTo(0));
             byte[] convert = GeosConvertFile();
             using (FileStream stream = new FileStream(from, FileMode.Open, FileAccess.ReadWrite))
-            using (RetroIO.Storage.Local.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Local.Drivers.CommodoreDiskDriver())
+            using (RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver())
             {
                 driver.Mount(stream, readOnly: false);
                 driver.WriteFile("/Letter", convert);
@@ -292,13 +292,13 @@ namespace RetroCommander.Cli.Tests
             Assert.That((await Run("new", to, "--disk", "cbm-d81")).Code, Is.EqualTo(0));
             Assert.That((await Run("new", back, "--disk", "cbm-d64")).Code, Is.EqualTo(0));
             using (FileStream stream = new FileStream(from, FileMode.Open, FileAccess.ReadWrite))
-            using (RetroIO.Storage.Local.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Local.Drivers.CommodoreDiskDriver())
+            using (RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver driver = new RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver())
             {
                 driver.Mount(stream, readOnly: false);
                 driver.WriteFileWithProperties("/RECORDS", new byte[400], new Dictionary<string, object>
                 {
-                    [RetroIO.Storage.Local.Drivers.CommodoreDiskDriver.FileTypeKey] = "REL",
-                    [RetroIO.Storage.Local.Drivers.CommodoreDiskDriver.RecordLengthKey] = 40
+                    [RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver.FileTypeKey] = "REL",
+                    [RetroIO.Storage.Formats.Drivers.CommodoreDiskDriver.RecordLengthKey] = 40
                 });
             }
 

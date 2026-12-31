@@ -8,7 +8,7 @@
 using System;
 using System.Collections.Generic;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Core.Services
 {

@@ -16,7 +16,7 @@ using System.Threading;
 using Avalonia.Threading;
 using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Desktop.Tests
 {

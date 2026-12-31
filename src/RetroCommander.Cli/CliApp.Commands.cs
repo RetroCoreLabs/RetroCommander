@@ -17,7 +17,7 @@ using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.FileSources;
-using RetroIO.Storage.Local.Images;
+using RetroIO.Storage.Formats.Images;
 
 namespace RetroCommander.Cli
 {

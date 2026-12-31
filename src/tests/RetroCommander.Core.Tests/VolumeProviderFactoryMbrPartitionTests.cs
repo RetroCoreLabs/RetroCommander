@@ -13,8 +13,8 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Core.Tests
 {

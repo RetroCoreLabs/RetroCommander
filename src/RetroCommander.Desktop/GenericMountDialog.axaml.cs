@@ -16,8 +16,8 @@ using Avalonia.Platform;
 using RetroCommander.Core.Metadata;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 using RetroIO.Storage.Ndfs.Drivers;
 
 namespace RetroCommander.Desktop;

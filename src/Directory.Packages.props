@@ -32,7 +32,7 @@
     <PackageVersion Include="RetroIO.Storage.Providers" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Storage.Azure" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Storage.Core" Version="0.1.0-local.*" />
-    <PackageVersion Include="RetroIO.Storage.Local" Version="0.1.0-local.*" />
+    <PackageVersion Include="RetroIO.Storage.Formats" Version="0.1.0-local.*" />
     <PackageVersion Include="RetroIO.Storage.Ndfs" Version="0.1.0-local.*" />
   </ItemGroup>
 </Project>

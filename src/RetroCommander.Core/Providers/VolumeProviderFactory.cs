@@ -12,8 +12,8 @@ using RetroCommander.Core.Managers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Images;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Images;
 
 namespace RetroCommander.Core.Providers;
 

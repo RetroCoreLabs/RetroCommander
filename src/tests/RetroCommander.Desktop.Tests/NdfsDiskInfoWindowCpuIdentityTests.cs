@@ -19,8 +19,8 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.BlockDevices;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.BlockDevices;
 using RetroIO.Storage.Ndfs.BlockDevices;
 using RetroIO.Storage.Ndfs.FileSystems;
 

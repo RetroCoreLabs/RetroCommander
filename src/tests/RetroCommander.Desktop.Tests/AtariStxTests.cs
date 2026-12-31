@@ -12,7 +12,7 @@ using System.IO;
 using System.Text;
 using Avalonia.Headless.NUnit;
 using NUnit.Framework;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Desktop.Tests
 {

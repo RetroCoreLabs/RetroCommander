@@ -8,7 +8,7 @@
 using System.Text.Json;
 using RetroCommander.Core.Providers;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Core.Services;
 

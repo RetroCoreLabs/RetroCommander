@@ -12,7 +12,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using NUnit.Framework;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Desktop.Tests
 {

@@ -13,7 +13,7 @@ using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Operations;
 using RetroCommander.Core.Providers;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 using RetroIO.Storage.Ndfs.Creation;
 using RetroIO.Storage.Ndfs.Drivers;
 

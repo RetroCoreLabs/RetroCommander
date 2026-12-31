@@ -32,10 +32,10 @@ using RetroFrame.Avalonia.Controls;
 using RetroFrame.Avalonia.Themes;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.Utilities;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.BlockDevices;
-using RetroIO.Storage.Local.Drivers;
-using RetroIO.Storage.Local.Images;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.BlockDevices;
+using RetroIO.Storage.Formats.Drivers;
+using RetroIO.Storage.Formats.Images;
 using RetroIO.Storage.Ndfs.BlockDevices;
 using RetroIO.Storage.Ndfs.Drivers;
 using RetroIO.Storage.Ndfs.FileSystems;
@@ -3638,14 +3638,14 @@ File Viewer (F3):
         await dialog.ShowDialog(this);
         if (!create) return;
 
-        RetroIO.Storage.Local.CbmDiskType type = typeCombo.SelectedIndex switch
+        RetroIO.Storage.Formats.CbmDiskType type = typeCombo.SelectedIndex switch
         {
-            1 => RetroIO.Storage.Local.CbmDiskType.D71,
-            2 => RetroIO.Storage.Local.CbmDiskType.D81,
-            _ => RetroIO.Storage.Local.CbmDiskType.D64
+            1 => RetroIO.Storage.Formats.CbmDiskType.D71,
+            2 => RetroIO.Storage.Formats.CbmDiskType.D81,
+            _ => RetroIO.Storage.Formats.CbmDiskType.D64
         };
 
-        string ext = RetroIO.Storage.Local.CbmImageFactory.ExtensionFor(type);
+        string ext = RetroIO.Storage.Formats.CbmImageFactory.ExtensionFor(type);
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Save Commodore Disk Image",
@@ -3664,7 +3664,7 @@ File Viewer (F3):
             string path = file.Path.LocalPath;
             string name = string.IsNullOrWhiteSpace(nameBox.Text) ? "BLANK" : nameBox.Text!.Trim();
             string id = string.IsNullOrWhiteSpace(idBox.Text) ? "01" : idBox.Text!.Trim();
-            RetroIO.Storage.Local.CbmImageFactory.CreateBlankFile(type, path, name, id);
+            RetroIO.Storage.Formats.CbmImageFactory.CreateBlankFile(type, path, name, id);
             SetStatus($"✓ Created {type} image: {System.IO.Path.GetFileName(path)}");
         }
         catch (Exception ex)

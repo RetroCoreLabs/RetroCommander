@@ -13,7 +13,7 @@ using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Desktop.Tests
 {

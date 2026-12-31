@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Core.Operations;
 

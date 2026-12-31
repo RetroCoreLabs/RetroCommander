@@ -217,7 +217,7 @@ flowchart TB
         COS["COSMOS<br/>a network of ND machines"]
     end
 
-    DRIVERS["RetroIO.Storage.Local<br/>the format drivers"]
+    DRIVERS["RetroIO.Storage.Formats<br/>the format drivers"]
     XAT["Extended attributes<br/>.xat sidecars, so metadata survives a copy"]
 
     APP --> VFS
@@ -305,7 +305,7 @@ The tests that need a real server (FTP and SFTP on a Linux machine, Econet's Lev
 COSMOS against a SINTRAN machine run by RetroCore) are marked explicit: they run only when asked for by name, and
 when asked for and the server is not there, they fail rather than skip.
 
-The **drivers** are tested in RetroIO, against real disk images — `src/RetroIO.Storage.Local/tests`. A format bug
+The **drivers** are tested in RetroIO, against real disk images — `src/RetroIO.Storage.Formats/tests`. A format bug
 found here belongs there as a test, because a driver fixed only in the file manager is a driver still broken for
 the servers.
 

@@ -29,7 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RetroCommander.Core\RetroCommander.Core.csproj" />
-    <PackageReference Include="RetroIO.Storage.Local" />
+    <PackageReference Include="RetroIO.Storage.Formats" />
   </ItemGroup>
 
   <ItemGroup>

@@ -11,7 +11,7 @@ using System.IO;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats.Drivers;
 using RetroIO.Storage.Ndfs.Creation;
 
 namespace RetroCommander.Core.Tests
@@ -67,7 +67,7 @@ namespace RetroCommander.Core.Tests
                 Name = "Commodore D64",
                 CreateDriver = () => new CommodoreDiskDriver(),
                 ExpectedCanWrite = true,
-                BuildMountableImage = () => RetroIO.Storage.Local.CbmImageFactory.CreateBlank(RetroIO.Storage.Local.CbmDiskType.D64, "PROBE", "01")
+                BuildMountableImage = () => RetroIO.Storage.Formats.CbmImageFactory.CreateBlank(RetroIO.Storage.Formats.CbmDiskType.D64, "PROBE", "01")
             });
 
             cases.Add(new ConformanceCase

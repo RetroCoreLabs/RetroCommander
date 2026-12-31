@@ -11,8 +11,8 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using RetroCommander.Core.Providers;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 using RetroIO.Storage.Ndfs.Drivers;
 
 namespace RetroCommander.Core.Tests

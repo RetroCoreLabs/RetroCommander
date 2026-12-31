@@ -19,7 +19,7 @@ using Avalonia.Threading;
 using NUnit.Framework;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Desktop.Tests
 {

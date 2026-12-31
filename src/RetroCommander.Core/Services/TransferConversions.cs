@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Core.Services;
 

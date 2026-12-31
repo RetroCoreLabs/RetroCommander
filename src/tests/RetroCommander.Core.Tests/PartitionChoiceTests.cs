@@ -38,7 +38,7 @@ namespace RetroCommander.Core.Tests
         public void ADiskWhoseDriverHasNoPartitions_IsNotSearched()
         {
             string image = Path.Combine(Path.GetTempPath(), "rc-choice-" + Guid.NewGuid().ToString("N") + ".d64");
-            RetroIO.Storage.Local.CbmImageFactory.CreateBlankFile(RetroIO.Storage.Local.CbmDiskType.D64, image, "TEST", "01");
+            RetroIO.Storage.Formats.CbmImageFactory.CreateBlankFile(RetroIO.Storage.Formats.CbmDiskType.D64, image, "TEST", "01");
             try
             {
                 Assert.That(PartitionChoice.IsNeededFor("Commodore", image), Is.False);

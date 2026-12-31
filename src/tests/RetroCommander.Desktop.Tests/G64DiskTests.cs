@@ -12,8 +12,8 @@ using System.IO;
 using Avalonia.Headless.NUnit;
 using NUnit.Framework;
 using RetroIO.Storage.Core;
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Desktop.Tests
 {

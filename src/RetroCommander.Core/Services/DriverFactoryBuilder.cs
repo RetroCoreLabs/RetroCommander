@@ -5,8 +5,8 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
-using RetroIO.Storage.Local;
-using RetroIO.Storage.Local.Drivers;
+using RetroIO.Storage.Formats;
+using RetroIO.Storage.Formats.Drivers;
 using RetroIO.Storage.Ndfs.Drivers;
 
 namespace RetroCommander.Core.Services

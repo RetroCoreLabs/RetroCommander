@@ -149,7 +149,7 @@ flowchart TB
     UI["RetroCommander windows"]
     VFS["RetroVFS + MountRegistry<br/>one namespace"]
     FACT["DriverFactory<br/>confidence-scored detection"]
-    DRV["The format drivers<br/>(RetroIO.Storage.Local)"]
+    DRV["The format drivers<br/>(RetroIO.Storage.Formats)"]
     NDFS["RetroIO.Storage.Ndfs<br/>users, quotas, image creation"]
     PROV["Providers: native, TNFS,<br/>Econet, FTP, FTPS, SFTP, COSMOS"]
     CAPS["FileSystemCapabilities<br/>what the target can hold"]
@@ -217,7 +217,7 @@ rather than first-match, and "might be" is an honest answer a driver is allowed 
 
 - `RetroIO.Storage.Core` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Core/README.md)) — the VFS, detection and
   capabilities.
-- `RetroIO.Storage.Local` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Local/README.md)) — every format driver, and the
+- `RetroIO.Storage.Formats` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Formats/README.md)) — every format driver, and the
   table of what is supported.
 - `RetroIO.Storage.Ndfs` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Ndfs/README.md)) — NDFS, including image creation.
 - `ndfs-analyzer` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/tools/RetroIO.Tools.NdfsAnalyzer/README.md)) — the command-line NDFS analysis

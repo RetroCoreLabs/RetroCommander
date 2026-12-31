@@ -14,7 +14,7 @@ using RetroCommander.Core.Managers;
 using RetroCommander.Core.Operations;
 using RetroCommander.Core.Providers;
 using RetroCommander.Core.Transfer;
-using RetroIO.Storage.Local;
+using RetroIO.Storage.Formats;
 
 namespace RetroCommander.Core;
 

@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="RetroIO.Storage.Core" />
-    <PackageReference Include="RetroIO.Storage.Local" />
+    <PackageReference Include="RetroIO.Storage.Formats" />
     <PackageReference Include="RetroIO.Storage.Ndfs" />
     <PackageReference Include="RetroIO.Storage.Providers" />
     <PackageReference Include="RetroIO.Protocols.Tnfs" />
