@@ -122,18 +122,19 @@ namespace RetroCommander.Cli
         private async Task MkdirAsync(GlobalOptions o)
         {
             DiskTarget target = OneDisk(o, "mkdir DISK:PATH");
-            string p = target.Path.Replace('\\', '/').TrimEnd('/');
-            if (p.Length == 0)
+            if (target.Path.TrimEnd('/', '\\').Length == 0)
             {
                 throw new CliException("name the folder to make: DISK:PATH", usage: true);
             }
-            int slash = p.LastIndexOf('/');
-            string parent = slash > 0 ? p.Substring(0, slash) : "/";
-            string name = p.Substring(slash + 1);
 
             IFileSystemPanel panel = await target.OpenAsync(o, write: true);
             try
             {
+                // The open disk says whether a backslash is a folder sign or a letter of the name.
+                string p = Normalise(panel, target.Path);
+                int slash = p.LastIndexOf('/');
+                string parent = slash > 0 ? p.Substring(0, slash) : "/";
+                string name = p.Substring(slash + 1);
                 if (parent != "/")
                 {
                     await panel.NavigateAsync(parent);
@@ -667,9 +668,9 @@ namespace RetroCommander.Cli
         }
 
         // Forward slashes, a leading slash, no trailing slash except for the root.
-        private static string Normalise(string path)
+        private static string Normalise(IFileSystemPanel panel, string path)
         {
-            string p = path.Replace('\\', '/').TrimEnd('/');
+            string p = PanelPaths.ForwardSlashes(panel, path).TrimEnd('/');
             if (!p.StartsWith('/'))
             {
                 p = "/" + p;

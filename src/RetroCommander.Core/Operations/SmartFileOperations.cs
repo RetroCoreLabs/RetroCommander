@@ -308,7 +308,7 @@ public class SmartFileOperations : IFileOperationsManager
         // retrocommander-cli, where it emptied a disk image.
         if (!string.IsNullOrEmpty(targetPanel.VolumeUrn) &&
             string.Equals(sourcePanel.VolumeUrn, targetPanel.VolumeUrn, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(FolderOf(source.FullPath), FolderOf(targetPanel.CurrentPath + "/x"), StringComparison.OrdinalIgnoreCase))
+            string.Equals(FolderOf(sourcePanel, source.FullPath), FolderOf(targetPanel, targetPanel.CurrentPath + "/x"), StringComparison.OrdinalIgnoreCase))
         {
             return MoveResult.Failure($"'{source.Name}' is already in {targetPanel.CurrentPath}");
         }
@@ -588,7 +588,7 @@ public class SmartFileOperations : IFileOperationsManager
         {
             if (from != null && to != null)
             {
-                string folder = targetPanel.CurrentPath.Replace('\\', '/').TrimEnd('/');
+                string folder = PanelPaths.ForwardSlashes(targetPanel, targetPanel.CurrentPath).TrimEnd('/');
                 await FileCopy.CheckParityCanBePutBackAsync(from, fromPath, to, folder + "/" + source.Name, cancellationToken);
             }
         }
@@ -719,9 +719,9 @@ public class SmartFileOperations : IFileOperationsManager
     }
 
     // The folder part of a path inside a volume, with forward slashes: "/SUB/A" -> "/SUB", "/A" -> "/".
-    private static string FolderOf(string path)
+    private static string FolderOf(IFileSystemPanel panel, string path)
     {
-        string p = path.Replace('\\', '/');
+        string p = PanelPaths.ForwardSlashes(panel, path);
         int slash = p.LastIndexOf('/');
         if (slash <= 0)
             return "/";
