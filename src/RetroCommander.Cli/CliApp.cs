@@ -213,7 +213,7 @@ namespace RetroCommander.Cli
                 || ex is RetroIO.Storage.Core.FileSources.FileSourceException)
             {
                 // The drivers' own messages ("Disk full", "Directory full", a bad name) go out as they are; so does a
-                // server's refusal (a COSMOS machine refusing to read a file came out as a crash, 2026-12-05).
+                // server's refusal (a COSMOS machine refusing to read a file must not come out as a crash).
                 _err.WriteLine("error: " + ex.Message);
                 return 1;
             }
@@ -221,7 +221,7 @@ namespace RetroCommander.Cli
             {
                 // Any other error is a fault in RetroCommander or RetroIO, not in what the user asked. It still ends the
                 // program with an error line and exit code 1, and names the kind of error so the fault can be found
-                // (fault B17: a divide by zero from RetroIO ended the program with a stack trace, 2026-12-20).
+                // (a divide by zero from RetroIO once ended the program with a stack trace).
                 _err.WriteLine("error: " + ex.Message + " (" + ex.GetType().Name + "; this is a fault, please report it)");
                 return 1;
             }

@@ -36,9 +36,9 @@ namespace RetroCommander.Core.Tests
                     FileStream stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
                     IFileSystemDriver driver = all[i].Provider.Mount(stream, false, all[i].Layout.Id);
                     driver.Dispose();
-                    // A program outside this process (most likely the virus scanner, fault B7) may hold a
+                    // A program outside this process (most likely the virus scanner) may hold a
                     // newly written file for a few milliseconds, so the file gets up to 2 seconds to be free
-                    // (Ronny, 2026-12-05). A handle this code leaves open is still held after that and fails.
+                    // first. A handle this code leaves open is still held after that and fails.
                     string? held = HeldAfter(path, 2000);
                     if (held != null)
                     {

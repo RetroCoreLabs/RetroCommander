@@ -164,7 +164,7 @@ namespace RetroCommander.Core.Tests
                 Assert.That(_disk.Entries[i].Name, Does.Not.StartWith("BAD"), "nothing reached the disk");
         }
 
-        // The copy is never opened again after it is written (fault B10): a program outside the
+        // The copy is never opened again after it is written: a program outside the
         // process may hold a just-written file, and once it did, the copy failed. Here the host
         // folder holds every file it writes with nobody else allowed in, as such a program would.
         // Taking the parity off, and setting the times, must then still work, side file included.

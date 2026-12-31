@@ -26,7 +26,7 @@ namespace RetroCommander.Desktop.Tests
         // The headless platform's options. ShouldRenderOnUIThread: draw on the test's own thread when
         // a test ticks the renderer (ForceRenderTimerTick / CaptureRenderedFrame), never on a
         // background render timer thread. Such a thread, left running by an earlier test, could take
-        // over Avalonia's UI thread in the moment between two tests (defect B11, fixed 2026-12-07; HeadlessRenderThreadTests).
+        // over Avalonia's UI thread in the moment between two tests (HeadlessRenderThreadTests).
         internal static readonly AvaloniaHeadlessPlatformOptions HeadlessOptions = new AvaloniaHeadlessPlatformOptions
         {
             UseHeadlessDrawing = false,

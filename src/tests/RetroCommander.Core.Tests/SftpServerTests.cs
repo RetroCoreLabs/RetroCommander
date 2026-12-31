@@ -26,27 +26,28 @@ namespace RetroCommander.Core.Tests;
 /// <remarks>
 /// <para><b>What it needs, and why it is explicit</b></para>
 /// It runs only when asked for by name, since it needs a real server and a real login:
-///  - the Linux test machine on the network (192.168.1.239), with its user test1;
-///  - test1's password in the environment variable RETROCOMMANDER_SFTP_PASSWORD; the password
-///    is never written to a file.
+///  - a Linux machine with an SSH server, named in the environment variable RETROCOMMANDER_SFTP_HOST;
+///  - a user on it, in RETROCOMMANDER_SFTP_USER, whose home folder is /home/ and the user's name;
+///  - that user's password in RETROCOMMANDER_SFTP_PASSWORD, which is never written to a file;
+///  - the server's ED25519 key fingerprint in RETROCOMMANDER_SFTP_HOST_KEY ("SHA256:...").
 /// When asked for and any of that is missing, it fails and says what; it never skips.
 /// <para><b>The host key</b></para>
-/// The server's ED25519 key fingerprint is pinned below, so the key check is real and nothing is
+/// The server's key must have the fingerprint given, so the key check is real and nothing is
 /// saved to the user's known-hosts file. A new key on that machine makes the test fail.
 /// <para><b>Where it writes</b></para>
-/// A new folder in test1's home folder, made and removed through the panel itself.
+/// A new folder in that user's home folder, made and removed through the panel itself.
 /// </remarks>
 [TestFixture]
-[Explicit("needs the Linux test machine 192.168.1.239 and test1's password in RETROCOMMANDER_SFTP_PASSWORD")]
+[Explicit("needs an SSH server; set RETROCOMMANDER_SFTP_HOST, _USER, _PASSWORD and _HOST_KEY")]
 [Category("RealNetwork")]
 public class SftpServerTests
 {
-    private const string Host = "192.168.1.239";
-    private const string User = "test1";
+    private static string Host => ServerTestSetting.Get("RETROCOMMANDER_SFTP_HOST");
+    private static string User => ServerTestSetting.Get("RETROCOMMANDER_SFTP_USER");
     private const string PasswordVariable = "RETROCOMMANDER_SFTP_PASSWORD";
 
-    // From ssh-keyscan -t ed25519 192.168.1.239, read with ssh-keygen -l (2026-11-30).
-    private const string HostKey = "SHA256:Q1otyP3iy0gZ0cp0Lz6nv0gwbsRD9eBCbraJpPETrWQ";
+    // From ssh-keyscan -t ed25519 HOST, read with ssh-keygen -l.
+    private static string HostKey => ServerTestSetting.Get("RETROCOMMANDER_SFTP_HOST_KEY");
 
     [Test]
     public async Task AnSftpServer_WorksInAPanel_ListReadWriteRenameDelete()
@@ -69,8 +70,8 @@ public class SftpServerTests
         using FileSourcePanel panel = await FileSourceConnections.OpenAsync(sftp, values);
         Assert.That(panel.IsRemote, Is.True);
 
-        // With no folder given the source starts at "/", where test1 may not write; its home is
-        // /home/test1, which the listing of /home has to show before the test goes there.
+        // With no folder given the source starts at "/", where the user may not write; its home is
+        // under /home, which the listing of /home has to show before the test goes there.
         Assert.That(panel.CurrentPath, Is.EqualTo("/"));
         await panel.NavigateIntoAsync(Find(panel, "home"));
         await panel.NavigateIntoAsync(Find(panel, User));

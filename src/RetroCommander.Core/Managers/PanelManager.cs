@@ -81,7 +81,7 @@ public class PanelManager
     /// Closes a panel that a pane no longer shows, when nothing else still uses it.
     /// </summary>
     /// <remarks>
-    /// A pane that gets a new panel gives its old one here (fault B5). The old panel is closed,
+    /// A pane that gets a new panel gives its old one here. The old panel is closed,
     /// which closes its image file or its server connection, unless:
     ///  - it is the panel just put in the pane, or the one the other pane shows;
     ///  - it is a mount kept here, which only <see cref="RemovePanel"/> closes (on unmount, or

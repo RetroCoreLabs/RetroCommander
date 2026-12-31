@@ -6,7 +6,7 @@
 //
 
 // An ND floppy writes only the directory entry at the end of page 0; the rest of the page keeps the
-// formatter fill (0x40 or 0xF6 on every ND floppy image looked at, 2026-12-02). The disk information
+// formatter fill (0x40 or 0xF6 on every ND floppy image looked at). The disk information
 // window called such a disk corrupted, said its size was unknown and gave the unreserved pages as
 // free space. These tests build that page on a fresh floppy and read it the way the window does.
 

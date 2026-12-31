@@ -126,7 +126,7 @@ public static class LayoutChooser
     /// </summary>
     /// <remarks>
     /// No test is made of whether a form applies to an image: the driver checks the image itself
-    /// when it is opened with the typed-in settings, and its refusal says why (RetroIO, 2026-11-29).
+    /// when it is opened with the typed-in settings, and its refusal says why.
     /// </remarks>
     /// <returns>
     /// One form per such driver, with the driver's own name and description.
@@ -252,7 +252,7 @@ public static class LayoutChooser
             string urn = FileUrn.FromPath(Path.GetFullPath(imagePath));
 
             // The file is closed by the panel as well as by the driver: whoever opens a file
-            // closes it, and some drivers do not close the stream they are given (fault B1).
+            // closes it, and some drivers do not close the stream they are given.
             return new DriverAdapterFileSystemPanel(Guid.NewGuid().ToString(), driver, urn, stream);
         }
         catch

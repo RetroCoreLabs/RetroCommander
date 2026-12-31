@@ -112,7 +112,7 @@ public partial class GenericMountDialog : Window
         // The partition search and the Details tab start when the window has opened (OnOpened),
         // on the UI thread. It was a 100 ms one-shot timer here before; in a run of many headless
         // tests that timer did not always fire, so the search never started on its own. No
-        // background thread asks for Dispatcher.UIThread here either (defect B11).
+        // background thread asks for Dispatcher.UIThread here either.
     }
 
     // The Mount tab's content is DYNAMIC: the "Partition Selection" panel is revealed
@@ -533,7 +533,7 @@ public partial class GenericMountDialog : Window
             var metadata = await System.Threading.Tasks.Task.Run(() =>
                 _metadataService.ReadMetadata(_imagePath));
 
-            // Update UI on this window's own UI thread (its Dispatcher, never the global one; B11)
+            // Update UI on this window's own UI thread (its Dispatcher, never the global one)
             await Dispatcher.InvokeAsync(() =>
             {
                 if (metadata == null || metadata.HasErrors)

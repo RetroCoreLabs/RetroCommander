@@ -26,25 +26,26 @@ namespace RetroCommander.Core.Tests;
 /// <remarks>
 /// <para><b>What it needs, and why it is explicit</b></para>
 /// It runs only when asked for by name, since it needs a real server and a real login:
-///  - the Linux test machine on the network (192.168.1.239), which runs vsftpd on port 21 and
-///    offers TLS on the same port (AUTH TLS, which is what RetroIO's FTPS kind asks for);
-///  - the password of its user test1 in the environment variable RETROCOMMANDER_SFTP_PASSWORD
-///    (the same account as the SFTP test); the password is never written to a file.
+///  - a Linux machine with an FTP server on port 21 that offers TLS on the same port (AUTH TLS,
+///    which is what RetroIO's FTPS kind asks for), named in RETROCOMMANDER_SFTP_HOST;
+///  - a user on it, in RETROCOMMANDER_SFTP_USER, whose home folder is /home/ and the user's name;
+///  - that user's password in RETROCOMMANDER_SFTP_PASSWORD, which is never written to a file.
+/// They are the same environment variables as the SFTP test's.
 /// When asked for and any of that is missing, it fails and says what; it never skips.
 /// <para><b>The certificate</b></para>
 /// The machine's FTPS certificate is its own (self-signed), which no computer trusts, so the FTPS
 /// case turns on RetroIO's "Accept any certificate" setting. The connection is still encrypted;
 /// the server is not proved to be who it says. RetroIO has no way yet to pin one certificate.
 /// <para><b>Where it writes</b></para>
-/// A new folder in test1's home folder, made and removed through the panel itself.
+/// A new folder in that user's home folder, made and removed through the panel itself.
 /// </remarks>
 [TestFixture]
-[Explicit("needs the Linux test machine 192.168.1.239 and test1's password in RETROCOMMANDER_SFTP_PASSWORD")]
+[Explicit("needs an FTP server; set RETROCOMMANDER_SFTP_HOST, _USER and _PASSWORD")]
 [Category("RealNetwork")]
 public class FtpServerTests
 {
-    private const string Host = "192.168.1.239";
-    private const string User = "test1";
+    private static string Host => ServerTestSetting.Get("RETROCOMMANDER_SFTP_HOST");
+    private static string User => ServerTestSetting.Get("RETROCOMMANDER_SFTP_USER");
     private const string PasswordVariable = "RETROCOMMANDER_SFTP_PASSWORD";
 
     [TestCase("ftp")]

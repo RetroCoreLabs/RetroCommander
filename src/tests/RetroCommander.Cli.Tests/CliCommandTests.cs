@@ -180,8 +180,8 @@ namespace RetroCommander.Cli.Tests
             Assert.That(File.Exists(Path.Combine(back, "SUB", "DEEP", "TWO")), Is.True, "the rest still came");
         }
 
-        // Folders on the first blank disk whose driver can make one. Red while fault B3 is open:
-        // a FAT driver gives a file in a folder the path of the root, so deleting it fails.
+        // Folders on the first blank disk whose driver can make one.
+        // A FAT driver once gave a file in a folder the path of the root, so deleting it failed.
         [Test]
         public async Task Mkdir_CopyIntoTheFolder_ListAndDeleteThere()
         {

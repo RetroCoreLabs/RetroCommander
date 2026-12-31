@@ -65,7 +65,7 @@ You are logged in as SYSTEM with no password on each machine.
 
 A listing is slow: D100's top folder (255 files) takes 40-60 s. COSMOS hands out one entry per
 request, each followed by a short acknowledgement both ways; SINTRAN's own `LIST-FILES` on another
-machine works the same way and is no faster (measured 2026-12-22).
+machine works the same way and is no faster.
 
 The link is not part of the address. It is given with `--link KEY=VALUE`, once per setting; a
 setting left out takes RetroIO's default, and a wrong or missing one is refused with the list of
@@ -103,8 +103,8 @@ retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=ethernet --
 retrocommander-cli copy-out cosmos:///D100/RONNY:TXT . --link system=19999 --link link=hdlc --link hdlc_port=10362
 ```
 
-Those three ways of linking have been run against a real machine (D100). The serial port and the
-network card have been used in other tools but not yet from RetroCommander.
+Those three ways of linking are tested against a SINTRAN machine. A serial port is not tested from
+RetroCommander yet, and a network card only a little.
 
 Every setting is checked against RetroIO's description before anything is sent, and the message
 names the setting. A command that only reads opens the source read-only. A password written in
@@ -435,8 +435,8 @@ retrocommander-cli dirart list art.d64 --lower
   another size is refused with that description.
 - Reversed characters are drawn from the ROM's own glyphs, never by flipping bits: in the C64 ROM the
   reversed `@` is not an exact flip of the plain one.
-- Your terminal font needs the braille characters (U+2800 to U+28FF). Windows Terminal and WSL
-  showed them on 2026-11-23.
+- Your terminal font needs the braille characters (U+2800 to U+28FF). Windows Terminal has
+  them, for WSL too.
 
 The window has the same view: right-click a Commodore disk's panel and choose **Directory listing...**.
 It draws the names at twice size with sharp pixels and remembers the ROM you choose there.
@@ -536,8 +536,7 @@ are copied as they are.
 
 ## Examples by format
 
-The ids below are the ones `new --list` printed on 2026-11-23. Run `new --list` for what your build
-has.
+Run `new --list` for the ids your build has.
 
 **Commodore 1541 (D64)**
 

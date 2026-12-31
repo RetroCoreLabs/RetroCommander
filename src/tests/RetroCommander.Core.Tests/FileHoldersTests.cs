@@ -6,7 +6,7 @@
 //
 
 // RetroCommander.Core.Tests -- FileHolders, the helper that names who holds a file in a failure
-// message (fault B12), must name the holder correctly or the message would mislead.
+// message, must name the holder correctly or the message would mislead.
 
 using System;
 using System.IO;

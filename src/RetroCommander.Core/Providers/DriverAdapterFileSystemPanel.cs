@@ -219,7 +219,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// </returns>
     /// <remarks>
     /// New files are named current path + "/" + name, so a path kept as typed ("/SYSTEM/") gave
-    /// "/SYSTEM//NAME", and the NDFS driver stored that file under the name "/NAME" (2026-11-23).
+    /// "/SYSTEM//NAME", and the NDFS driver stored that file under the name "/NAME".
     /// </remarks>
     public async Task NavigateAsync(string path, CancellationToken cancellationToken = default)
     {

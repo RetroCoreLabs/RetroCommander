@@ -6,8 +6,6 @@
 # yet. So, as in build.yml, RetroCoreLabs/RetroIO and RetroCoreLabs/RetroFrame are checked out and
 # packed into a local folder feed first, and the nuget.config source called `local` is pointed at
 # it. When the packages are on nuget.org, delete the checkout and pack steps.
-# (RetroFrame was missing here until 2026-12-09: the first run on main after the UI redesign
-# failed with NU1101 "Unable to find package RetroFrame.Avalonia".)
 #
 # The build runs on Windows because that is where the RetroIO pack is proved (build.yml).
 name: docs

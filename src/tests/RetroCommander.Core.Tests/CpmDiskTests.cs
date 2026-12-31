@@ -21,7 +21,7 @@ namespace RetroCommander.Core.Tests
     /// own driver list, and writes through the panel the two panes use.
     /// </summary>
     /// <remarks>
-    /// The CP/M images are the personal test-image collection, in the folder the
+    /// The CP/M images do not come with the code. They are read from the folder the
     /// <c>RETROIO_TEST_IMAGES</c> environment variable names (the same variable RetroIO's tests
     /// read), under <c>cpm/</c>. Without it these tests are ignored with a message saying so.
     /// The CP/M disks share their extensions with other formats:

@@ -19,7 +19,7 @@ namespace RetroCommander.Tests.Shared
     /// </summary>
     /// <remarks>
     /// Cleanup is done in try/finally inside the helper, NOT in NUnit [SetUp]/[TearDown]: under
-    /// Avalonia's [AvaloniaTest] the TearDown did not run (measured 2026-11-16: every UI test left
+    /// Avalonia's [AvaloniaTest] the TearDown did not run (measured: every UI test left
     /// its key behind), so a helper that owns its own cleanup is the only reliable way.
     /// </remarks>
     [SupportedOSPlatform("windows")]

@@ -371,7 +371,7 @@ namespace RetroCommander.Cli
         /// </param>
         /// <remarks>
         /// The file is closed here as well as by the driver: whoever opens a file closes it, and
-        /// some RetroIO drivers do not close the stream they were given (fault B1).
+        /// some RetroIO drivers do not close the stream they were given.
         /// </remarks>
         public void Close(IFileSystemPanel panel)
         {

@@ -9,9 +9,9 @@ like, and what will get a change sent back.
 
 | # | Requirement | How to check |
 |---|---|---|
-| 1 | The .NET SDK version pinned in `global.json` | `dotnet --info` |
+| 1 | The .NET SDK version pinned in `src/global.json` | `dotnet --info` |
 | 2 | PowerShell 7 or newer | `$PSVersionTable.PSVersion` |
-| 3 | **RetroIO, cloned beside this repository and packed** | see the next section - this one is not optional |
+| 3 | **RetroIO and RetroFrame, cloned beside this repository and packed** | see the next section - this one is not optional |
 
 ```powershell
 # from the repository root
@@ -25,27 +25,29 @@ you know why, `-Clean`.
 
 ### The part that will stop you first: the local package feed
 
-This repository does not reference RetroIO by project. It references it as NuGet packages, pinned
-in `Directory.Packages.props` to version `0.1.0-local.*`. Those packages are not on nuget.org
-yet, so a plain `dotnet restore` on a fresh clone cannot find them.
+This repository does not reference [RetroIO](https://github.com/RetroCoreLabs/RetroIO) (the disk
+formats) or [RetroFrame](https://github.com/RetroCoreLabs/RetroFrame) (the window parts) by project.
+It references them as NuGet packages, set in `src/Directory.Packages.props` to version
+`0.1.0-local.*`. Those packages are not on nuget.org yet, so a plain `dotnet restore` on a fresh clone cannot find them.
 
 What you need:
 
 ```
 <the folder you work in>
 ├── RetroIO/          <- cloned beside this repository
+├── RetroFrame/       <- cloned beside this repository
 ├── RetroCommander/
-└── localfeed/        <- created by the command below
+└── localfeed/        <- created by the commands below
 ```
 
 ```powershell
-# in the RetroIO clone
-powershell -File eng\publish-local.ps1
+# in the RetroIO clone, and again in the RetroFrame clone
+pwsh -File src\eng\publish-local.ps1
 ```
 
-That packs every RetroIO package into `../localfeed` with a fresh timestamp. `nuget.config` in
-this repository points at `..\localfeed`, which resolves against the folder holding the config
-file - so the feed is found with no absolute path anywhere. A fresh timestamp on every pack is
+That packs every package into `localfeed` with a fresh timestamp. `src/nuget.config` in
+this repository points at that folder with a path relative to the config file - so the feed is
+found with no absolute path anywhere. A fresh timestamp on every pack is
 deliberate: it is what stops the NuGet cache serving a stale DLL after a RetroIO change.
 
 > [!IMPORTANT]
@@ -75,9 +77,7 @@ deliberate: it is what stops the NuGet cache serving a stale DLL after a RetroIO
 
 ### Naming
 
-Package id = root namespace = folder name. The standard is `NAMING.md`, kept beside the
-repositories. The organisation is **RetroCoreLabs**; the old name `HackerCorpLabs` is retired and
-must not appear in anything new.
+Project name = root namespace = folder name, starting with `RetroCommander.`.
 
 ---
 
@@ -89,7 +89,7 @@ python src\eng\check-docs.py
 
 It must exit 0. It fails on a relative link that does not resolve, a relative link that escapes
 the repository root, a machine-specific absolute path, and a Mermaid diagram that is malformed or
-breaks `MERMAID_COLOR_STANDARDS.md`.
+uses other colours than the checker allows.
 
 That checker reads Markdown only. For every other file - code, tests, scripts - run:
 
@@ -109,7 +109,7 @@ are what the path-handling tests test.
 > variable such as `%USERPROFILE%` or `~` is fine - that is the portable way to name a per-user
 > location.
 
-A README follows `README-TEMPLATE.md`, beside the repositories: one sentence at the top that a
+A README has this shape: one sentence at the top that a
 stranger to the subject understands, four badges that can each be wrong, install before
 build-from-source, every application in a table linking its own README, licence last.
 
@@ -121,7 +121,7 @@ build-from-source, every application in a table linking its own README, licence 
  2. One logical change per commit. A commit message says **what changed and why**, in plain
     words - the subject line in the imperative, then a blank line, then the reasoning. If you
     measured something, put the number in the message.
- 3. `.\build.ps1` passes, including the tests, before you open the pull request.
+ 3. `.\src\build.ps1` passes, including the tests, before you open the pull request.
  4. Say in the pull request what you verified and how. "Tests pass" on its own is not useful;
     "the three LAPB timer tests now cover the T2 case, 42 tests, all green" is.
  5. If something is still broken or unfinished, say so plainly. A known gap that is written down

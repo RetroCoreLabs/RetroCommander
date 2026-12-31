@@ -114,7 +114,7 @@ public class EconetServerTests
     }
 
     // What the connection said during a test. Printed when the test fails, so the first error is kept
-    // (fault B18: a folder could not be made once on GitHub, and only the reconnect after it was seen).
+    // (making a folder failed once on a build machine, and only the reconnect after it was seen).
     private readonly ConnectionLog _log = new();
 
     [SetUp]
@@ -216,8 +216,8 @@ public class EconetServerTests
             // The port we send from. Left out, RetroIO uses a fixed one (50000), and this test then
             // depends on that port being free on the machine running it: on a Windows machine that
             // reserves it (netsh interface ipv4 show excludedportrange protocol=udp) the bind is
-            // refused with "forbidden by its access permissions", as on a GitHub runner on
-            // 2026-12-20. A test that gives its own port below overrides this one.
+            // refused with "forbidden by its access permissions", as seen on a
+            // build machine. A test that gives its own port below overrides this one.
             ["local_port"] = FreeUdpPort().ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
         if (more != null)

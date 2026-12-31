@@ -40,16 +40,14 @@ it is wrong.
 
 | # | Requirement | Why | How to check |
 |---|---|---|---|
-| P1 | .NET SDK as pinned in `global.json`, or the published exe | To build or run | `dotnet --info` |
-| P2 | **A Windows desktop session** | It is an Avalonia GUI | Not usable over a plain SSH session |
-| P3 | RetroIO packed to the local feed | Restore | `dir ..\localfeed` |
-| P4 | Images to open | Anything useful | The test corpus, or your own |
-| P5 | **`RETROFS_DATA_PATH` not set** | Finding the corpus | `$env:RETROFS_DATA_PATH` must be empty |
-| P6 | A copy of anything you will modify | It writes in place | Copy it to a scratch directory first |
-| P7 | A server to connect to | Only for the servers | Optional; see "Connecting to a server" |
+| P1 | .NET SDK as pinned in `src/global.json`, or the published exe | To build or run | `dotnet --info` |
+| P2 | **A desktop session** (Windows, Linux or macOS) | It opens windows | Not usable over a plain SSH session |
+| P3 | The RetroIO and RetroFrame packages in the local feed | Only to build it; see [CONTRIBUTING](../../.github/CONTRIBUTING.md) | `dir ..\localfeed` |
+| P4 | Disk images to open | Anything useful | Your own, or make a blank one with F2 |
+| P5 | A copy of anything you will modify | It writes in place | Copy it to a scratch directory first |
+| P6 | A server to connect to | Only for the servers | Optional; see "Connecting to a server" |
 
-> **Work on copies.** Editing a file, writing to an image, or repairing one changes the image you opened. The test
-> corpus is not a scratch directory.
+> **Work on copies.** Editing a file, writing to an image, or repairing one changes the image you opened.
 
 ## The windows and dialogs
 
@@ -92,8 +90,9 @@ Press **F9** (or Mounts menu, "Mount...") to get the Open window. It opens what 
 **Keeping the password.** Leave "Keep the password" off and you are asked for it at every connect. Turn it on
 and the password is kept:
 
-- on Windows, in the Windows Credential Manager; the saved list holds only a key to it;
-- elsewhere, encrypted in the settings folder with a key kept beside it. The window says so: anyone who can read
+- in the computer's own password store when there is one: the Windows Credential Manager, or the keyring on Linux
+  (libsecret); the saved list holds only a key to it;
+- otherwise, encrypted in the settings folder with a key kept beside it. The window says so: anyone who can read
   your files there can get the password back. A Mac keychain store is written but has not been run on a Mac yet.
 
 **Settings a kind shares between all its connections.** Some kinds have settings that belong to the kind rather
@@ -129,7 +128,7 @@ window (Help menu, "Log").
 **Servers tested from RetroCommander:** FTP, FTPS and SFTP against a Linux machine; TNFS and Econet against
 RetroIO's own servers; Econet against Acorn's Level 3 file server in an emulator; COSMOS against a SINTRAN machine
 (D100 in RetroCore) over HDLC, over Ethernet through a TCP hub, and over Ethernet on UDP. COSMOS over a serial
-cable or straight on a network card has not been run from RetroCommander yet.
+cable is not tested from RetroCommander yet, and straight on a network card only a little.
 
 ## The MCP server
 
@@ -214,16 +213,13 @@ flowchart TB
 Several of these formats are **headerless** — PRG has no signature at all — so detection is scored by confidence
 rather than first-match, and "might be" is an honest answer a driver is allowed to give.
 
-> **First-launch caveat:** headless tests cannot catch compiled-binding errors or a missing `avares://` resource.
-> Watch for those on the first window after a change.
-
 ## Related
 
-- `RetroIO.Storage.Core` (`RetroIO/src/RetroIO.Storage.Core/README.md`) — the VFS, detection and
+- `RetroIO.Storage.Core` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Core/README.md)) — the VFS, detection and
   capabilities.
-- `RetroIO.Storage.Local` (`RetroIO/src/RetroIO.Storage.Local/README.md`) — every format driver, and the
+- `RetroIO.Storage.Local` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Local/README.md)) — every format driver, and the
   table of what is supported.
-- `RetroIO.Storage.Ndfs` (`RetroIO/src/RetroIO.Storage.Ndfs/README.md`) — NDFS, including image creation.
-- `ndfs-analyzer` (`RetroIO/src/tools/RetroIO.Tools.NdfsAnalyzer/README.md`) — the command-line NDFS analysis
+- `RetroIO.Storage.Ndfs` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/RetroIO.Storage.Ndfs/README.md)) — NDFS, including image creation.
+- `ndfs-analyzer` ([README](https://github.com/RetroCoreLabs/RetroIO/blob/main/src/tools/RetroIO.Tools.NdfsAnalyzer/README.md)) — the command-line NDFS analysis
   and repair this app's NDFS windows sit beside.
-- Tests: `tests/RetroCommander.Desktop.Tests`.
+- Tests: `src/tests/RetroCommander.Desktop.Tests`.

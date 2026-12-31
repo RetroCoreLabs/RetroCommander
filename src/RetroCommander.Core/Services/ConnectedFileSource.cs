@@ -43,7 +43,7 @@ public enum ConnectionState
 /// whether it is connected, reconnects once when the link is lost, and logs what happens.
 /// </summary>
 /// <remarks>
-/// <para><b>The reconnect rule (Ronny, 2026-11-30)</b></para>
+/// <para><b>The reconnect rule</b></para>
 /// When an operation fails because the connection or the protocol failed (RetroIO's
 /// <see cref="FileSourceError.Protocol"/>), the source is closed and opened again once, with the
 /// same settings:

@@ -5,9 +5,8 @@
 #            eng/publish-local.ps1 does (version suffix local.<timestamp>) and hands the folder to
 #            the other jobs as an artifact. Each of them points the nuget.config source called
 #            `local` at that folder - the repo file names a folder beside the checkout, which does
-#            not exist on a runner. Only a release builds RetroIO; build.yml does not, so its
-#            restore fails until the packages are on nuget.org. When they are, delete this job,
-#            the `needs: feed` lines and the two feed steps in test and publish.
+#            not exist on a runner. When the packages are on nuget.org, delete this job, the
+#            `needs: feed` lines and the two feed steps in test and publish.
 #
 #   test     The same test run build.yml does, repeated here so a tag can never publish a build that
 #            was not tested. Windows only, because the UI tests need it.
@@ -28,7 +27,7 @@
 # come from the tag. VersionPrefix in Directory.Build.props is only the version of local builds.
 #
 # macOS and Linux get a .tar.gz because a bare binary loses its execute bit when it is downloaded.
-# No .app bundle or desktop entry yet: the repository has no icon source for them.
+# There is no .app bundle or desktop entry.
 name: release
 on:
   push:

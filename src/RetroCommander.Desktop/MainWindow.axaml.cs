@@ -397,7 +397,7 @@ public partial class MainWindow : Window
         => new MountDialog(new FileSourceConnections(), SharedSettings, SavedConnections) { Log = _logger };
 
     // Puts a panel in the left or right pane, and closes the one it showed before when nothing
-    // else uses it (fault B5): its image file or its server connection is closed then, not
+    // else uses it: its image file or its server connection is closed then, not
     // when the program ends.
     private void SetPane(bool left, IFileSystemPanel? panel)
     {
@@ -429,7 +429,7 @@ public partial class MainWindow : Window
 
     // RetroIO raises this on whatever thread noticed the change, often a background one. Hand it to
     // THIS window's own dispatcher: asking the global Dispatcher.UIThread from a background thread can
-    // make that thread the UI thread at the wrong moment (between two headless tests; defect B11).
+    // make that thread the UI thread at the wrong moment (between two headless tests).
     private void OnConnectionStateChanged(ConnectedFileSource source, ConnectionState state, string? reason)
     {
         Dispatcher.Post(() =>
@@ -837,7 +837,7 @@ public partial class MainWindow : Window
 
         // The grid lets go of its rows while its columns change and takes them back after: a row it has already
         // drawn keeps one cell per column it had, and measuring it with more columns stops the grid with
-        // "Index must be ... less than 3" (DataGridCellCollection.get_Item, seen 2026-12-22).
+        // "Index must be ... less than 3" (DataGridCellCollection.get_Item).
         object? rows = grid.ItemsSource;
         grid.ItemsSource = null;
         for (int i = 0; i < added.Count; i++)
@@ -1564,7 +1564,7 @@ public partial class MainWindow : Window
         await window.ShowDialog(this);
     }
 
-    // Help, About: the About section of the settings tab; there is no separate About window (UI style guide, 2026-12-02).
+    // Help, About: the About section of the settings tab; there is no separate About window.
     private void ShowAbout()
     {
         OpenSettings();

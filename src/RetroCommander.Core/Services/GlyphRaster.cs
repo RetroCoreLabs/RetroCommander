@@ -20,7 +20,7 @@ namespace RetroCommander.Core.Services;
 /// No ROM ships with RetroCommander. Each glyph is <see cref="RawDirectoryLayout.GlyphHeight"/>
 /// bytes, one per row, the top bit the left pixel. A reversed glyph is read from the ROM as it is,
 /// never made by flipping bits: in the C64 ROM 901225-01 the reversed @ is not an exact flip of the
-/// plain one (row 5, measured 2026-11-23).
+/// plain one (row 5 differs).
 /// </remarks>
 public sealed class GlyphRaster
 {

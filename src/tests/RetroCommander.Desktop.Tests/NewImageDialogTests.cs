@@ -215,7 +215,7 @@ namespace RetroCommander.Desktop.Tests
             Assert.That(dialog.OptionValues()["fileSystem"], Is.EqualTo("3"));
         }
 
-        // Ronny, 26 December 2026: the size of an Amiga hard disk is typed in MB.
+        // The size of an Amiga hard disk is typed in MB.
         [AvaloniaTest]
         public void ATypedSize_IsTheSizeOfTheDisk_AndASizeTooBigIsRefused()
         {

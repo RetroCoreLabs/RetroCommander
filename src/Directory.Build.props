@@ -1,5 +1,5 @@
 <Project>
-  <!-- Repo-wide build settings (RetroCommander). See NAMING.md "App repos". -->
+  <!-- Repo-wide build settings (RetroCommander). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>

@@ -59,7 +59,7 @@ namespace RetroCommander.Core.Tests
             Assert.That(_draft.LosesFiles(), Is.Empty);
         }
 
-        // Ronny, 26 December 2026: "we need a partition tool". One disk is made into two, and files go into both.
+        // One disk is made into two, and files go into both.
         [Test]
         public async Task ASmallerPartitionAndANewOne_AreWritten_AndTakeFiles()
         {

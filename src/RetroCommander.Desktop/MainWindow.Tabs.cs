@@ -100,7 +100,7 @@ public partial class MainWindow
     /// <remarks>
     /// The move sets the new home first and writes the note that names it (data-root.json, through a side file) after,
     /// on a background thread. Something that must not run until the move is over (a test that deletes the folders)
-    /// waits for this task, not for the new home to show (CI on main, 2026-12-09: the cleanup met the side file).
+    /// waits for this task, not for the new home to show (its cleanup met the side file on a build machine).
     /// </remarks>
     internal Task<RetroFrame.Storage.MoveResult?>? StorageMove { get; private set; }
 

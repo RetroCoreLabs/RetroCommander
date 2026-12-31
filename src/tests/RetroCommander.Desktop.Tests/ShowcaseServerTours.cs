@@ -83,7 +83,7 @@ namespace RetroCommander.Desktop.Tests
         public void Tnfs()
         {
             // The FujiNet project's public TNFS server, over UDP, as in the README picture.
-            // TCP works too since RetroIO sends bare messages (2026-12-20).
+            // TCP works too.
             ServerTour("tnfs", "tnfs", new Dictionary<string, string>
             {
                 ["host"] = "tnfs.fujinet.online",
@@ -152,7 +152,7 @@ namespace RetroCommander.Desktop.Tests
                 for (int i = 0; i < parts.Length; i++)
                 {
                     // A server folder can take a while: D100's root, about 250 files, is listed one
-                    // entry at a time over COSMOS and took 60 to 70 s when measured on 2026-12-20.
+                    // entry at a time over COSMOS and took 60 to 70 s when measured.
                     string path = w.LeftPanelPath.Text ?? string.Empty;
                     Select(w, parts[i]);
                     w.Commands["ui.pane.enter"].Invoke(new[] { "left" });

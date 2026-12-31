@@ -42,15 +42,14 @@ public sealed record SavedConnection(string Name, string KindId, IReadOnlyDictio
 /// <para><b>Which settings are secret</b></para>
 /// RetroIO marks a setting secret (<see cref="OptionDescription.Secret"/>), such as a password. No
 /// setting is named here.
-/// <para><b>How a kept password is stored, and why that is not safe (Ronny, 2026-11-30)</b></para>
-/// Where the computer has a safe password store (<see cref="ISecretStore"/>, today the Windows
-/// Credential Manager), a kept password goes there and the list holds only its key. Elsewhere:
+/// <para><b>How a kept password is stored, and why that is not safe</b></para>
+/// Where the computer has a safe password store (<see cref="ISecretStore"/>, the Windows
+/// Credential Manager, the Linux keyring or the Mac keychain), a kept password goes there and the list holds only its key. Elsewhere:
 /// it must work the same on every operating system, so a kept secret is encrypted (AES-GCM) with a
 /// random key kept in a second file beside the list. That stops a casual look at the file, but
 /// anyone who can read both files, as the user can, can get the password back. The program says
 /// so where the user chooses to keep it. Not keeping it is always offered: then it is asked for at
-/// every connect. A safer place (the Windows credential store, the Linux and Mac keyrings) is a
-/// later plan item.
+/// every connect.
 /// </remarks>
 public sealed class SavedConnectionStore
 {

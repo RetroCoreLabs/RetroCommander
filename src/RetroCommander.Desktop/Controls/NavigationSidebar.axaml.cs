@@ -124,7 +124,7 @@ namespace RetroCommander.Desktop.Controls
         private bool _rowsAreOld;
 
         // Opening one disk changes the sections two to four times in a row, and building the rows takes about 0.2 seconds
-        // (measured 2026-12-27), so they are built once, after all of the changes.
+        // (measured), so they are built once, after all of the changes.
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (_rowsAreOld)

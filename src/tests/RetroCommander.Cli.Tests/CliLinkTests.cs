@@ -105,11 +105,10 @@ namespace RetroCommander.Cli.Tests
             Assert.That(listed, Does.Not.Contain("D100/"), "the files of D100, not the machines");
         }
 
-        // What the server answers with a refusal is an error line and exit code 1, not a crash (seen 2026-12-05:
-        // D100 refusing to read the never-written RCVER:DATA;2 came out as an unhandled exception). RetroIO
-        // 0fcbbae reads that version as no bytes now, so the refusal here is a machine D100's name table does
-        // not hold. Without the fix in CliApp it is an unhandled exception too (checked 2026-12-06). copy-in
-        // is no good for this: it reports each file's error itself, before the place that was fixed.
+        // What the server answers with a refusal is an error line and exit code 1, not a crash.
+        // The refusal here is a machine that D100's name table does not hold. Without the catch in CliApp it
+        // is an unhandled exception. copy-in
+        // is no good for this: it reports each file's error itself, before that catch.
         [Test]
         [Explicit("needs D100 running in RetroCore, HDLC line 2 on TCP 20662")]
         [Category("RealNetwork")]

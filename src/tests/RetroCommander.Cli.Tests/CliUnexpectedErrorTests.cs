@@ -14,13 +14,13 @@ namespace RetroCommander.Cli.Tests
 {
     /// <summary>
     /// An error the command line does not expect ends it with an "error:" line and exit code 1, not an
-    /// unhandled exception (fault B17).
+    /// unhandled exception.
     /// </summary>
     [TestFixture]
     public class CliUnexpectedErrorTests
     {
         /// <summary>
-        /// A blank PC/AT hard disk opened whole, at its partition table: seen 2026-12-20 ending the program
+        /// A blank PC/AT hard disk opened whole, at its partition table: this once ended the program
         /// with an unhandled divide by zero from RetroIO. Whatever RetroIO throws for it, the command line
         /// prints it as an error.
         /// </summary>

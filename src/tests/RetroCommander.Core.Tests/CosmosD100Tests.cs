@@ -25,12 +25,10 @@ namespace RetroCommander.Core.Tests;
 /// </summary>
 /// <remarks>
 /// <para><b>What it needs, and why it is explicit</b></para>
-/// Since 2026-12-09 (Ronny) the D100 used is this repository's own copy, never the real D100 (whose line 2 is
-/// TCP 10362): made for the test, on port block 20600. The two Ethernet tests below still need a hub
-/// or a network setup of their own; the copy has its Ethernet line switched off, so ask the retroserver session
-/// for a private hub port before running them.
+/// The D100 used is a copy made for the test, never a machine in daily use. The two Ethernet tests
+/// below need a hub or a network setup of their own.
 /// It runs only when asked for by name: D100 must be running (its HDLC line 2 listens on TCP 20662
-/// on this computer; that is this repository's own copy of D100, never the real one) and must know our system number 19999. When asked for and D100 is not there,
+/// on this computer) and must know our system number 19999. When asked for and D100 is not there,
 /// it fails; it never skips.
 /// <para><b>What it proves</b></para>
 /// Every step goes through what any kind would use: the shared settings kept in a store (in the
@@ -306,7 +304,7 @@ public class CosmosD100Tests
     /// <summary>
     /// A file kept in several versions: each version is its own entry, NAME:TYPE;N, and reads on its own.
     /// RCVER:DATA was made on D100 as SYSTEM with @CREATE-FILE RCVER:DATA;3,0, and versions 1 and 3 were
-    /// filled with @COPY-FILE from RONNY:TXT (2026-12-05); version 2 was left empty.
+    /// filled with @COPY-FILE from RONNY:TXT; version 2 was left empty.
     /// </summary>
     [Test]
     public async Task D100_EachVersionOfAFile_IsListedAndReads()
@@ -344,7 +342,7 @@ public class CosmosD100Tests
     }
 
     /// <summary>
-    /// An empty file reads as no bytes (fault B8: RetroIO refused it until RetroIO 9657cbc, because D100
+    /// An empty file reads as no bytes (an older RetroIO refused it, because D100
     /// sends a padded block for it). RONNY-R:TXT is empty on D100: its own @COPY-FILE from it answers
     /// SOURCE EMPTY.
     /// </summary>

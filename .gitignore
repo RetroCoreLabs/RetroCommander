@@ -22,6 +22,5 @@ publish/
 # Scaffold written by repo-standards\tools\apply-standards.ps1. Copy from it, then delete it.
 README.template.md
 
-# Working notes for coding agents stay on disk, never in the repository
-# (the agent notes file, matched without spelling out the tool name)
+# Personal notes stay on disk, never in the repository
 CL?UDE.md

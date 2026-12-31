@@ -140,8 +140,8 @@ namespace RetroCommander.Core.Services
         public static void Create(BlankImageChoice choice, IReadOnlyDictionary<string, string> options, string path, bool unformatted = false)
         {
             // Written straight to the file through the provider's stream form, so a big disk is never
-            // held in memory as one block (RetroIO 3332d6c: NDFS writes a 630 MB SCSI disk with under
-            // 64 MB allocated; the array form ran a test run out of memory, RetroIO fault B4).
+            // held in memory as one block (NDFS writes a 630 MB SCSI disk with under
+            // 64 MB allocated; the array form ran a test run out of memory).
             //
             // The size of an unformatted disk is taken from the formatted disk just written, not from
             // the layout's SizeBytes, because an option can change it (a custom NDFS disk's page

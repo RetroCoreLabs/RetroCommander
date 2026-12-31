@@ -8,7 +8,7 @@
 // RetroCommander.Desktop.Tests -- the screenless Avalonia the tests run on must draw on the test's
 // own thread, never on a background render thread.
 //
-// Why (defect B11, fixed 2026-12-07; Avalonia 12.1.3): before each test Avalonia forgets which thread is the UI
+// Why (Avalonia 12.1.3): before each test Avalonia forgets which thread is the UI
 // thread, and the first thread that asks for it afterwards becomes it. With the default background
 // render timer, each test leaves a timer thread behind that asks on every tick
 // (ServerCompositor.ExecuteRender calls Dispatcher.UIThread.CheckAccess). When one ticked in that
@@ -31,8 +31,8 @@ namespace RetroCommander.Desktop.Tests
         // The app hands work to a window's or control's own Dispatcher, captured on the UI thread, and
         // never asks the global Dispatcher.UIThread. Asked from a background thread at the wrong moment
         // (between two headless tests, after Avalonia has forgotten its UI thread) that call makes the
-        // background thread the UI thread, and the next test's setup fails (defect B11; it came back
-        // once after the render-thread fix, 2026-12-07, with connection events and the mount dialog
+        // background thread the UI thread, and the next test's setup fails (it came back
+        // once after the render-thread fix, with connection events and the mount dialog
         // still asking it from background threads).
         [Test]
         public void TheApp_NeverAsksTheGlobalUiThreadDispatcher()
@@ -75,7 +75,7 @@ namespace RetroCommander.Desktop.Tests
         public void TheTestApp_RendersOnTheTestThread_NotOnABackgroundTimer()
         {
             Assert.That(TestAppBuilder.HeadlessOptions.ShouldRenderOnUIThread, Is.True,
-                "a background render thread can take over the UI thread between tests (defect B11, fixed 2026-12-07)");
+                "a background render thread can take over the UI thread between tests");
         }
     }
 }

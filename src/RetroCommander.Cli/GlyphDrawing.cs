@@ -20,7 +20,7 @@ namespace RetroCommander.Cli
     /// </summary>
     /// <remarks>
     /// An 8 by 8 glyph is 4 cells wide and 2 lines high, so a 16-byte name is 64 columns. Checked
-    /// by eye in Windows Terminal (PowerShell) and in WSL on 2026-11-23. Without a ROM the CLI shows
+    /// by eye in Windows Terminal (PowerShell) and in WSL. Without a ROM the CLI shows
     /// names as hex and ASCII only.
     /// </remarks>
     internal sealed class GlyphDrawing

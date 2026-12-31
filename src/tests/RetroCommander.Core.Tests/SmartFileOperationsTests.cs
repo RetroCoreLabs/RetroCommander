@@ -375,7 +375,7 @@ namespace RetroCommander.Core.Tests
         }
 
         // GAME.PRG and GAME.SEQ both used to want GAME.xat, so the second copy overwrote the first's
-        // properties. Each now keeps its own: NAME.EXT.xat (decided 2026-11-23).
+        // properties. Each now keeps its own: NAME.EXT.xat.
         [Test]
         public async Task DiskToHost_SameNameOtherExtension_EachKeepsItsOwnXat()
         {

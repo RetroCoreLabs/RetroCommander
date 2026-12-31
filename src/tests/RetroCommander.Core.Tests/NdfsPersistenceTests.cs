@@ -130,13 +130,13 @@ namespace RetroCommander.Core.Tests
             try
             {
                 // With the retry: another program (the virus scanner) may open the file for a moment
-                // after it is closed (fault B12). A handle this process still holds stays held, so
+                // after it is closed. A handle this process still holds stays held, so
                 // the open still fails after the retry's two seconds.
                 exclusive = SharedFileRetry.Open(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             }
             catch (IOException ex)
             {
-                // fault B12: this failed once in a full run. Say who held the file, then fail.
+                // This failed once in a full run. Say who held the file, then fail.
                 Assert.Fail(ex.Message + " Held by: " + FileHolders.Describe(imagePath));
                 throw;
             }

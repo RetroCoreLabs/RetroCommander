@@ -144,7 +144,7 @@ namespace RetroCommander.Cli.Tests
         }
 
         // One directory sector of a 1581 disk holds 8 names. The ninth file needs a second sector, which
-        // a blank disk made by RetroIO before 2026-12-26 did not have room for ("Directory full").
+        // a blank disk made by an older RetroIO did not have room for ("Directory full").
         [Test]
         public async Task ABlankD81_TakesMoreFilesThanOneDirectorySectorHolds()
         {
@@ -733,7 +733,7 @@ namespace RetroCommander.Cli.Tests
         //
         // A conversion belongs to the format's provider, not to a disk size, so each provider is
         // tried once, on its smallest blank disk. The first version made every layout, the ND hard
-        // disks of 300 to 600 MB included; those tested nothing more, and on 2026-11-23 one of them
+        // disks of 300 to 600 MB included; those tested nothing more, and one of them
         // failed with OutOfMemoryException while the machine had 6 GB of commit space left.
         [Test]
         public async Task EveryOfferedConversion_CopyInThenOut_GivesTheTextBack()

@@ -426,7 +426,7 @@ public class UnifiedLogger : IRetroCommanderLogger, IDisposable
     /// Entries still waiting in the queue are written first, for up to 5 seconds. After that the
     /// writer is told to stop, and this waits until it has: it finishes the line it is writing and
     /// drops the rest. Returning while it still ran left the file open to a reader (a test on the
-    /// slower GitHub runner, 2026-12-01).
+    /// slower build machine met this).
     /// </remarks>
     public void Dispose()
     {

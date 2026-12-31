@@ -10,7 +10,7 @@
 // disks with their directory art. Each tour writes numbered frames to RC_SCREENSHOT_DIR/<tour>/;
 // src/eng/make-showcase-pictures.ps1 turns each folder into one GIF.
 //
-// The disk images are real ones, from the showcase folder of the personal test-image collection
+// The disk images are real ones, from the showcase folder of a collection that does not come with the code
 // (RETROIO_TEST_IMAGES/showcase, the same variable the CP/M tests read). They are copied to a
 // temporary folder named "Retro Disks" first, because mounting can write; the collection is never
 // changed. Explicit: run by name with both variables set.

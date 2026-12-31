@@ -8,7 +8,7 @@
 # Makes the pictures in src/docs/images again: runs the ShowcaseScreenshots and ShowcaseTours tests
 # (headless, nothing appears on the screen, the user's settings are not touched) and turns their
 # frames into GIFs with ffmpeg: demo.gif, and tour-<name>.gif for each filesystem tour. Needs ffmpeg
-# on the PATH, and RETROIO_TEST_IMAGES naming the personal test-image collection, whose showcase
+# on the PATH, and RETROIO_TEST_IMAGES naming a folder of disk images (they do not come with the code), whose showcase
 # folder holds the disk images the tours open. Run from anywhere.
 
 $ErrorActionPreference = 'Stop'

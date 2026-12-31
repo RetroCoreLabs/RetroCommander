@@ -19,7 +19,7 @@ namespace RetroCommander.Core.Services;
 /// <remarks>
 /// RetroCommander names no kind here. The list, each kind's name and description, and the
 /// settings each one needs all come from RetroIO's registry; a kind RetroIO marks as not for a
-/// file manager is left out (Azure, Ronny 2026-11-29).
+/// file manager is left out (Azure).
 /// </remarks>
 public sealed class FileSourceConnections
 {

@@ -17,7 +17,7 @@ using RetroIO.Storage.Ndfs.Creation;
 namespace RetroCommander.Core.Tests
 {
     /// <summary>
-    /// Gap-closing-plan item 1: a matrix test over every driver registered in
+    /// A matrix test over every driver registered in
     /// <see cref="DriverFactoryBuilder.CreateWithAllDrivers"/>, asserting the driver's advertised
     /// CanWrite/Capabilities actually matches real behavior — if CanWrite==true, a real write must
     /// succeed and round-trip; if false, a real write attempt must actually throw/refuse, not

@@ -7,7 +7,7 @@
 
 // RetroCommander.Core.Tests -- which processes have a file open, asked from Windows' Restart Manager
 // (RmStartSession / RmRegisterResources / RmGetList, rstrtmgr.dll). Used only to make a failure
-// message say who held a file (fault B12); it never changes what a test checks.
+// message say who held a file; it never changes what a test checks.
 
 using System;
 using System.Runtime.InteropServices;
@@ -54,7 +54,7 @@ namespace RetroCommander.Core.Tests
                     return "not asked (RmGetList error " + result + ")";
 
                 // The list can grow between the call that asks how big it is and the call that reads
-                // it (another program opened the file meanwhile; seen 2026-12-07). The second call then
+                // it (another program opened the file meanwhile). The second call then
                 // answers ERROR_MORE_DATA with the new size, so ask again with that size, a few times.
                 RmProcessInfo[] infos = new RmProcessInfo[needed];
                 int tries = 0;

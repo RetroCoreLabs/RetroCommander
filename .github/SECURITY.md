@@ -39,8 +39,8 @@ disk image, a configuration file, a capture, a saved session.
 
 ## Supported versions
 
-There are no tagged releases yet, so the **default branch is what is supported**. Once releases
-begin, the most recent one will be.
+The most recent [release](https://github.com/RetroCoreLabs/RetroCommander/releases) and the default
+branch. A fix goes into the next release; older releases are not changed.
 
 ## Credit
 

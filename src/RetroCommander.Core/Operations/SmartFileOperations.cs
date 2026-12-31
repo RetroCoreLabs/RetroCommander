@@ -182,7 +182,7 @@ public class SmartFileOperations : IFileOperationsManager
                 });
 
                 // Taking the text parity off is done here, in memory, before the one write: the copy
-                // is never opened again to strip it (fault B10, Ronny 2026-12-06: a just-closed file
+                // is never opened again to strip it (a just-closed file
                 // can be held for a moment by a program outside this process). RetroIO's rule is
                 // kept: only when every byte has even parity in bit 7; RetroIO is then told what was
                 // done (FileCopyOptions.CallerParity), so it writes only the side file.

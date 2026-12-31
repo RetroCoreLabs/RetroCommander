@@ -18,7 +18,7 @@ namespace RetroCommander.Desktop.Tests
     /// <summary>
     /// A PC hard disk has a partition table (MBR) in front of its FAT. Opened from a pane, the
     /// window asks which partition (the Mount window), and opens the first one by default; opened
-    /// whole, the disk reads as a floppy-sized FAT and fails (fault B14).
+    /// whole, the disk reads as a floppy-sized FAT and fails.
     /// </summary>
     [TestFixture]
     public class PartitionedDiskMountTests

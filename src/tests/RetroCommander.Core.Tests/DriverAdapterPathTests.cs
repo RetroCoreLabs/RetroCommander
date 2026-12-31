@@ -18,8 +18,8 @@ namespace RetroCommander.Tests
     /// The folder a disk panel is in, however it was typed, gives clean paths for new files.
     /// </summary>
     /// <remarks>
-    /// Found 2026-11-23: copy-in to a folder typed as "/SYSTEM/" made the path "/SYSTEM//TPE:BPUN",
-    /// and the NDFS driver of the day stored the file under the name "/TPE:BPUN".
+    /// Copy-in to a folder typed as "/SYSTEM/" once made the path "/SYSTEM//TPE:BPUN",
+    /// and the NDFS driver stored the file under the name "/TPE:BPUN".
     /// </remarks>
     [TestFixture]
     public sealed class DriverAdapterPathTests

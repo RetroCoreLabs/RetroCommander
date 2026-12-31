@@ -168,7 +168,6 @@ with self-contained builds for Windows, Linux and macOS. The application builds 
   place a format bug appears first.
 - **File properties a folder on your PC cannot hold are kept in a `.xat` side file** rather than
   dropped, and set again when the file is copied back onto a disk.
-- **Not yet measured:** copy throughput between formats. No number is claimed here.
 
 ---
 ## Download and run
@@ -188,7 +187,7 @@ and run it. Each one is a single self-contained file; nothing needs to be instal
 | # | Requirement | Needed for | How to check |
 |---|---|---|---|
 | P1 | The .NET SDK named in `src/global.json` | Everything | `dotnet --info` |
-| P2 | The RetroIO packages in a `localfeed` folder beside this repository: clone [RetroIO](https://github.com/RetroCoreLabs/RetroIO) and run its `src\eng\publish-local.ps1` | Restore - they are not on nuget.org yet | `dir ..\localfeed` |
+| P2 | The RetroIO and RetroFrame packages in a `localfeed` folder beside this repository: see [CONTRIBUTING](.github/CONTRIBUTING.md) | Restore - they are not on nuget.org yet | `dir ..\localfeed` |
 | P3 | PowerShell 7+ | `build.ps1` only; `dotnet build` in `src` works without it | `$PSVersionTable.PSVersion` |
 
 ```powershell
@@ -296,11 +295,11 @@ Some tests read real disk images from `Documents\RetroFS\test-images` under your
 images exist only there; RetroIO's `src\eng\setup-test-data.ps1` sets the folder up). **`RETROFS_DATA_PATH` must not
 be set**: it moves that folder, and the images then seem to have vanished.
 
-The CP/M tests (TIKI-100, Kaypro and Osborne disks) read the collection that the environment variable
-`RETROIO_TEST_IMAGES` names, the same one RetroIO's tests use; without it they are skipped. The pictures in this
+The CP/M tests (TIKI-100, Kaypro and Osborne disks) read a folder of disk images that the environment variable
+`RETROIO_TEST_IMAGES` names. The images do not come with the code; without them the tests are skipped. The pictures in this
 README are made by `src/eng/make-showcase-pictures.ps1`: it runs the explicit tests `ShowcaseScreenshots` and
 `ShowcaseTours` without a screen and turns their frames into GIFs with ffmpeg. The tours open the disk images in the
-`showcase` folder of that same collection.
+`showcase` folder inside it.
 
 The tests that need a real server (FTP and SFTP on a Linux machine, Econet's Level 3 server in an emulator,
 COSMOS against a SINTRAN machine run by RetroCore) are marked explicit: they run only when asked for by name, and
@@ -309,9 +308,6 @@ when asked for and the server is not there, they fail rather than skip.
 The **drivers** are tested in RetroIO, against real disk images — `src/RetroIO.Storage.Local/tests`. A format bug
 found here belongs there as a test, because a driver fixed only in the file manager is a driver still broken for
 the servers.
-
-Manual test procedures, including the filesystem matrix, are in
-the migration notes, as `Manual tests - RetroCommander.md`.
 
 ## About the disk formats
 
@@ -335,11 +331,8 @@ namespace, and drag.
 ---
 ## Conventions
 
-- Names follow the workspace naming standard; diagrams follow the workspace Mermaid palette. Both live one level
-  up in the workspace root, **outside this repository**, so they are paths rather than links: `NAMING.md` and
-  `MERMAID_COLOR_STANDARDS.md`.
 - `python src/eng/check-docs.py` checks every link and diagram here.
-- The org is **RetroCoreLabs**. `HackerCorpLabs` is retired.
+- `pwsh src/eng/check-paths.ps1` finds paths that are only right on one computer.
 
 ## Contributing
 
