@@ -25,7 +25,7 @@ namespace RetroCommander.Core.Tests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Scope, stated honestly rather than silently narrowed:</b> of the 12 registered drivers,
+    /// Scope, stated honestly rather than silently narrowed: of the 12 registered drivers,
     /// 5 get a full mount + real read/write round-trip verification (NDFS, Commodore D64, PRG,
     /// P00, PC floppy/FAT12 — all formats simple/documented enough to synthesize a minimal valid
     /// image inline). The remaining 7 (T64, CRT, TAP, DragonDOS DSK, DragonDOS VDK, BSD V7, FFS/UFS)

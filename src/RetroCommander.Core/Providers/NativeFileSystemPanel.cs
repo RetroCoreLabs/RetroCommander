@@ -353,7 +353,7 @@ public class NativeFileSystemPanel : IFileSystemPanel
     /// <summary>
     /// Says why a name cannot be used for a file in a folder on this computer, or null when it can.
     /// The characters are this system's own (<see cref="Path.GetInvalidFileNameChars"/>: on Windows
-    /// &lt; &gt; : " / \ | ? * and control characters, on Linux and macOS '/' and the zero byte); on
+    /// the less-than and greater-than signs, : " / \ | ? * and control characters, on Linux and macOS '/' and the zero byte); on
     /// Windows also a name ending in a space or a dot, and the device names CON, PRN, AUX, NUL,
     /// COM1-9 and LPT1-9 (with or without an extension). A Commodore name drawn in PETSCII graphics
     /// reads as '?' in text, which is how such a name is caught.

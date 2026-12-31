@@ -383,8 +383,10 @@ namespace RetroCommander.Desktop.Controls
         /// </summary>
         public bool OpenInLeftPanel { get; }
 
-        /// <summary>True when the target panel was chosen explicitly (context menu), false for a
-        /// normal click (which should use the active panel).</summary>
+        /// <summary>
+        /// True when the target panel was chosen explicitly (context menu), false for a
+        /// normal click (which should use the active panel).
+        /// </summary>
         public bool PanelExplicit { get; }
 
         // Normal click: no explicit panel choice -> caller uses the active panel.
