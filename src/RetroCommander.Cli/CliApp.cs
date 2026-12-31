@@ -725,7 +725,7 @@ namespace RetroCommander.Cli
         // disks, so when the part before the last slash is no folder, the slash before it is tried.
         private static async Task<IFileSystemEntry> FindEntryAsync(IFileSystemPanel panel, string path)
         {
-            string p = Normalise(path);
+            string p = Normalise(panel, path);
             DirectoryNotFoundException? noFolder = null;
             for (int slash = p.LastIndexOf('/'); slash >= 0; slash = slash == 0 ? -1 : p.LastIndexOf('/', slash - 1))
             {

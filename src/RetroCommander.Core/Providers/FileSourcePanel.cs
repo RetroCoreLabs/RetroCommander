@@ -193,7 +193,7 @@ public sealed class FileSourcePanel : IFileSystemPanel, IDisposable
         // where it was, with its own entries, instead of naming the new folder over the old list.
         string before = _currentPath;
         int selected = _selectedIndex;
-        _currentPath = DriverAdapterFileSystemPanel.Tidy(path);
+        _currentPath = DriverAdapterFileSystemPanel.Tidy(this, path);
         _selectedIndex = 0;
         try
         {

@@ -208,8 +208,9 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     /// Makes <paramref name="path"/> the current path, selects the first entry, and lists it.
     /// </summary>
     /// <param name="path">
-    /// The path inside the volume to show. It is tidied first: backslashes become <c>/</c>, doubled
-    /// and trailing slashes go, and it starts with <c>/</c>; an empty path is the root.
+    /// The path inside the volume to show. It is tidied first: backslashes become <c>/</c> unless
+    /// they are letters on this disk (<see cref="PanelPaths"/>), doubled and trailing slashes go,
+    /// and it starts with <c>/</c>; an empty path is the root.
     /// </param>
     /// <param name="cancellationToken">
     /// Passed on to <see cref="RefreshAsync"/>.
@@ -227,7 +228,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
         // leaves the panel where it was, as FileSourcePanel does.
         string before = _currentPath;
         int selected = _selectedIndex;
-        _currentPath = Tidy(path);
+        _currentPath = Tidy(this, path);
         _selectedIndex = 0;
         try
         {
@@ -502,15 +503,17 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
 
     // One spelling of a folder path: "/" between parts, none doubled or at the end, "/" first.
     // "\SYSTEM\SUB\" and "//SYSTEM//SUB" both give "/SYSTEM/SUB"; "", "/" and "//" give "/".
-    internal static string Tidy(string? path)
+    // Where a backslash is a letter of a name (PanelPaths), it stays.
+    internal static string Tidy(IFileSystemPanel panel, string? path)
     {
         if (string.IsNullOrEmpty(path))
             return "/";
 
+        path = PanelPaths.ForwardSlashes(panel, path);
         var sb = new System.Text.StringBuilder(path.Length + 1);
         for (int i = 0; i < path.Length; i++)
         {
-            char c = path[i] == '\\' ? '/' : path[i];
+            char c = path[i];
             if (c == '/' && (sb.Length == 0 || sb[sb.Length - 1] == '/'))
                 continue;
             if (sb.Length == 0)

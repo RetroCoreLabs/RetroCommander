@@ -102,6 +102,42 @@ namespace RetroCommander.Cli.Tests
             Assert.That((await Run("ls", disk)).Out, Does.Contain("PLUS4").And.Not.Contain("PLUS/4"));
         }
 
+        // A backslash is an ordinary letter in an Amiga name. Two real archives hold a file named #?+-\ .
+        [Test]
+        public async Task AnAmigaNameWithABackslash_IsOneName()
+        {
+            byte[] content = { 1, 2, 3, 4, 5 };
+            string disk = Path.Combine(_dir, "backslash.adf");
+            Assert.That((await Run("new", disk, "--disk", "amiga-880k")).Code, Is.EqualTo(0));
+            string file = Path.Combine(_dir, "GAME");
+            File.WriteAllBytes(file, content);
+            Assert.That((await Run("copy-in", file, disk)).Code, Is.EqualTo(0));
+
+            (int code, _, string error) = await Run("rename", disk + ":GAME", "GAME\\");
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That((await Run("ls", disk)).Out, Does.Contain("GAME\\"));
+
+            // A move to where the file already is would delete the only copy.
+            (code, _, error) = await Run("move", disk + ":GAME\\", disk + ":/");
+            Assert.That(code, Is.Not.EqualTo(0));
+            Assert.That(error, Does.Contain("is already in /"));
+
+            string folder = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+            (code, _, error) = await Run("copy-out", disk + ":GAME\\", folder);
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That(File.ReadAllBytes(Path.Combine(folder, "GAME_")), Is.EqualTo(content));
+
+            // A folder with such a name is made, entered and filled.
+            (code, _, error) = await Run("mkdir", disk + ":A\\B");
+            Assert.That(code, Is.EqualTo(0), error);
+            (code, _, error) = await Run("copy-in", file, disk + ":/A\\B");
+            Assert.That(code, Is.EqualTo(0), error);
+            Assert.That((await Run("ls", disk + ":/A\\B")).Out, Does.Contain("GAME"));
+
+            Assert.That((await Run("rm", disk + ":GAME\\")).Code, Is.EqualTo(0));
+            Assert.That((await Run("ls", disk)).Out, Does.Not.Contain("GAME"));
+        }
+
         [Test]
         public async Task Rm_OfSeveralFiles_LooksForEachInItsOwnFolder()
         {
