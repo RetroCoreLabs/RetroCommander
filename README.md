@@ -93,6 +93,7 @@ formatted disk image of that kind (F2, or `retrocommander-cli new`).
 |---|---|---|:-:|:-:|:-:|
 | Amiga floppy images (ADF, AmigaDOS OFS and FFS) | Commodore Amiga | `.adf` | ✅ | ✅ | ✅ |
 | Amiga hard disk images (HDF, with or without a partition table) | Commodore Amiga | `.hdf` | ✅ | ✅ | ✅ |
+| Amiga packed floppy images (DMS, only reading) | Commodore Amiga | `.dms` | ✅ | — | — |
 | Amiga Unix boot floppy | Commodore Amiga (Amiga Unix) | `.adf` | ✅ | — | — |
 | Amiga Unix install tape (index.tape) | Commodore Amiga (Amiga Unix) | `.tape` | ✅ | — | — |
 | Atari ST floppy images (.st) | Atari ST | `.st` | ✅ | ✅ | ✅ |

@@ -50,6 +50,7 @@ namespace RetroCommander.Core.Services
             factory.Register(new AmigaUnixBootDriverProvider());        // Boot floppy of Amiga Unix: its loader and kernel
             factory.Register(new CpioDriverProvider());                 // Unix cpio archives, such as the files of the Amiga Unix install tape
             factory.Register(new AmigaUnixTapeDriverProvider());        // A whole Amiga Unix install tape, through its index.tape
+            factory.Register(new DmsDriverProvider());                  // Packed Amiga floppies (.dms), only read
             factory.Register(new LhaDriverProvider());                  // LhA archives (.lha), such as WHDLoad installs
             factory.Register(new LzxDriverProvider());                  // LZX archives (.lzx) of the Amiga, only read
             factory.Register(new ZipDriverProvider());                  // ZIP archives (.zip), only read

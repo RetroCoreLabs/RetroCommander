@@ -25,7 +25,7 @@ namespace RetroCommander.Core.Tests
             // The drivers registered by DriverFactoryBuilder.CreateWithAllDrivers, sorted, each once.
             string[] expected =
             {
-                ".adf", ".bsd", ".cpio", ".crt", ".d64", ".d71", ".d81", ".dhd", ".dmk", ".dsk", ".ffs", ".flp", ".g64", ".hdd", ".hdf", ".ima",
+                ".adf", ".bsd", ".cpio", ".crt", ".d64", ".d71", ".d81", ".dhd", ".dmk", ".dms", ".dsk", ".ffs", ".flp", ".g64", ".hdd", ".hdf", ".ima",
                 ".imd", ".img", ".jvc", ".lha", ".lzh", ".lzx", ".msa", ".nd", ".ndf", ".ndfs", ".nord", ".p00", ".prg", ".st", ".stx", ".t64", ".tap", ".tape",
                 ".ufs", ".vdk", ".vfd", ".vhd", ".zip"
             };
