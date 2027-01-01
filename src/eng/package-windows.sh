@@ -62,11 +62,19 @@ else
     die "neither zip nor 7z is on the search path"
 fi
 
-# Read the .zip back: it must hold the two programs and nothing else.
-listed=$(unzip -Z1 "$output_full" | tr -d '\r' | sort)
+# Read the .zip back: it must hold the two programs and nothing else. The same two tools as
+# above: GitHub's Windows runner has 7z and no unzip.
+if command -v unzip > /dev/null; then
+    listed=$(unzip -Z1 "$output_full" | tr -d '\r' | sort)
+elif command -v 7z > /dev/null; then
+    # -slt prints one "Path = NAME" line for each file; -ba leaves out the heading about the archive.
+    listed=$(7z l -ba -slt "$output_full" | tr -d '\r' | sed -n 's/^Path = //p' | sort)
+else
+    die "neither unzip nor 7z is on the search path"
+fi
 wanted=$(printf '%s\n%s\n' "$window_file" "$command_file" | sort)
 if [ "$listed" != "$wanted" ]; then
     echo "$listed"
     die "$output does not hold exactly $window_file and $command_file"
 fi
-unzip -l "$output_full"
+if command -v unzip > /dev/null; then unzip -l "$output_full"; else 7z l "$output_full"; fi
