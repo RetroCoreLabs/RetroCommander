@@ -173,15 +173,35 @@ with self-contained builds for Windows, Linux and macOS. The application builds 
 ---
 ## Download and run
 
-Take the file for your system from the [Releases page](https://github.com/RetroCoreLabs/RetroCommander/releases)
-and run it. Each one is a single self-contained file; nothing needs to be installed, not even .NET.
+Take the download for your system from the [Releases page](https://github.com/RetroCoreLabs/RetroCommander/releases)
+and unpack it. Each download holds two programs: RetroCommander, the window program, and `retrocommander`, the
+same work as commands for a terminal or a script. Each program is a single self-contained file; nothing
+needs to be installed, not even .NET.
 
-| System | File |
-|---|---|
-| Windows | `RetroCommander-win-x64.exe` |
-| Linux | `RetroCommander-linux-x64.tar.gz` |
-| macOS, Intel | `RetroCommander-osx-x64.tar.gz` |
-| macOS, Apple silicon | `RetroCommander-osx-arm64.tar.gz` |
+| System | Download | What is in it | Start it |
+|---|---|---|---|
+| Windows | `RetroCommander-win-x64.zip` | `RetroCommander.Desktop.exe` (the window program), `retrocommander.exe` | Double-click `RetroCommander.Desktop.exe` |
+| Linux | `RetroCommander-linux-x64.tar.gz` | `RetroCommander.Desktop` (the window program), `retrocommander`, the menu entry and icon, `install.sh`, `uninstall.sh` | `./RetroCommander.Desktop`, or install it (below) |
+| macOS 15 or later, Intel | `RetroCommander-osx-x64.tar.gz` | `RetroCommander.app`, `retrocommander` | Open `RetroCommander.app` |
+| macOS 15 or later, Apple silicon | `RetroCommander-osx-arm64.tar.gz` | `RetroCommander.app`, `retrocommander` | Open `RetroCommander.app` |
+
+**Linux.** Unpack the download in a folder of its own. `./install.sh` copies the two programs to
+`~/.local/bin`, the icon to `~/.local/share/icons/hicolor/256x256/apps/` and the menu entry to
+`~/.local/share/applications/`, for your user only; RetroCommander is then in the desktop's menu.
+`./uninstall.sh` removes exactly those files.
+
+```sh
+mkdir RetroCommander && tar -xzf RetroCommander-linux-x64.tar.gz -C RetroCommander
+cd RetroCommander && ./install.sh
+```
+
+**macOS.** The programs are not signed or notarised, so macOS stops them the first time. Take the
+download mark off once, then open the app as usual:
+
+```sh
+tar -xzf RetroCommander-osx-arm64.tar.gz
+xattr -dr com.apple.quarantine RetroCommander.app retrocommander
+```
 
 ## Building from source
 
