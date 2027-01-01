@@ -15,6 +15,7 @@ using NUnit.Framework;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Operations;
 using RetroCommander.Core.Providers;
+using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Core.Tests
 {
@@ -56,6 +57,36 @@ namespace RetroCommander.Core.Tests
             Assert.That(results[0].Success, Is.False);
             Assert.That(Directory.GetFileSystemEntries(_dir), Has.Length.EqualTo(1), "nothing beside the target");
             Assert.That(Directory.GetFileSystemEntries(target), Is.Empty);
+        }
+
+        [Test]
+        public async Task AFolderWithMissingFiles_IsCopied_AndReported()
+        {
+            string disk = Path.Combine(_dir, "disk.adf");
+            DamagedAmigaDisk.Create(disk);
+            using FileStream stream = File.OpenRead(disk);
+            using AmigaFloppyDriver driver = new AmigaFloppyDriver();
+            driver.Mount(stream, readOnly: true);
+            DriverAdapterFileSystemPanel panel = new DriverAdapterFileSystemPanel("disk", driver, "disk");
+            await panel.RefreshAsync();
+            Assert.That(panel.Damage, Is.Empty, "the top folder is whole");
+            List<IFileSystemEntry> folders = new List<IFileSystemEntry>(panel.Entries);
+            List<string> copied = new List<string>();
+            List<string> problems = new List<string>();
+            FolderCopy copy = new FolderCopy(new CopyOptions(), (e, r) => (r.Success ? copied : problems).Add(e.FullPath + " " + r.ErrorMessage));
+
+            for (int i = 0; i < folders.Count; i++)
+            {
+                await copy.CopyAsync(FolderCopy.SecondPanel(panel), folders[i], _dir);
+            }
+
+            Assert.That(copied, Is.EquivalentTo(new[] { "/Good/ok ", "/Bad/one " }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith("/Bad files are missing from it"));
+            await panel.NavigateAsync("/Bad");
+            Assert.That(panel.Damage, Has.Count.EqualTo(1));
+            await panel.NavigateAsync("/Good");
+            Assert.That(panel.Damage, Is.Empty);
         }
 
         [Test]

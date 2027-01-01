@@ -363,6 +363,7 @@ public partial class MainWindow
             ["path"] = PanelOf(left)?.CurrentPath,
             ["fileSystem"] = PanelOf(left)?.FileSystemType,
             ["summary"] = (left ? LeftPanelStatus : RightPanelStatus).Text,
+            ["damage"] = (left ? LeftDamageStrip : RightDamageStrip).IsVisible ? (left ? LeftDamageText : RightDamageText).Text : null,
             ["canGoBack"] = (left ? BtnLeftBack : BtnRightBack).IsEnabled,
             ["selected"] = selected,
         };

@@ -33,6 +33,7 @@
     <!-- The throw-away registry helper lives once, in the Core test project; compile the same file here. -->
     <Compile Include="..\RetroCommander.Core.Tests\TestRegistry.cs" Link="Shared\TestRegistry.cs" />
     <Compile Include="..\RetroCommander.Core.Tests\SameNameDisk.cs" Link="Shared\SameNameDisk.cs" />
+    <Compile Include="..\RetroCommander.Core.Tests\DamagedAmigaDisk.cs" Link="Shared\DamagedAmigaDisk.cs" />
     <Compile Include="..\RetroCommander.Core.Tests\CpioSample.cs" Link="Shared\CpioSample.cs" />
   </ItemGroup>
 

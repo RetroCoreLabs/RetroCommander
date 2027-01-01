@@ -28,6 +28,7 @@
     <!-- The throw-away registry helper, shared with the Core and Desktop tests. -->
     <Compile Include="..\RetroCommander.Core.Tests\TestRegistry.cs" Link="Shared\TestRegistry.cs" />
     <Compile Include="..\RetroCommander.Core.Tests\SameNameDisk.cs" Link="Shared\SameNameDisk.cs" />
+    <Compile Include="..\RetroCommander.Core.Tests\DamagedAmigaDisk.cs" Link="Shared\DamagedAmigaDisk.cs" />
   </ItemGroup>
 
 </Project>

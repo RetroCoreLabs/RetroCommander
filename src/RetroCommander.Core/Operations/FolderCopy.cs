@@ -144,6 +144,12 @@ public sealed class FolderCopy
             return;
         }
 
+        // What the disk still has of the folder is copied, but the copy must not pass for a whole one.
+        if (panel is DriverAdapterFileSystemPanel { Damage.Count: > 0 } damaged)
+        {
+            _done(folder, CopyResult.Failure("files are missing from it, because the disk is damaged: " + string.Join("; ", damaged.Damage)));
+        }
+
         // The files first, while the disk is still at this folder.
         for (int i = 0; i < inside.Count; i++)
         {

@@ -908,6 +908,7 @@ public partial class MainWindow : Window
                 _leftEntries.Add(new FileEntryViewModel(_leftPanel.Entries[i], null, DrawnName(drawn, _leftPanel.Entries[i]), columns));
             }
 
+            ShowDamage(LeftDamageStrip, LeftDamageText, _leftPanel);
             LeftPanelPath.Text = _leftPanel.CurrentPath;
             LeftPanelFsType.Text = _leftPanel.FileSystemType;
             LeftPanelStatus.Text = PaneStatus("Left", _leftEntries.Count, _leftPanel);
@@ -966,6 +967,7 @@ public partial class MainWindow : Window
                 _rightEntries.Add(new FileEntryViewModel(_rightPanel.Entries[i], null, DrawnName(drawn, _rightPanel.Entries[i]), columns));
             }
 
+            ShowDamage(RightDamageStrip, RightDamageText, _rightPanel);
             RightPanelPath.Text = _rightPanel.CurrentPath;
             RightPanelFsType.Text = _rightPanel.FileSystemType;
             RightPanelStatus.Text = PaneStatus("Right", _rightEntries.Count, _rightPanel);
@@ -991,6 +993,16 @@ public partial class MainWindow : Window
             _logger?.LogError($"RefreshRightPanel failed: {ex.Message}", ex);
             _rightHistory.NavigationCompleted();
         }
+    }
+
+    // The strip belongs to the folder: it goes away when the pane leaves it.
+    private static void ShowDamage(Border strip, TextBlock text, IFileSystemPanel panel)
+    {
+        IReadOnlyList<string> damage = (panel as DriverAdapterFileSystemPanel)?.Damage ?? Array.Empty<string>();
+        string all = string.Join(Environment.NewLine, damage);
+        strip.IsVisible = damage.Count != 0;
+        text.Text = all;
+        ToolTip.SetTip(strip, damage.Count == 0 ? null : all);
     }
 
     private void SetStatus(string message)

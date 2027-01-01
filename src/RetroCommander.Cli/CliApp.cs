@@ -380,6 +380,12 @@ namespace RetroCommander.Cli
                     await panel.RefreshAsync();
                 }
 
+                // Beside the list, so that a script that reads the list still gets only names.
+                if (panel is DriverAdapterFileSystemPanel { Damage.Count: > 0 } damaged)
+                {
+                    _err.WriteLine("warning: files are missing from this list, because the disk is damaged: " + string.Join("; ", damaged.Damage));
+                }
+
                 // With a character ROM named and a disk whose driver can draw its names, the top
                 // folder is listed as the machine draws it, from the raw directory.
                 if (target.Path == "/"

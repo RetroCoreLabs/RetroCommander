@@ -174,7 +174,16 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     public bool IsRemote => false; // Local disk images
 
     /// <summary>
-    /// Lists the current path through the driver again and rebuilds <see cref="Entries"/>.
+    /// Gets what is wrong with the current folder on a damaged disk, one sentence for each place. When it is not empty,
+    /// <see cref="Entries"/> is not everything that is in the folder.
+    /// </summary>
+    /// <value>
+    /// Empty for a whole folder, and when the driver does not tell (<see cref="IDirectoryDamageReport"/>).
+    /// </value>
+    public IReadOnlyList<string> Damage { get; private set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Lists the current path through the driver again and rebuilds <see cref="Entries"/> and <see cref="Damage"/>.
     /// </summary>
     /// <remarks>
     /// The work is done before the method returns. If the selected index is past the end of the
@@ -190,6 +199,7 @@ public class DriverAdapterFileSystemPanel : IFileSystemPanel, IDisposable
     {
         // List first: a folder that cannot be listed leaves the old entries in place.
         var directoryEntries = _driver.ListDirectory(_currentPath);
+        Damage = (_driver as IDirectoryDamageReport)?.GetDirectoryDamage(_currentPath) ?? Array.Empty<string>();
         _entries.Clear();
         foreach (var entry in directoryEntries)
         {

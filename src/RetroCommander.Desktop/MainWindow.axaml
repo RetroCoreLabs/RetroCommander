@@ -99,7 +99,7 @@
                 <Grid ColumnDefinitions="*,5,*">
                     <!-- Left Panel -->
                     <Border Grid.Column="0" Classes="panel-border panel-active" x:Name="LeftPanelBorder" PointerPressed="OnLeftPanelClick">
-                        <Grid RowDefinitions="Auto,*,Auto">
+                        <Grid RowDefinitions="Auto,Auto,*,Auto">
                             <!-- Left Panel Header -->
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                                 <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
@@ -142,8 +142,20 @@
                             <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
                             <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
 
+                            <!-- Shown while the pane is in a folder that the damaged disk does not give whole (see ShowDamage). -->
+                            <Border Grid.Row="1" Name="LeftDamageStrip" IsVisible="False" Padding="8,6"
+                                    Background="{DynamicResource UiFaultBackgroundBrush}"
+                                    BorderBrush="{DynamicResource UiFaultBrush}" BorderThickness="0,0,0,1">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Files are missing from this list: the disk is damaged" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource UiFaultTextBrush}"/>
+                                    <TextBlock Name="LeftDamageText" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource UiFaultTextBrush}"/>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Left Panel Content -->
-                            <DataGrid Grid.Row="1" Name="LeftPanel"
+                            <DataGrid Grid.Row="2" Name="LeftPanel"
                                       Classes="fluent-datagrid"
                                       SelectionMode="Extended" IsReadOnly="True"
                                       DoubleTapped="OnLeftDoubleClick"
@@ -230,7 +242,7 @@
                             </DataGrid>
 
                             <!-- Left Panel Footer -->
-                            <Border Grid.Row="2" Classes="status-bar" Height="20">
+                            <Border Grid.Row="3" Classes="status-bar" Height="20">
                                 <TextBlock Name="LeftPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
                             </Border>
                         </Grid>
@@ -241,7 +253,7 @@
 
                     <!-- Right Panel -->
                     <Border Grid.Column="2" Classes="panel-border panel-inactive" x:Name="RightPanelBorder" PointerPressed="OnRightPanelClick">
-                        <Grid RowDefinitions="Auto,*,Auto">
+                        <Grid RowDefinitions="Auto,Auto,*,Auto">
                             <!-- Right Panel Header -->
                             <Border Grid.Row="0" Background="{DynamicResource UiRaisedBrush}" BorderBrush="{DynamicResource UiLineBrush}" BorderThickness="0,0,0,1">
                                 <Grid ColumnDefinitions="Auto,*,Auto" Height="30" Margin="4,0,8,0">
@@ -284,8 +296,20 @@
                             <!-- Accent line along the top: marks the active pane (style Border.pane-line). -->
                             <Border Grid.Row="0" Classes="pane-line" VerticalAlignment="Top" IsHitTestVisible="False"/>
 
+                            <!-- Shown while the pane is in a folder that the damaged disk does not give whole (see ShowDamage). -->
+                            <Border Grid.Row="1" Name="RightDamageStrip" IsVisible="False" Padding="8,6"
+                                    Background="{DynamicResource UiFaultBackgroundBrush}"
+                                    BorderBrush="{DynamicResource UiFaultBrush}" BorderThickness="0,0,0,1">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Files are missing from this list: the disk is damaged" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource UiFaultTextBrush}"/>
+                                    <TextBlock Name="RightDamageText" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource UiFaultTextBrush}"/>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Right Panel Content -->
-                            <DataGrid Grid.Row="1" Name="RightPanel"
+                            <DataGrid Grid.Row="2" Name="RightPanel"
                                       Classes="fluent-datagrid"
                                       SelectionMode="Extended" IsReadOnly="True"
                                       DoubleTapped="OnRightDoubleClick"
@@ -372,7 +396,7 @@
                             </DataGrid>
 
                             <!-- Right Panel Footer -->
-                            <Border Grid.Row="2" Classes="status-bar" Height="20">
+                            <Border Grid.Row="3" Classes="status-bar" Height="20">
                                 <TextBlock Name="RightPanelStatus" Text="Ready" Classes="fluent-text-secondary" VerticalAlignment="Center" Margin="8,0"/>
                             </Border>
                         </Grid>

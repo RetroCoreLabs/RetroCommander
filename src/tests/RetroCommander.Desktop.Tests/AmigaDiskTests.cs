@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using Avalonia.Headless.NUnit;
 using NUnit.Framework;
+using RetroCommander.Core.Tests;
 using RetroIO.Storage.Formats.Drivers;
 
 namespace RetroCommander.Desktop.Tests
@@ -41,6 +42,29 @@ namespace RetroCommander.Desktop.Tests
             }
 
             host.CopyRenameAndCopyBackInAFolder("Letters", folder, content);
+        }
+
+        [AvaloniaTest]
+        public void AFolderWithMissingFiles_SaysSo_WhileItIsOpen()
+        {
+            using MainWindowTestHost host = new MainWindowTestHost(startupImage: false);
+            string disk = Path.Combine(host.Folder, "Old.adf");
+            DamagedAmigaDisk.Create(disk);
+            host.OpenBesideAFolder(disk);
+            Assert.That(host.Window.LeftDamageStrip.IsVisible, Is.False, "the top folder is whole");
+
+            host.Run("ui.pane.select", "Bad", "left");
+            host.Run("ui.pane.enter", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "one")), Is.True, host.Status + " " + host.Error);
+            Assert.That(host.Window.LeftDamageStrip.IsVisible, Is.True);
+            Assert.That(host.Window.LeftDamageText.Text, Is.Not.Empty);
+            Assert.That(host.Window.LeftPanel.Bounds.Top, Is.GreaterThanOrEqualTo(host.Window.LeftDamageStrip.Bounds.Bottom), "above the list");
+            Assert.That(host.Window.RightDamageStrip.IsVisible, Is.False);
+            Assert.That(host.State(), Does.Contain("\"damage\""));
+
+            host.Run("ui.pane.up", "left");
+            Assert.That(MainWindowTestHost.PollUntil(() => host.Has("left", "Good")), Is.True, host.Status + " " + host.Error);
+            Assert.That(host.Window.LeftDamageStrip.IsVisible, Is.False);
         }
 
         [AvaloniaTest]
