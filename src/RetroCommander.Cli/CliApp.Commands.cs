@@ -490,10 +490,10 @@ namespace RetroCommander.Cli
                 throw new CliException("assoc list | add EXT... | remove EXT... [--exe PATH]", usage: true);
             }
 
-            string exe = o.Value("--exe") ?? Path.Combine(AppContext.BaseDirectory, "RetroCommander.exe");
+            string exe = o.Value("--exe") ?? Path.Combine(AppContext.BaseDirectory, "RetroCommander.Desktop.exe");
             if (!File.Exists(exe))
             {
-                throw new CliException("RetroCommander.exe is not beside this tool; give --exe PATH to the RetroCommander program");
+                throw new CliException("RetroCommander.Desktop.exe is not beside this tool; give --exe PATH to the RetroCommander program");
             }
             exe = Path.GetFullPath(exe);
 

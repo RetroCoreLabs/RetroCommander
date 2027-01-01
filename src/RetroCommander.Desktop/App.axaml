@@ -12,6 +12,6 @@
         <!-- The shared look of every Retro app (RetroFrame: theme colours, fonts, text sizes,
              buttons, cards, data grid), then RetroCommander's own pane and bar styles. -->
         <StyleInclude Source="avares://RetroFrame.Avalonia/Styles/RetroFrame.axaml"/>
-        <StyleInclude Source="avares://RetroCommander/Styles/AppStyles.axaml"/>
+        <StyleInclude Source="avares://RetroCommander.Desktop/Styles/AppStyles.axaml"/>
     </Application.Styles>
 </Application>

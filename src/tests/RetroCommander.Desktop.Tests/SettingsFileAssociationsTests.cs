@@ -33,7 +33,7 @@ namespace RetroCommander.Desktop.Tests
     [SupportedOSPlatform("windows")]
     public class SettingsFileAssociationsTests
     {
-        private const string ExePath = @"C:\Apps\RetroCommander\RetroCommander.exe";
+        private const string ExePath = @"C:\Apps\RetroCommander\RetroCommander.Desktop.exe";
 
         [AvaloniaTest]
         public void Tick_IsWrittenBySave_AndSurvivesClosingAndReopening()

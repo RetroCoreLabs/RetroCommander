@@ -1,6 +1,6 @@
-# retrocommander-cli
+# retrocommander
 
-`retrocommander-cli` does what the RetroCommander window does, as commands: make blank disks,
+`retrocommander` does what the RetroCommander window does, as commands: make blank disks,
 list them, copy files in and out, copy between disks, delete, rename, convert disk images, link
 file types in Windows. You can type the commands, put them in a script, or have another program
 run them.
@@ -19,8 +19,8 @@ Build it from `src`:
 dotnet build RetroCommander.Cli -c Release
 ```
 
-The program is `RetroCommander.Cli\bin\Release\net11.0\retrocommander-cli.exe`. With no command it
-opens a prompt; `retrocommander-cli --help` lists every command.
+The program is `RetroCommander.Cli\bin\Release\net11.0\retrocommander.exe`. With no command it
+opens a prompt; `retrocommander --help` lists every command.
 
 ## Disks and paths
 
@@ -91,16 +91,16 @@ system number at the same time get each other's replies, so run one at a time.
 
 ```text
 # HDLC over TCP, to the line a RetroCore machine listens on
-retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=hdlc --link hdlc_host=127.0.0.1 --link hdlc_port=10362
+retrocommander ls cosmos:///D100 --link system=19999 --link link=hdlc --link hdlc_host=127.0.0.1 --link hdlc_port=10362
 
 # Ethernet through a TCP hub (RetroServer runs one on port 5010), D100 being system 100
-retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=tcp_connect --link peer_system=100
+retrocommander ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=tcp_connect --link peer_system=100
 
 # Ethernet over UDP multicast, on the default group and port
-retrocommander-cli ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=udp --link peer_system=100
+retrocommander ls cosmos:///D100 --link system=19999 --link link=ethernet --link ethernet_mode=udp --link peer_system=100
 
 # copy a file off the machine
-retrocommander-cli copy-out cosmos:///D100/RONNY:TXT . --link system=19999 --link link=hdlc --link hdlc_port=10362
+retrocommander copy-out cosmos:///D100/RONNY:TXT . --link system=19999 --link link=hdlc --link hdlc_port=10362
 ```
 
 Those three ways of linking are tested against a SINTRAN machine. A serial port is not tested from
@@ -138,7 +138,7 @@ Which build this is, in one line: the version, the commit it was built from and 
 does the same. Help, About in the window shows the same values.
 
 ```text
-retrocommander-cli 0.1.0, commit d74769394dc8 on main, built 24.Nov.2026 01:38:20
+retrocommander 0.1.0, commit d74769394dc8 on main, built 24.Nov.2026 01:38:20
 ```
 
 ### formats
@@ -161,7 +161,7 @@ new FILE --disk DISK [--machine MACHINE] [--set NAME=VALUE]... [--unformatted]
 `new --list` prints every blank disk the drivers describe, by machine, with each disk's options:
 
 ```text
-PS> retrocommander-cli new --list --machine TIKI-100
+PS> retrocommander new --list --machine TIKI-100
 
 TIKI-100
   tiki100-90k  90 KB floppy - 40 tracks, 1 side, single density  (92,160 bytes, .dsk)
@@ -180,10 +180,10 @@ real size with no file system on it, for a machine or an emulator to format. An 
 never overwritten.
 
 ```text
-PS> retrocommander-cli new game.d64 --disk cbm-d64 --set diskName=GAMES --set diskId=G1
+PS> retrocommander new game.d64 --disk cbm-d64 --set diskName=GAMES --set diskId=G1
 created game.d64: Commodore 1541, D64 - 35 tracks, 170 KB
 
-PS> retrocommander-cli new tiki.dsk --machine TIKI-100 --disk "400 KB"
+PS> retrocommander new tiki.dsk --machine TIKI-100 --disk "400 KB"
 created tiki.dsk: TIKI-100, 400 KB floppy - 40 tracks, 2 sides, 10 x 512
 ```
 
@@ -245,7 +245,7 @@ it stops with an error that lists the path of each, such as `/NOTE{1}  /NOTE{2}`
 of the name:
 
 ```text
-retrocommander-cli copy-out games.d64:/NOTE{2} out
+retrocommander copy-out games.d64:/NOTE{2} out
 ```
 
 This works in every command that takes a file. The number is the file's place in the disk's
@@ -313,9 +313,9 @@ and so do `format` and `remove`; the command then names what would be lost and s
 `--yes` is given.
 
 ```text
-retrocommander-cli new work.hdf --disk amiga-hd-rdb-custom --set sizeMegabytes=200
-retrocommander-cli partition set work.hdf DH0 --size 50 --yes
-retrocommander-cli partition add work.hdf --set deviceName=WORK --set diskName=Work
+retrocommander new work.hdf --disk amiga-hd-rdb-custom --set sizeMegabytes=200
+retrocommander partition set work.hdf DH0 --size 50 --yes
+retrocommander partition add work.hdf --set deviceName=WORK --set diskName=Work
 ```
 
 ### layouts
@@ -326,7 +326,7 @@ line says whether the disk opens by itself or needs `--as`. A disk whose format 
 choice says so.
 
 ```text
-retrocommander-cli layouts shared.img
+retrocommander layouts shared.img
 kaypro2               possible  Kaypro: Kaypro II ...
 osborne1              possible  Osborne: Osborne 1 ...
 More than one fits, or none is sure: give --as ID to choose.
@@ -338,7 +338,7 @@ left out takes its default. When several formats take a typed-in layout, `--as F
 one. The driver checks the disk with the values, and a refusal is its message:
 
 ```text
-retrocommander-cli ls odd.img --layout sectors_per_track=10 --layout tracks=40 --layout directory_entries=64
+retrocommander ls odd.img --layout sectors_per_track=10 --layout tracks=40 --layout directory_entries=64
 ```
 
 The window asks the same question when such a disk is opened, and remembers the answer per image.
@@ -364,7 +364,7 @@ the property's description first. If any change is refused, nothing is changed, 
 names the property. Afterwards the program reads the disk back and prints what it now holds.
 
 ```text
-retrocommander-cli setprop game.d64:HELLO cbm.locked=true
+retrocommander setprop game.d64:HELLO cbm.locked=true
 Locked (cbm.locked) = yes
 ```
 
@@ -409,11 +409,11 @@ turned into bytes by the disk's own rule for file names (on a Commodore disk `te
 `text:HELLO` are both 48 45 4C 4C 4F, as a C64 stores the name when it is typed). A shorter name is padded with the pad byte; a longer one is refused.
 
 ```powershell
-retrocommander-cli new art.d64 --disk cbm-d64
-retrocommander-cli dirart add art.d64 0 "B0 C0 C0 C0 C0 AE"
-retrocommander-cli dirart add art.d64 1 "text:  MY GAMES"
-retrocommander-cli dirart header art.d64 text:GAMES text:G1
-retrocommander-cli dirart list art.d64
+retrocommander new art.d64 --disk cbm-d64
+retrocommander dirart add art.d64 0 "B0 C0 C0 C0 C0 AE"
+retrocommander dirart add art.d64 1 "text:  MY GAMES"
+retrocommander dirart header art.d64 text:GAMES text:G1
+retrocommander dirart list art.d64
 ```
 
 #### Drawing names as the machine does
@@ -423,9 +423,9 @@ disk name and id, pixel for pixel from that ROM, in Unicode braille dots: one 8 
 columns and 2 lines, so a 16-byte name is 64 columns wide.
 
 ```powershell
-retrocommander-cli ls art.d64 --charset roms\characters.901225-01.bin
+retrocommander ls art.d64 --charset roms\characters.901225-01.bin
 $env:RETROCOMMANDER_CHARSET = 'roms\characters.901225-01.bin'
-retrocommander-cli dirart list art.d64 --lower
+retrocommander dirart list art.d64 --lower
 ```
 
 - `--charset FILE` names the ROM; without it the environment variable `RETROCOMMANDER_CHARSET` is used.
@@ -462,7 +462,7 @@ assoc remove EXT... [--exe PATH]
 
 Windows only. Links disk image file types to the RetroCommander window program, as Settings in the
 window does, for this Windows user (no administrator rights needed). The program is
-`RetroCommander.exe` beside this tool, or the one `--exe` names. Only types the drivers know can be
+`RetroCommander.Desktop.exe` beside this tool, or the one `--exe` names. Only types the drivers know can be
 linked. Windows 10 and 11 may still ask which program to use the first time a file is opened; that
 choice belongs to Windows.
 
@@ -522,7 +522,7 @@ in bit 7, a CP/M text file ends at a Ctrl-Z (1Ah) and is padded with more of the
 text file is PETSCII. `conversions DISK` lists what a disk offers, and `--convert ID` uses one:
 
 ```text
-PS> retrocommander-cli conversions sys.img
+PS> retrocommander conversions sys.img
 sintran-text  SINTRAN text  (copy-in and copy-out, the usual one for text)
     Copy out clears bit 7, the ND parity bit. Copy in writes seven-bit text, with bit 7 clear or with ND even parity, and refuses a byte above 7Fh.
       --set parity=...  Bit 7 on copy in [one of: clear | even parity, default clear]
@@ -541,11 +541,11 @@ Run `new --list` for the ids your build has.
 **Commodore 1541 (D64)**
 
 ```powershell
-retrocommander-cli new game.d64 --disk cbm-d64 --set diskName=GAMES --set diskId=G1
-retrocommander-cli copy-in prog.prg game.d64
-retrocommander-cli conversions game.d64
-retrocommander-cli copy-in notes.txt game.d64 --convert petscii-text
-retrocommander-cli ls game.d64 -l
+retrocommander new game.d64 --disk cbm-d64 --set diskName=GAMES --set diskId=G1
+retrocommander copy-in prog.prg game.d64
+retrocommander conversions game.d64
+retrocommander copy-in notes.txt game.d64 --convert petscii-text
+retrocommander ls game.d64 -l
 ```
 
 **TIKI-100 (CP/M)**
@@ -554,17 +554,17 @@ An empty TIKI-100 400 KB disk is byte for byte an empty Kaypro 4 disk, so name t
 `--as` until the disk holds files:
 
 ```powershell
-retrocommander-cli new tiki.dsk --machine TIKI-100 --disk "400 KB"
-retrocommander-cli copy-in readme.txt tiki.dsk --as tiki100-400k --convert cpm-text
-retrocommander-cli copy-out tiki.dsk:README.TXT out --as tiki100-400k --convert cpm-text
+retrocommander new tiki.dsk --machine TIKI-100 --disk "400 KB"
+retrocommander copy-in readme.txt tiki.dsk --as tiki100-400k --convert cpm-text
+retrocommander copy-out tiki.dsk:README.TXT out --as tiki100-400k --convert cpm-text
 ```
 
 **Norsk Data (NDFS)**
 
 ```powershell
-retrocommander-cli new sys.img --disk ndfs-floppy-360k
-retrocommander-cli copy-in readme.txt sys.img --convert sintran-text --set "parity=even parity"
-retrocommander-cli ls sys.img:/SYSTEM -l
+retrocommander new sys.img --disk ndfs-floppy-360k
+retrocommander copy-in readme.txt sys.img --convert sintran-text --set "parity=even parity"
+retrocommander ls sys.img:/SYSTEM -l
 ```
 
 The file lands as `/SYSTEM/README:TXT`. Its date is shown 30 years back (2026 as 1996): the ND date
@@ -574,17 +574,17 @@ fits.
 **PC (FAT)**
 
 ```powershell
-retrocommander-cli new boot.img --disk pc-1440k
-retrocommander-cli mkdir boot.img:/BIN
-retrocommander-cli copy-in tool.com boot.img:/BIN
+retrocommander new boot.img --disk pc-1440k
+retrocommander mkdir boot.img:/BIN
+retrocommander copy-in tool.com boot.img:/BIN
 ```
 
 **A raw hard disk to a VHD and back**
 
 ```powershell
-retrocommander-cli convert disk.img disk.vhd
-retrocommander-cli convert old.img old.vhd --chs 615,4,17
-retrocommander-cli convert disk.vhd disk-again.img
+retrocommander convert disk.img disk.vhd
+retrocommander convert old.img old.vhd --chs 615,4,17
+retrocommander convert disk.vhd disk-again.img
 ```
 
 ## Scripts and the prompt

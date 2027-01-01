@@ -85,10 +85,10 @@ FTP, FTP with TLS and SFTP, to a Linux machine:
 
 RetroCommander does not only read retro disks: on every format marked **Write** it copies files onto the disk,
 renames, deletes and makes folders (where the filesystem has them), and changes the file properties the disk lets
-you change (`retrocommander-cli props` marks them with `*`). **New disk** means it can also make a blank,
-formatted disk image of that kind (F2, or `retrocommander-cli new`).
+you change (`retrocommander props` marks them with `*`). **New disk** means it can also make a blank,
+formatted disk image of that kind (F2, or `retrocommander new`).
 
-<!-- generated: retrocommander-cli formats --markdown; FormatsTableTests fails when this differs -->
+<!-- generated: retrocommander formats --markdown; FormatsTableTests fails when this differs -->
 | Filesystem | Machines | File types | Read | Write | New disk |
 |---|---|---|:-:|:-:|:-:|
 | Amiga floppy images (ADF, AmigaDOS OFS and FFS) | Commodore Amiga | `.adf` | ✅ | ✅ | ✅ |
@@ -127,7 +127,7 @@ Ordinary folders on your own computer are read and written as usual. The remote 
 [file manager](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Desktop/README.md) connects to — FTP, FTPS, SFTP, TNFS, Econet and COSMOS — are
 described there.
 
-The table is made from RetroIO, the library that does the work: `retrocommander-cli formats --markdown` prints it
+The table is made from RetroIO, the library that does the work: `retrocommander formats --markdown` prints it
 for the build you have, and a test fails when this README's copy differs.
 
 ## How this code was written
@@ -154,7 +154,7 @@ a format bug shows up first.
 | Application | What it is | README |
 |---|---|---|
 | `RetroCommander` | The file manager | [README](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Desktop/README.md) |
-| `retrocommander-cli` | The same work from a command line or a script: list, copy in and out, new disks, conversions, directory art | [README](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Cli/README.md) |
+| `retrocommander` | The same work from a command line or a script: list, copy in and out, new disks, conversions, directory art | [README](https://github.com/RetroCoreLabs/RetroCommander/blob/main/src/RetroCommander.Cli/README.md) |
 
 ---
 
@@ -194,10 +194,11 @@ and run it. Each one is a single self-contained file; nothing needs to be instal
 ```powershell
 # from the repository root
 .\src\build.ps1
-src\publish\win-x64\RetroCommander.exe
+src\publish\win-x64\RetroCommander.Desktop.exe
 ```
 
-`build.ps1` builds, runs the tests and publishes each program as a single file. The GitHub build packs RetroIO
+`build.ps1` builds, runs the tests and publishes each program as a single file: `RetroCommander.Desktop.exe`,
+the window program, and `retrocommander.exe`, the command-line program. The GitHub build packs RetroIO
 itself, so it needs no local folder.
 
 ---
@@ -245,7 +246,7 @@ flowchart TB
 
 ## Opening a disk image from Explorer
 
-Start RetroCommander with a disk image as its argument - `RetroCommander.exe "Game Disk 1.d64"`, or a
+Start RetroCommander with a disk image as its argument - `RetroCommander.Desktop.exe "Game Disk 1.d64"`, or a
 double-click on a linked file - and it mounts the image in the left pane and opens the image's folder
 in the right pane. Every extension a RetroIO driver declares works this way.
 

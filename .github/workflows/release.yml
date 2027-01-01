@@ -1,4 +1,5 @@
-# Turn a v* tag into a GitHub release carrying a self-contained RetroCommander for each platform.
+# Turn a v* tag into a GitHub release carrying RetroCommander for each platform: the window program
+# and the command-line program, each ONE self-contained file, in one download per system.
 #
 #   feed     RetroCommander references RetroIO.* packages as 0.1.0-local.*, and those are not on
 #            nuget.org yet, so this job checks out RetroCoreLabs/RetroIO, packs it the way RetroIO's
@@ -17,9 +18,25 @@
 #            The publish switches are the ones build.ps1 uses; read the comment there before
 #            changing any of them. PublishTrimmed is deliberately NOT set: Avalonia resolves types
 #            by reflection and trimming breaks the app at run time, not at build time.
+#            Two programs are published, each into a folder of its own so "exactly one file" can
+#            be checked for each: the window program (RetroCommander.Desktop, the file people
+#            start from an icon) and the command-line program (retrocommander, the name people
+#            type). The packaging scripts in src/eng then make the one download for the system:
+#              package-windows.sh  RetroCommander-win-x64.zip: RetroCommander.Desktop.exe and
+#                                  retrocommander.exe
+#              package-linux.sh    RetroCommander-linux-x64.tar.gz: RetroCommander.Desktop,
+#                                  retrocommander, the menu entry
+#                                  io.github.retrocorelabs.retrocommander.desktop, the icon
+#                                  retrocommander.png, install.sh and uninstall.sh
+#              package-macos.sh    RetroCommander-osx-*.tar.gz: the bundle RetroCommander.app
+#                                  (macOS takes the shown name and the icon from it) and
+#                                  retrocommander beside it
+#            The scripts and the templates in src/eng/packaging name no product: every name is an
+#            argument in the Package step below, so another Retro program can use them as they are.
 #
 #   release  Runs once, after every publish job succeeded, and attaches the four files to the
-#            release for the tag. One failed platform means no release at all.
+#            release for the tag. One failed platform means no release at all. It runs for a v*
+#            tag only, never for a run started by hand.
 #
 # Make a release:   git tag v0.1.0 && git push origin v0.1.0
 # The tag is the release name AND the version: the publish job passes -p:Version=<tag without the
@@ -27,11 +44,15 @@
 # come from the tag. VersionPrefix in Directory.Build.props is only the version of local builds.
 #
 # macOS and Linux get a .tar.gz because a bare binary loses its execute bit when it is downloaded.
-# There is no .app bundle or desktop entry.
+#
+# Try the packaging without making a release: start this workflow by hand (Actions > release >
+# Run workflow). The version is then 0.0.0-trial, the four downloads are kept as artifacts of the
+# run (RetroCommander-win-x64 and so on), and the release job does not run.
 name: release
 on:
   push:
     tags: [ 'v*' ]
+  workflow_dispatch:
 env:
   # The RetroIO branch, tag or commit the release is built against. A commit hash makes the
   # release repeatable; `main` follows whatever RetroIO is at when the tag is pushed.
@@ -108,25 +129,47 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # asset is the one file each runner hands to the release job.
+          # asset is the one file each runner hands to the release job. package is the script in
+          # src/eng that makes it (package-<package>.sh). exe is what the system puts after a
+          # program's name.
           - os: windows-latest
             rid: win-x64
-            binary: RetroCommander.exe
-            asset: RetroCommander-win-x64.exe
+            package: windows
+            exe: .exe
+            asset: RetroCommander-win-x64.zip
           - os: ubuntu-latest
             rid: linux-x64
-            binary: RetroCommander
+            package: linux
+            exe: ''
             asset: RetroCommander-linux-x64.tar.gz
           # macos-13 was retired; macos-15-intel is the Intel image that is still live.
           - os: macos-15-intel
             rid: osx-x64
-            binary: RetroCommander
+            package: macos
+            exe: ''
             asset: RetroCommander-osx-x64.tar.gz
           - os: macos-latest
             rid: osx-arm64
-            binary: RetroCommander
+            package: macos
+            exe: ''
             asset: RetroCommander-osx-arm64.tar.gz
     runs-on: ${{ matrix.os }}
+    env:
+      # The names the packaging scripts are given. PRODUCT is what people see; WINDOW_FILE and
+      # COMMAND_FILE are the AssemblyName of RetroCommander.Desktop and RetroCommander.Cli.
+      PRODUCT: RetroCommander
+      WINDOW_FILE: RetroCommander.Desktop${{ matrix.exe }}
+      COMMAND_FILE: retrocommander${{ matrix.exe }}
+      DESCRIPTION: Dual-pane file manager for retro disk images
+      BUNDLE_ID: io.github.retrocorelabs.retrocommander
+      # The class RetroCommander's windows report on Linux (X11 WM_CLASS). Avalonia.X11 sets it to
+      # the name of the program's assembly unless the program sets X11PlatformOptions.WmClass,
+      # and Program.cs does not. Change this when either of the two changes.
+      WM_CLASS: RetroCommander.Desktop
+      # The oldest macOS the .NET version in src/global.json (.NET 11) supports: macOS 15, from
+      # https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md
+      # Look it up again when global.json moves to another .NET version.
+      MIN_MACOS: '15.0'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -142,11 +185,17 @@ jobs:
       # The tag is the version. v1.2.3 gives 1.2.3, v1.2.3-rc1 gives 1.2.3-rc1. A tag that is not
       # vMAJOR.MINOR.PATCH[-suffix] stops the build here, before anything is published, so a
       # release can never carry a version that does not match its tag.
+      # A run started by hand has no tag: its version is 0.0.0-trial, and nothing is released.
       - name: Version from the tag
         id: ver
         shell: bash
         run: |
           set -e
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "version=0.0.0-trial" >> "$GITHUB_OUTPUT"
+            echo "Started by hand: building version 0.0.0-trial, no release"
+            exit 0
+          fi
           tag="${GITHUB_REF_NAME}"
           if ! echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
             echo "tag '$tag' is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-suffix"
@@ -154,12 +203,15 @@ jobs:
           fi
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "Building version ${tag#v}"
-      # Only the desktop app is published. A bare `dotnet publish` on the solution would also
-      # publish the test projects. -p:Version overrides VersionPrefix from Directory.Build.props and
-      # sets the assembly, file and informational versions together.
-      - run: >
+      # Only the two programs are published, one project at a time. A bare `dotnet publish` on the
+      # solution would also publish the test projects. -p:Version overrides VersionPrefix from
+      # Directory.Build.props and sets the assembly, file and informational versions together.
+      # Each program goes into a folder of its own (out/<rid>/window and out/<rid>/command), so
+      # the packaging script can check that each publish gave exactly one file.
+      - name: Publish the window program
+        run: >
           dotnet publish src/RetroCommander.Desktop/RetroCommander.Desktop.csproj
-          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}
+          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}/window
           -p:Version=${{ steps.ver.outputs.version }}
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
@@ -168,25 +220,65 @@ jobs:
           -p:DebugType=none
           -p:GenerateDocumentationFile=false
           -nodeReuse:false
-      - name: Package
+      - name: Publish the command-line program
+        run: >
+          dotnet publish src/RetroCommander.Cli/RetroCommander.Cli.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}/command
+          -p:Version=${{ steps.ver.outputs.version }}
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:SatelliteResourceLanguages=en
+          -p:DebugType=none
+          -p:GenerateDocumentationFile=false
+          -nodeReuse:false
+      # The command-line program must start on the system it was built for and say which version
+      # it is. (The window program is not started here: a runner has no screen.)
+      - name: Ask the command-line program for its version
         shell: bash
         run: |
           set -e
-          ls -la out/${{ matrix.rid }}
-          # The release is ONE file. The RetroIO code is inside it, so a loose .dll, .pdb or
-          # second file here means a publish switch above stopped working: fail rather than ship it.
-          count=$(find out/${{ matrix.rid }} -type f | wc -l)
-          if [ "$count" -ne 1 ]; then
-            echo "expected exactly one file in out/${{ matrix.rid }}, found $count"
-            exit 1
-          fi
-          if [ "${{ runner.os }}" = "Windows" ]; then
-            cp out/${{ matrix.rid }}/${{ matrix.binary }} out/${{ matrix.asset }}
-          else
-            chmod +x out/${{ matrix.rid }}/${{ matrix.binary }}
-            tar -C out/${{ matrix.rid }} -czf out/${{ matrix.asset }} ${{ matrix.binary }}
-            tar -tvzf out/${{ matrix.asset }}
-          fi
+          said=$(out/${{ matrix.rid }}/command/${COMMAND_FILE} version)
+          echo "$said"
+          case "$said" in
+            "retrocommander ${{ steps.ver.outputs.version }},"*) ;;
+            *) echo "expected it to start with: retrocommander ${{ steps.ver.outputs.version }},"; exit 1 ;;
+          esac
+      # Each script first checks that each publish folder holds ONE file with the expected name.
+      # The RetroIO code is inside it, so a loose .dll, .pdb or second file there means a publish
+      # switch above stopped working: the script fails rather than ship it.
+      - name: Package (Windows)
+        if: matrix.package == 'windows'
+        shell: bash
+        run: >
+          bash src/eng/package-windows.sh
+          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
+          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
+          --output out/${{ matrix.asset }}
+      - name: Package (Linux)
+        if: matrix.package == 'linux'
+        shell: bash
+        run: >
+          bash src/eng/package-linux.sh
+          --product "$PRODUCT" --app-id "$BUNDLE_ID" --description "$DESCRIPTION"
+          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
+          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
+          --icon-png src/RetroCommander.Desktop/Assets/RetroCommander-256.png
+          --wm-class "$WM_CLASS" --categories "System;FileManager;"
+          --output out/${{ matrix.asset }}
+      # The icon: iconutil builds RetroCommander.icns from the pictures in Assets. There is no
+      # 1024 x 1024 picture, so icon_512x512@2x is left out (the script says so in the log).
+      - name: Package (macOS)
+        if: matrix.package == 'macos'
+        shell: bash
+        run: >
+          bash src/eng/package-macos.sh
+          --product "$PRODUCT" --bundle-id "$BUNDLE_ID"
+          --version "${{ steps.ver.outputs.version }}" --min-macos "$MIN_MACOS"
+          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
+          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
+          --icon-pattern "src/RetroCommander.Desktop/Assets/RetroCommander-{size}.png"
+          --output out/${{ matrix.asset }}
       - uses: actions/upload-artifact@v7
         with:
           name: RetroCommander-${{ matrix.rid }}
@@ -195,6 +287,9 @@ jobs:
 
   release:
     needs: publish
+    # Only a v* tag makes a release. A run started by hand stops after publish: its downloads are
+    # the artifacts of the run.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -212,12 +307,12 @@ jobs:
             --repo "${{ github.repository }}" \
             --title "RetroCommander ${{ github.ref_name }}" \
             --generate-notes \
-            --notes "Self-contained builds, no .NET runtime needed.
+            --notes "Self-contained builds, no .NET runtime needed. Each download holds two programs: the RetroCommander window program and retrocommander, the same work as commands for a terminal or a script.
 
-          - RetroCommander-win-x64.exe: Windows x64. A single exe; run it.
-          - RetroCommander-linux-x64.tar.gz: Linux x64. tar -xzf it, then run ./RetroCommander.
-          - RetroCommander-osx-arm64.tar.gz (Apple silicon) and RetroCommander-osx-x64.tar.gz (Intel): tar -xzf it, then run ./RetroCommander. The binary is not signed or notarised, so the first time run: xattr -d com.apple.quarantine ./RetroCommander" \
-            artifacts/RetroCommander-win-x64/RetroCommander-win-x64.exe \
+          - RetroCommander-win-x64.zip: Windows x64. Unpack it, then start RetroCommander.Desktop.exe; retrocommander.exe is the command-line program.
+          - RetroCommander-linux-x64.tar.gz: Linux x64. Unpack it in a folder of its own (tar -xzf), then run ./RetroCommander.Desktop, or run ./install.sh to put both programs in ~/.local/bin and RetroCommander in the menu (./uninstall.sh removes them again).
+          - RetroCommander-osx-arm64.tar.gz (Apple silicon) and RetroCommander-osx-x64.tar.gz (Intel): macOS 15 or later. Unpack it (tar -xzf), then open RetroCommander.app; retrocommander beside it is the command-line program. Nothing is signed or notarised, so the first time run: xattr -dr com.apple.quarantine RetroCommander.app retrocommander" \
+            artifacts/RetroCommander-win-x64/RetroCommander-win-x64.zip \
             artifacts/RetroCommander-linux-x64/RetroCommander-linux-x64.tar.gz \
             artifacts/RetroCommander-osx-x64/RetroCommander-osx-x64.tar.gz \
             artifacts/RetroCommander-osx-arm64/RetroCommander-osx-arm64.tar.gz

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Removes the four files install.sh put in place for @PRODUCT@, and nothing else. Settings are
+# left where they are.
+set -e
+rm -f "$HOME/.local/bin/@WINDOW_FILE@"
+rm -f "$HOME/.local/bin/@COMMAND_FILE@"
+rm -f "$HOME/.local/share/icons/hicolor/256x256/apps/@LOWER_NAME@.png"
+rm -f "$HOME/.local/share/applications/@APP_ID@.desktop"
+echo "@PRODUCT@ is removed."

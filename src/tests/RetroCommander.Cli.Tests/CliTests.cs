@@ -19,7 +19,7 @@ using RetroIO.Storage.Formats.Drivers;
 namespace RetroCommander.Cli.Tests
 {
     /// <summary>
-    /// retrocommander-cli run in-process: every expectation is taken from the drivers' own metadata.
+    /// retrocommander run in-process: every expectation is taken from the drivers' own metadata.
     /// </summary>
     [TestFixture]
     public sealed class CliTests

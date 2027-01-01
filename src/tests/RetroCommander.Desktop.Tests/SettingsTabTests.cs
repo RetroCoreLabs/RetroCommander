@@ -193,7 +193,7 @@ namespace RetroCommander.Desktop.Tests
         }
 
         private SettingsPage Page(RegistryKey classes)
-            => new SettingsPage(_ui, () => _written++, _core, new FileAssociationService(classes, @"X:\RetroCommander.exe", notifyShell: false), () =>
+            => new SettingsPage(_ui, () => _written++, _core, new FileAssociationService(classes, @"X:\RetroCommander.Desktop.exe", notifyShell: false), () =>
             {
                 if (_failCore)
                     throw new IOException("disk is full");

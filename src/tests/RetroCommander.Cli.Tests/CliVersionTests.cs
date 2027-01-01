@@ -5,7 +5,7 @@
 // RetroCommander - Dual-pane file manager for retro disk images
 //
 
-// retrocommander-cli version and --version print the build's own stamp.
+// retrocommander version and --version print the build's own stamp.
 
 using System.IO;
 using System.Threading.Tasks;
@@ -25,7 +25,7 @@ namespace RetroCommander.Cli.Tests
             StringWriter e = new StringWriter();
             int code = await new CliApp(o, e).RunAsync(new[] { word });
             Assert.That(code, Is.EqualTo(0), e.ToString());
-            Assert.That(o.ToString().Trim(), Is.EqualTo(BuildIdentity.Describe("retrocommander-cli")));
+            Assert.That(o.ToString().Trim(), Is.EqualTo(BuildIdentity.Describe("retrocommander")));
             Assert.That(o.ToString(), Does.Contain(BuildIdentity.Commit));
             Assert.That(o.ToString(), Does.Contain(BuildIdentity.BuildDate));
         }

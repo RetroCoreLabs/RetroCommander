@@ -18,7 +18,7 @@ using RetroIO.Storage.Core;
 namespace RetroCommander.Cli
 {
     /// <summary>
-    /// Runs one retrocommander-cli command and writes its output.
+    /// Runs one retrocommander command and writes its output.
     /// </summary>
     /// <remarks>
     /// Every format-specific choice comes from the RetroIO drivers, read through RetroCommander.Core
@@ -29,7 +29,7 @@ namespace RetroCommander.Cli
     internal sealed partial class CliApp
     {
         private const string Help =
-            "retrocommander-cli - RetroCommander's disk functions as commands\n" +
+            "retrocommander - RetroCommander's disk functions as commands\n" +
             "\n" +
             "  version (or --version)           which build this is: version, commit, build date and time\n" +
             "  formats [--markdown]             every disk format, with machines and what it can do\n" +
@@ -127,7 +127,7 @@ namespace RetroCommander.Cli
                 if (o.Flags.Contains("--version") || (o.Words.Count > 0 && o.Words[0] == "version"))
                 {
                     // The build's own stamp (BuildIdentity, from src/Directory.Build.props).
-                    _out.WriteLine(RetroCommander.Core.BuildIdentity.Describe("retrocommander-cli"));
+                    _out.WriteLine(RetroCommander.Core.BuildIdentity.Describe("retrocommander"));
                     return 0;
                 }
                 if (o.Words.Count == 0)

@@ -15,12 +15,12 @@ namespace RetroCommander.Core.Tests
     /// <summary>
     /// The README's "Supported filesystems" table is made from RetroIO's own descriptions of each
     /// format (<see cref="SupportedFormats.MarkdownTable"/>, also printed by
-    /// <c>retrocommander-cli formats --markdown</c>). When a format is added, or a format learns to
+    /// <c>retrocommander formats --markdown</c>). When a format is added, or a format learns to
     /// write, this test fails until the README is updated with that command's output.
     /// </summary>
     public class FormatsTableTests
     {
-        private const string Start = "<!-- generated: retrocommander-cli formats --markdown; FormatsTableTests fails when this differs -->\n";
+        private const string Start = "<!-- generated: retrocommander formats --markdown; FormatsTableTests fails when this differs -->\n";
         private const string End = "<!-- end of generated table -->";
 
         [Test]
@@ -35,7 +35,7 @@ namespace RetroCommander.Core.Tests
 
             string inReadme = readme.Substring(start, end - start);
             Assert.That(inReadme, Is.EqualTo(SupportedFormats.MarkdownTable()),
-                "the README's table is out of date: put the output of 'retrocommander-cli formats --markdown' between the two markers");
+                "the README's table is out of date: put the output of 'retrocommander formats --markdown' between the two markers");
         }
 
         [Test]

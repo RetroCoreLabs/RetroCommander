@@ -305,7 +305,7 @@ public class SmartFileOperations : IFileOperationsManager
 
         // Moving a file into the folder it is already in, on the same volume: the copy would land
         // on the file itself and the delete below would then remove the only copy. Found with
-        // retrocommander-cli, where it emptied a disk image.
+        // retrocommander, where it emptied a disk image.
         if (!string.IsNullOrEmpty(targetPanel.VolumeUrn) &&
             string.Equals(sourcePanel.VolumeUrn, targetPanel.VolumeUrn, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(FolderOf(sourcePanel, source.FullPath), FolderOf(targetPanel, targetPanel.CurrentPath + "/x"), StringComparison.OrdinalIgnoreCase))

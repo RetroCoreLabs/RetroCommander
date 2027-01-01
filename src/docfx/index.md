@@ -18,7 +18,7 @@ The API reference covers the first two; the command-line tool is described in it
 |---|---|
 | `RetroCommander.Core` | The library: volumes and panels, mounting by URN, file operations between filesystems, property mapping, caching and logging. |
 | `RetroCommander` (`RetroCommander.Desktop`) | The Avalonia application: the two-pane window, dialogs, sidebar and themes. |
-| `retrocommander-cli` (`RetroCommander.Cli`) | The same work from a command line or a script. |
+| `retrocommander` (`RetroCommander.Cli`) | The same work from a command line or a script. |
 
 ## A short example
 

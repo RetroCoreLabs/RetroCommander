@@ -139,7 +139,7 @@ public partial class MainWindow : Window
     internal MainWindow(string? logFilePath)
     {
         InitializeComponent();
-        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://RetroCommander/Assets/RetroCommander-icon.png")));
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://RetroCommander.Desktop/Assets/RetroCommander-icon.png")));
 
         // Initialize core components
         var loggingConfig = new LoggingConfiguration

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Installs @PRODUCT@ for this user only (no root needed): the two programs, the icon and the
+# menu entry. uninstall.sh removes exactly these four files.
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+bin="$HOME/.local/bin"
+icons="$HOME/.local/share/icons/hicolor/256x256/apps"
+menu="$HOME/.local/share/applications"
+
+mkdir -p "$bin" "$icons" "$menu"
+install -m 755 "$here/@WINDOW_FILE@" "$bin/@WINDOW_FILE@"
+install -m 755 "$here/@COMMAND_FILE@" "$bin/@COMMAND_FILE@"
+install -m 644 "$here/@LOWER_NAME@.png" "$icons/@LOWER_NAME@.png"
+
+# The menu entry starts the installed file by its full path, so it works when ~/.local/bin is not
+# on the search path. The path is quoted the way a menu entry wants it: inside double quotes, and
+# \ " $ and ` each with a \ in front.
+quoted=$(printf '%s' "$bin/@WINDOW_FILE@" | sed -e 's/[\\"$`]/\\&/g')
+while IFS= read -r line; do
+    case "$line" in
+        Exec=*) printf 'Exec="%s" %%f\n' "$quoted" ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done < "$here/@APP_ID@.desktop" > "$menu/@APP_ID@.desktop"
+chmod 644 "$menu/@APP_ID@.desktop"
+
+echo "@PRODUCT@ is installed:"
+echo "  $bin/@WINDOW_FILE@   the window program (also in the menu as @PRODUCT@)"
+echo "  $bin/@COMMAND_FILE@   the command-line program"
+case ":$PATH:" in
+    *":$bin:"*) ;;
+    *) echo "$bin is not on your search path: add it to type @COMMAND_FILE@ from any folder." ;;
+esac

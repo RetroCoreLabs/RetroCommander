@@ -26,7 +26,7 @@ namespace RetroCommander.Core.Tests
     [SupportedOSPlatform("windows")]
     public class FileAssociationServiceTests
     {
-        private const string ExePath = @"C:\Apps\RetroCommander\RetroCommander.exe";
+        private const string ExePath = @"C:\Apps\RetroCommander\RetroCommander.Desktop.exe";
         private const string ProgId = FileAssociationService.DefaultProgId;
 
         [Test]
@@ -58,7 +58,7 @@ namespace RetroCommander.Core.Tests
                 Assert.That(Create(classes).GetState(".d81"), Is.EqualTo(FileAssociationState.Linked));
 
                 // The same registry seen from a copy of the program at another path.
-                Assert.That(Create(classes, @"D:\Other\RetroCommander.exe").GetState(".d81"),
+                Assert.That(Create(classes, @"D:\Other\RetroCommander.Desktop.exe").GetState(".d81"),
                     Is.EqualTo(FileAssociationState.LinkedToOtherCopy));
             });
         }

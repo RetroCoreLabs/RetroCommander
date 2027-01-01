@@ -15,7 +15,7 @@ namespace RetroCommander.Core.Tests
 {
     /// <summary>
     /// Closing a disk opened through a driver's Mount must close the disk file, or the file stays
-    /// locked after it is unmounted (seen first as a locked image after a retrocommander-cli run).
+    /// locked after it is unmounted (seen first as a locked image after a retrocommander run).
     /// </summary>
     [TestFixture]
     public sealed class BlankImageMountReleasesFileTests

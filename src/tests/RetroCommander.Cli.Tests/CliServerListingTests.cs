@@ -41,7 +41,7 @@ namespace RetroCommander.Cli.Tests
         [OneTimeSetUp]
         public async Task StartServer()
         {
-            _root = Path.Combine(Path.GetTempPath(), "retrocommander-cli-ls-" + Environment.ProcessId);
+            _root = Path.Combine(Path.GetTempPath(), "retrocommander-ls-" + Environment.ProcessId);
             Directory.CreateDirectory(Path.Combine(_root, "sub"));
             File.WriteAllText(Path.Combine(_root, "top.txt"), "top");
             File.WriteAllText(Path.Combine(_root, "sub", "inner.txt"), "inner");

@@ -264,7 +264,7 @@ namespace RetroCommander.Cli.Tests
         [SupportedOSPlatform("windows")]
         public void Assoc_AddListRemove_InAThrowAwayRegistryKey()
         {
-            string exe = Path.Combine(_dir, "RetroCommander.exe");
+            string exe = Path.Combine(_dir, "RetroCommander.Desktop.exe");
             File.WriteAllText(exe, "stand-in program");
             string ext = KnownDiskImageTypes.Extensions[0];
             TestRegistry.WithThrowAwayClassesKey(classes =>
@@ -288,6 +288,30 @@ namespace RetroCommander.Cli.Tests
                     Assert.That(check.GetState(ext), Is.EqualTo(FileAssociationState.NotLinked));
                 }
                 Assert.That(app.RunAsync(new[] { "assoc", "add", ".notadisk", "--exe", exe }).GetAwaiter().GetResult(), Is.EqualTo(2));
+            });
+        }
+
+        // Without --exe the window program is looked for beside the tool, under the name its project
+        // gives it (AssemblyName of RetroCommander.Desktop). The test folder holds no such file, so
+        // the command must stop and name the file it looked for. The throw-away key is there so
+        // that the real registry cannot be reached whatever the command does.
+        [Test]
+        [Platform("Win")]
+        [SupportedOSPlatform("windows")]
+        public void Assoc_WithoutExe_LooksForTheWindowProgramBesideTheTool()
+        {
+            Assert.That(File.Exists(Path.Combine(AppContext.BaseDirectory, "RetroCommander.Desktop.exe")), Is.False,
+                "the test folder must not hold the window program");
+            TestRegistry.WithThrowAwayClassesKey(classes =>
+            {
+                StringWriter o = new StringWriter();
+                StringWriter e = new StringWriter();
+                CliApp app = new CliApp(o, e)
+                {
+                    Associations = path => new FileAssociationService(classes, path, notifyShell: false)
+                };
+                Assert.That(app.RunAsync(new[] { "assoc", "list" }).GetAwaiter().GetResult(), Is.Not.EqualTo(0));
+                Assert.That(e.ToString(), Does.Contain("RetroCommander.Desktop.exe is not beside this tool"));
             });
         }
 

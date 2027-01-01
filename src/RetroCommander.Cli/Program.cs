@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace RetroCommander.Cli
 {
     /// <summary>
-    /// The retrocommander-cli entry point.
+    /// The retrocommander entry point.
     /// </summary>
     public static class Program
     {

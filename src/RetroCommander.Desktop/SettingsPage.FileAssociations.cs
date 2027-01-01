@@ -18,7 +18,7 @@ using RetroCommander.Core.Services;
 namespace RetroCommander.Desktop
 {
     // Settings > File associations: one tick box per disk image extension the drivers know.
-    // A tick links the extension to this RetroCommander.exe for the current Windows user, an
+    // A tick links the extension to this RetroCommander.Desktop.exe for the current Windows user, an
     // untick removes RetroCommander's link. The changes are written by Save; leaving the tab with
     // unsaved ticks asks first (an earlier Apply button lost ticks made without pressing it).
     public partial class SettingsPage
@@ -54,7 +54,7 @@ namespace RetroCommander.Desktop
             {
                 if (!TryGetOwnExePath(out string exePath))
                 {
-                    FileAssociationExePath.Text = "RetroCommander was not started from its own .exe, so there is no program to link files to. Start RetroCommander.exe to use this.";
+                    FileAssociationExePath.Text = "RetroCommander was not started from its own .exe, so there is no program to link files to. Start RetroCommander.Desktop.exe to use this.";
                     AssociationTickAllButton.IsEnabled = false;
                     AssociationTickNoneButton.IsEnabled = false;
                     return;
@@ -70,7 +70,7 @@ namespace RetroCommander.Desktop
         }
 
         // Environment.ProcessPath is the running exe. When the app is started through
-        // "dotnet RetroCommander.dll" it is dotnet.exe, which must never be linked.
+        // "dotnet RetroCommander.Desktop.dll" it is dotnet.exe, which must never be linked.
         private static bool TryGetOwnExePath(out string exePath)
         {
             exePath = Environment.ProcessPath ?? string.Empty;

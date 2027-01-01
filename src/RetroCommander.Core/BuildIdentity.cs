@@ -17,7 +17,7 @@ namespace RetroCommander.Core;
 /// <remarks>
 /// <para><b>Where the values come from</b></para>
 /// src/Directory.Build.props stamps them into every assembly at build time, by the same rules as
-/// RetroTerm, so Help, About and <c>retrocommander-cli version</c> report a build the way RetroTerm
+/// RetroTerm, so Help, About and <c>retrocommander version</c> report a build the way RetroTerm
 /// does. Nothing here holds a second copy of a version or a date.
 /// <para><b>Which assembly is read</b></para>
 /// The entry assembly, the program that was started, when it carries the stamp; otherwise this

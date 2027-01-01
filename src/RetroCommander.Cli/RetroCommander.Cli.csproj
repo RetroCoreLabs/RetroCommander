@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- retrocommander-cli: everything the RetroCommander window does, as commands for scripts and
+  <!-- retrocommander: everything the RetroCommander window does, as commands for scripts and
        for typing by hand. It is built on RetroCommander.Core, the same code the window uses, so
        the two cannot disagree about a disk. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>retrocommander-cli</AssemblyName>
+    <AssemblyName>retrocommander</AssemblyName>
     <RootNamespace>RetroCommander.Cli</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>

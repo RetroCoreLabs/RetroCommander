@@ -6,3 +6,7 @@
 *.gz binary
 *.png binary
 *.ico binary
+# Shell scripts and the files the packaging scripts fill in run on Linux and macOS, also when the
+# checkout was made on Windows: always LF line ends.
+*.sh text eol=lf
+*.template text eol=lf

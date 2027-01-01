@@ -115,7 +115,7 @@ namespace RetroCommander.Core.Services
 
         /// <summary>
         /// Gets the exact command line Windows is given for opening a file, for example
-        /// <c>"C:\Apps\RetroCommander.exe" "%1"</c>.
+        /// <c>"C:\Apps\RetroCommander.Desktop.exe" "%1"</c>.
         /// </summary>
         public string OpenCommand => "\"" + _exePath + "\" \"%1\"";
 

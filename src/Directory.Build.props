@@ -22,7 +22,7 @@
   </PropertyGroup>
 
   <!-- Build date, time and git identity, stamped into every assembly and shown in Help, About and
-       by retrocommander-cli version. The same rules as RetroTerm's src/Directory.Build.props, so
+       by retrocommander version. The same rules as RetroTerm's src/Directory.Build.props, so
        the two programs report a build the same way. BuildDate and BuildTime answer "when"; the git
        values answer "which code", and GitDirty says whether the tree had uncommitted changes. -->
   <PropertyGroup>

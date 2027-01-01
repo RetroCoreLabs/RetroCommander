@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AssemblyName>RetroCommander</AssemblyName>
+    <!-- The file is RetroCommander.Desktop(.exe); the bare name "retrocommander" belongs to the
+         command-line program (on Windows the two names would be the same file). Everything a person
+         sees still says RetroCommander: Product and AssemblyTitle are the texts Windows shows for
+         the exe (Task Manager, the taskbar's menu, the file's Details page). -->
+    <AssemblyName>RetroCommander.Desktop</AssemblyName>
+    <Product>RetroCommander</Product>
+    <AssemblyTitle>RetroCommander</AssemblyTitle>
     <RootNamespace>RetroCommander.Desktop</RootNamespace>
     <OutputType>WinExe</OutputType>
     <Nullable>enable</Nullable>
