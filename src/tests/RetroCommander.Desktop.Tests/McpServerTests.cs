@@ -219,7 +219,7 @@ namespace RetroCommander.Desktop.Tests
             }
         }
 
-        private static int FreePort()
+        internal static int FreePort()
         {
             TcpListener probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();

@@ -121,7 +121,7 @@ disk is, and reads and writes it. A file manager touches **every** driver, which
 
 ## Status
 
-The newest download is version [0.3.0](https://github.com/RetroCoreLabs/RetroCommander/releases/tag/v0.3.0).
+The newest download is version [0.3.1](https://github.com/RetroCoreLabs/RetroCommander/releases/tag/v0.3.1).
 
 | Machines | Opens | Writes and makes new disks |
 |---|---|---|

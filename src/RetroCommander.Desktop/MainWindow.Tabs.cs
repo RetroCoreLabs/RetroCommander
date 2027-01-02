@@ -146,6 +146,12 @@ public partial class MainWindow
         _leaveSettings = false;
     }
 
+    /// <summary>
+    /// Lets the window close without the question about unsaved settings, for a stop that comes from the system: nobody may
+    /// be there to answer, and the system ends a program that waits. Settings that were not saved are not kept.
+    /// </summary>
+    internal void LeaveWithoutAsking() => _leaveSettings = true;
+
     private void OnClosingWithSettings(object? sender, WindowClosingEventArgs e)
     {
         if (_leaveSettings || _settingsPage is not { HasChanges: true })

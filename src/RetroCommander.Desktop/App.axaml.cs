@@ -11,6 +11,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using RetroCommander.Desktop.Services;
 using RetroCommander.Desktop.Services.Mcp;
 using RetroCommander.Desktop.Themes;
 using RetroFrame.Avalonia.Themes;
@@ -113,6 +114,12 @@ public partial class App : Application
 
             desktop.MainWindow = window;
             StartMcp(desktop, window);
+            StopSignals signals = new StopSignals(window.Dispatcher, () =>
+            {
+                window.LeaveWithoutAsking();
+                return desktop.TryShutdown();
+            });
+            desktop.Exit += (_, _) => signals.Dispose();
 
             // After the start-up question the lifetime is already running, so it no longer shows the main window.
             if (showNow)
