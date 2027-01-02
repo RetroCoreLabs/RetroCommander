@@ -16,6 +16,7 @@ using System.IO;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 
 namespace RetroCommander.Desktop.Tests
 {
