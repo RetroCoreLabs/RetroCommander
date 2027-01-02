@@ -144,8 +144,8 @@ namespace RetroCommander.Core.Services
 
         /// <summary>
         /// The formats as a Markdown table: filesystem, machines, file types, and a mark for read,
-        /// write and new blank disk. The README's "Supported filesystems" table is this text, and a
-        /// test fails when the two differ, so the README follows RetroIO.
+        /// write and new blank disk. The table in src/docs/formats.md is this text, and a
+        /// test fails when the two differ, so that page follows RetroIO.
         /// </summary>
         /// <returns>
         /// The table, one line per format, each line ending in a line feed.

@@ -148,8 +148,8 @@ formats [--markdown]
 ```
 
 Every disk format the drivers know: the machines, the file extensions, and whether each can be
-written and made blank. `--markdown` prints the same as a Markdown table; the repository's README
-holds that table, and a test fails when the two differ.
+written and made blank. `--markdown` prints the same as a Markdown table; the page
+[Disk and file formats](../docs/formats.md) holds that table, and a test fails when the two differ.
 
 ### new
 

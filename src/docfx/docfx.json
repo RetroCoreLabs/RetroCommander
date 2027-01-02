@@ -31,11 +31,12 @@
       { "files": [ "docs/**.md", "docs/**/toc.yml" ] },
       { "files": [ "README.md" ], "src": "../..", "dest": "" },
       { "files": [ "CONTRIBUTING.md", "SECURITY.md" ], "src": "../../.github", "dest": "github" },
+      { "files": [ "tour.md", "formats.md", "building.md" ], "src": "../docs", "dest": "docs" },
       { "files": [ "RetroCommander.Desktop/README.md", "RetroCommander.Cli/README.md" ], "src": "..", "dest": "" }
     ],
     "resource": [
       { "files": [ "images/**" ] },
-      { "files": [ "docs/images/**" ], "src": "..", "dest": "src" },
+      { "files": [ "docs/images/**" ], "src": "..", "dest": "" },
       { "files": [ "LICENSE" ], "src": "../..", "dest": "" },
       { "files": [ "Assets/RetroCommander.svg", "Assets/RetroCommander.ico" ], "src": "../RetroCommander.Desktop", "dest": "images" }
     ],

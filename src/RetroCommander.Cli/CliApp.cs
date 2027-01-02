@@ -33,7 +33,7 @@ namespace RetroCommander.Cli
             "\n" +
             "  version (or --version)           which build this is: version, commit, build date and time\n" +
             "  formats [--markdown]             every disk format, with machines and what it can do\n" +
-            "                                   (--markdown: as the README's table)\n" +
+            "                                   (--markdown: as the table in the guide)\n" +
             "  new --list                       the blank disks that can be made, with their options\n" +
             "  new FILE --disk DISK [--machine MACHINE] [--set NAME=VALUE]... [--unformatted]\n" +
             "                                   make a blank disk (DISK is an id or a name from new --list)\n" +
@@ -233,7 +233,7 @@ namespace RetroCommander.Cli
         {
             if (markdown)
             {
-                // The README's table, from the same metadata.
+                // The table of src/docs/formats.md, from the same metadata.
                 _out.Write(SupportedFormats.MarkdownTable());
                 return;
             }

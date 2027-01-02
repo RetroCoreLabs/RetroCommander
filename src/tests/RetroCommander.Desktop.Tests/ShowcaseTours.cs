@@ -579,6 +579,16 @@ namespace RetroCommander.Desktop.Tests
         {
             Settle();
             List<(TextBlock Block, string Text)> changed = HideTempFolder(top);
+            // A pane's path is a text box: the same shortening, for this one picture.
+            MainWindow? main = top as MainWindow;
+            string left = main?.LeftPanelPath.Text ?? string.Empty;
+            string right = main?.RightPanelPath.Text ?? string.Empty;
+            if (main != null)
+            {
+                string root = _root.TrimEnd('\\');
+                main.LeftPanelPath.Text = Shortened(left, new[] { root });
+                main.RightPanelPath.Text = Shortened(right, new[] { root });
+            }
             Settle();
             _frame++;
             using var picture = top.CaptureRenderedFrame();
@@ -588,6 +598,11 @@ namespace RetroCommander.Desktop.Tests
             // Put every text back: the Mount window reads its address from the text it shows.
             for (int i = 0; i < changed.Count; i++)
                 changed[i].Block.Text = changed[i].Text;
+            if (main != null)
+            {
+                main.LeftPanelPath.Text = left;
+                main.RightPanelPath.Text = right;
+            }
             Settle();
         }
 
