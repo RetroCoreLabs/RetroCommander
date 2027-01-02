@@ -11,6 +11,7 @@ using System.IO;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.AspNetCore.Builder;
@@ -56,6 +57,11 @@ internal sealed class CommanderMcpServer : IAsyncDisposable
     public string Url { get; }
 
     /// <summary>
+    /// Gets whether the server is stopping or has stopped.
+    /// </summary>
+    internal bool IsStopping => _app.Lifetime.ApplicationStopping.IsCancellationRequested;
+
+    /// <summary>
     /// Starts the server.
     /// </summary>
     /// <param name="window">
@@ -75,6 +81,10 @@ internal sealed class CommanderMcpServer : IAsyncDisposable
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:" + port);
+
+        // The host's own lifetime catches the program's stop signals (SIGTERM, Ctrl+C) and then stops only this server, so
+        // the window would run on. The signals are the program's (StopSignals).
+        builder.Services.AddSingleton<IHostLifetime, LifetimeOfTheWindow>();
 
         // A client that keeps its connection open must not hold up closing the window.
         builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(1));
@@ -123,6 +133,14 @@ internal sealed class CommanderMcpServer : IAsyncDisposable
     {
         await _app.StopAsync().ConfigureAwait(false);
         await _app.DisposeAsync().ConfigureAwait(false);
+    }
+
+    // The server starts and stops with the window, by StartAsync and DisposeAsync, and by nothing else.
+    private sealed class LifetimeOfTheWindow : IHostLifetime
+    {
+        public Task WaitForStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private static bool IsPortInUse(Exception ex)
