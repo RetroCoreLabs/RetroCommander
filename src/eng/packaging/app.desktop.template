@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=@PRODUCT@
-Comment=@DESCRIPTION@
-Exec=@WINDOW_FILE@ %f
-Icon=@LOWER_NAME@
-Terminal=false
-Categories=@CATEGORIES@
-StartupWMClass=@WM_CLASS@

@@ -18,10 +18,10 @@
 #            The publish switches are the ones build.ps1 uses; read the comment there before
 #            changing any of them. PublishTrimmed is deliberately NOT set: Avalonia resolves types
 #            by reflection and trimming breaks the app at run time, not at build time.
-#            Two programs are published, each into a folder of its own so "exactly one file" can
-#            be checked for each: the window program (RetroCommander.Desktop, the file people
-#            start from an icon) and the command-line program (retrocommander, the name people
-#            type). The packaging scripts in src/eng then make the one download for the system:
+#            Two programs are published into one folder, which must hold exactly those two files:
+#            the window program (RetroCommander.Desktop, the file people start from an icon) and
+#            the command-line program (retrocommander, the name people type). The packaging
+#            scripts then make the one download for the system:
 #              package-windows.sh  RetroCommander-win-x64.zip: RetroCommander.Desktop.exe and
 #                                  retrocommander.exe
 #              package-linux.sh    RetroCommander-linux-x64.tar.gz: RetroCommander.Desktop,
@@ -31,8 +31,9 @@
 #              package-macos.sh    RetroCommander-osx-*.tar.gz: the bundle RetroCommander.app
 #                                  (macOS takes the shown name and the icon from it) and
 #                                  retrocommander beside it
-#            The scripts and the templates in src/eng/packaging name no product: every name is an
-#            argument in the Package step below, so another Retro program can use them as they are.
+#            The scripts are the ones every Retro program uses: RetroFrame, src/eng/app-packaging.
+#            They name no product: every name is an argument in the Package step below. The feed
+#            job hands them over from the same RetroFrame as the packages.
 #
 #   release  Runs once, after every publish job succeeded, and attaches the four files to the
 #            release for the tag. One failed platform means no release at all. It runs for a v*
@@ -98,6 +99,12 @@ jobs:
           name: retroio-feed
           path: feed/*.nupkg
           if-no-files-found: error
+      # The packaging scripts, from the same RetroFrame as the packages.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-packaging
+          path: retroframe/src/eng/app-packaging/*
+          if-no-files-found: error
 
   test:
     needs: feed
@@ -130,7 +137,7 @@ jobs:
       matrix:
         include:
           # asset is the one file each runner hands to the release job. package is the script in
-          # src/eng that makes it (package-<package>.sh). exe is what the system puts after a
+          # app-packaging that makes it (package-<package>.sh). exe is what the system puts after a
           # program's name.
           - os: windows-latest
             rid: win-x64
@@ -162,10 +169,6 @@ jobs:
       COMMAND_FILE: retrocommander${{ matrix.exe }}
       DESCRIPTION: Dual-pane file manager for retro disk images
       BUNDLE_ID: io.github.retrocorelabs.retrocommander
-      # The class RetroCommander's windows report on Linux (X11 WM_CLASS). Avalonia.X11 sets it to
-      # the name of the program's assembly unless the program sets X11PlatformOptions.WmClass,
-      # and Program.cs does not. Change this when either of the two changes.
-      WM_CLASS: RetroCommander.Desktop
       # The oldest macOS the .NET version in src/global.json (.NET 11) supports: macOS 15, from
       # https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md
       # Look it up again when global.json moves to another .NET version.
@@ -179,6 +182,10 @@ jobs:
         with:
           name: retroio-feed
           path: ${{ runner.temp }}/localfeed
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-packaging
+          path: ${{ runner.temp }}/app-packaging
       - name: Point the local feed at the RetroIO packages
         shell: pwsh
         run: dotnet nuget update source local --source "${{ runner.temp }}/localfeed" --configfile src/nuget.config
@@ -206,12 +213,11 @@ jobs:
       # Only the two programs are published, one project at a time. A bare `dotnet publish` on the
       # solution would also publish the test projects. -p:Version overrides VersionPrefix from
       # Directory.Build.props and sets the assembly, file and informational versions together.
-      # Each program goes into a folder of its own (out/<rid>/window and out/<rid>/command), so
-      # the packaging script can check that each publish gave exactly one file.
+      # Both go into out/<rid>; the packaging script checks that it holds exactly those two files.
       - name: Publish the window program
         run: >
           dotnet publish src/RetroCommander.Desktop/RetroCommander.Desktop.csproj
-          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}/window
+          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}
           -p:Version=${{ steps.ver.outputs.version }}
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
@@ -223,7 +229,7 @@ jobs:
       - name: Publish the command-line program
         run: >
           dotnet publish src/RetroCommander.Cli/RetroCommander.Cli.csproj
-          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}/command
+          -c Release -r ${{ matrix.rid }} --self-contained true -o out/${{ matrix.rid }}
           -p:Version=${{ steps.ver.outputs.version }}
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
@@ -238,47 +244,30 @@ jobs:
         shell: bash
         run: |
           set -e
-          said=$(out/${{ matrix.rid }}/command/${COMMAND_FILE} version)
+          said=$(out/${{ matrix.rid }}/${COMMAND_FILE} version)
           echo "$said"
           case "$said" in
             "retrocommander ${{ steps.ver.outputs.version }},"*) ;;
             *) echo "expected it to start with: retrocommander ${{ steps.ver.outputs.version }},"; exit 1 ;;
           esac
-      # Each script first checks that each publish folder holds ONE file with the expected name.
-      # The RetroIO code is inside it, so a loose .dll, .pdb or second file there means a publish
-      # switch above stopped working: the script fails rather than ship it.
-      - name: Package (Windows)
-        if: matrix.package == 'windows'
-        shell: bash
-        run: >
-          bash src/eng/package-windows.sh
-          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
-          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
-          --output out/${{ matrix.asset }}
-      - name: Package (Linux)
-        if: matrix.package == 'linux'
-        shell: bash
-        run: >
-          bash src/eng/package-linux.sh
-          --product "$PRODUCT" --app-id "$BUNDLE_ID" --description "$DESCRIPTION"
-          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
-          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
-          --icon-png src/RetroCommander.Desktop/Assets/RetroCommander-256.png
-          --wm-class "$WM_CLASS" --categories "System;FileManager;"
-          --output out/${{ matrix.asset }}
-      # The icon: iconutil builds RetroCommander.icns from the pictures in Assets. There is no
+      # The script first checks that the folder holds exactly the two programs. The RetroIO code is
+      # inside them, so a loose .dll, .pdb or any other file there means a publish switch above
+      # stopped working: the script fails rather than ship it.
+      # The macOS icon: iconutil builds RetroCommander.icns from the pictures in Assets. There is no
       # 1024 x 1024 picture, so icon_512x512@2x is left out (the script says so in the log).
-      - name: Package (macOS)
-        if: matrix.package == 'macos'
+      - name: Package
         shell: bash
-        run: >
-          bash src/eng/package-macos.sh
-          --product "$PRODUCT" --bundle-id "$BUNDLE_ID"
-          --version "${{ steps.ver.outputs.version }}" --min-macos "$MIN_MACOS"
-          --window-dir out/${{ matrix.rid }}/window --window-file "$WINDOW_FILE"
-          --command-dir out/${{ matrix.rid }}/command --command-file "$COMMAND_FILE"
-          --icon-pattern "src/RetroCommander.Desktop/Assets/RetroCommander-{size}.png"
-          --output out/${{ matrix.asset }}
+        run: |
+          set -e
+          assets=src/RetroCommander.Desktop/Assets
+          args=(--from "out/${{ matrix.rid }}" --window "$WINDOW_FILE|$PRODUCT|$BUNDLE_ID|$DESCRIPTION"
+            --command "$COMMAND_FILE" --output "out/${{ matrix.asset }}")
+          case ${{ matrix.package }} in
+            linux) args+=(--icon-png "$assets/RetroCommander-256.png" --categories "System;FileManager;") ;;
+            macos) args+=(--icon-pattern "$assets/RetroCommander-{size}.png"
+                     --version "${{ steps.ver.outputs.version }}" --min-macos "$MIN_MACOS") ;;
+          esac
+          bash "$RUNNER_TEMP/app-packaging/package-${{ matrix.package }}.sh" "${args[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: RetroCommander-${{ matrix.rid }}
