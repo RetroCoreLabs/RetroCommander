@@ -21,7 +21,7 @@ public class LoggingConfiguration
     /// </remarks>
     public string LogFilePath { get; set; } =
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Configuration.UserDataFolders.Local,
             "RetroCommander",
             "Logs",
             $"retrocommander-{DateTime.UtcNow:yyyyMMdd}.log");

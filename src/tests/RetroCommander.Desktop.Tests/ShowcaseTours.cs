@@ -24,6 +24,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroFrame.Avalonia.Themes;
 
@@ -292,7 +293,7 @@ namespace RetroCommander.Desktop.Tests
                 for (int i = 1; i < disks.Length; i++)
                 {
                     w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "left" });
-                    MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text == "Windows" && Rows(w, true) > 3);
+                    MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text == NativeFileSystemPanel.SystemName && Rows(w, true) > 3);
                     OpenInPane(w, disks[i], left: true);
                     Frame(w);
                     ListingFrame(w);
@@ -344,7 +345,7 @@ namespace RetroCommander.Desktop.Tests
             Frame(w);
             w.Commands["ui.pane.enter"].Invoke(new[] { side });
             TextBlock fs = left ? w.LeftPanelFsType : w.RightPanelFsType;
-            Assert.That(MainWindowTestHost.PollUntil(() => Asks(w) || fs.Text != "Windows" || HasError(w)), Is.True, image + " asks or opens: " + w.Frame.StatusText + OpenWindows(w));
+            Assert.That(MainWindowTestHost.PollUntil(() => Asks(w) || fs.Text != NativeFileSystemPanel.SystemName || HasError(w)), Is.True, image + " asks or opens: " + w.Frame.StatusText + OpenWindows(w));
             if (Asks(w))
             {
                 Window? asking = AskingWindow(w);
@@ -358,7 +359,7 @@ namespace RetroCommander.Desktop.Tests
                 }
                 Assert.That(Answered(w), Is.True, image + ": Mount pressed");
             }
-            Assert.That(MainWindowTestHost.PollUntil(() => fs.Text != "Windows" || HasError(w)), Is.True, image + " in the " + side + " pane: " + w.Frame.StatusText + OpenWindows(w));
+            Assert.That(MainWindowTestHost.PollUntil(() => fs.Text != NativeFileSystemPanel.SystemName || HasError(w)), Is.True, image + " in the " + side + " pane: " + w.Frame.StatusText + OpenWindows(w));
             Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, image + ": the error strip");
             MainWindowTestHost.PollUntil(() => Rows(w, left) > 0);
             Settle();

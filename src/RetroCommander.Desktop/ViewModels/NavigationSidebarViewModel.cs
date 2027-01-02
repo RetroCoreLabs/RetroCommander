@@ -235,16 +235,9 @@ namespace RetroCommander.Desktop.ViewModels
         {
             try
             {
-                // Add system drives
-                var drives = DriveInfo.GetDrives()
-                    .Where(d => d.IsReady && d.DriveType == DriveType.Fixed)
-                    .OrderBy(d => d.Name);
-
-                foreach (var drive in drives)
-                {
-                    var item = SidebarItemViewModel.CreateDrive(drive.Name[0].ToString(), drive.Name);
-                    ThisPcSection.Items.Add(item);
-                }
+                List<string> disks = HostDisks.Find();
+                for (int i = 0; i < disks.Count; i++)
+                    ThisPcSection.Items.Add(SidebarItemViewModel.CreateDrive(disks[i]));
             }
             catch (Exception)
             {

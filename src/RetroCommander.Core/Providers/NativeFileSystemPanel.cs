@@ -44,6 +44,15 @@ public class NativeFileSystemPanel : IFileSystemPanel
     public string Id { get; }
 
     /// <summary>
+    /// Gets the name of the system this program runs on, shown for a folder of this computer.
+    /// </summary>
+    public static string SystemName { get; } =
+        OperatingSystem.IsWindows() ? "Windows"
+        : OperatingSystem.IsMacOS() ? "macOS"
+        : OperatingSystem.IsLinux() ? "Linux"
+        : "This computer";
+
+    /// <summary>
     /// Gets a <c>file:///</c> URN built from the current path, with backslashes turned into forward slashes.
     /// </summary>
     public string VolumeUrn => FileUrn.FromPath(_currentPath);
@@ -59,7 +68,8 @@ public class NativeFileSystemPanel : IFileSystemPanel
     public string DisplayName => _currentPath;
 
     /// <summary>
-    /// Gets the file system type name, always <c>Windows</c>.
+    /// Gets the file system type, always <c>Windows</c>, on every system. It is a key that other code compares with; the
+    /// name to show is <see cref="SystemName"/>.
     /// </summary>
     public string FileSystemType { get; }
 

@@ -910,7 +910,7 @@ public partial class MainWindow : Window
 
             ShowDamage(LeftDamageStrip, LeftDamageText, _leftPanel);
             LeftPanelPath.Text = _leftPanel.CurrentPath;
-            LeftPanelFsType.Text = _leftPanel.FileSystemType;
+            LeftPanelFsType.Text = PanelAbilities.FileSystemName(_leftPanel);
             LeftPanelStatus.Text = PaneStatus("Left", _leftEntries.Count, _leftPanel);
             SetStatus($"Left panel: {_leftEntries.Count} items displayed");
 
@@ -969,7 +969,7 @@ public partial class MainWindow : Window
 
             ShowDamage(RightDamageStrip, RightDamageText, _rightPanel);
             RightPanelPath.Text = _rightPanel.CurrentPath;
-            RightPanelFsType.Text = _rightPanel.FileSystemType;
+            RightPanelFsType.Text = PanelAbilities.FileSystemName(_rightPanel);
             RightPanelStatus.Text = PaneStatus("Right", _rightEntries.Count, _rightPanel);
             SetStatus($"Right panel: {_rightEntries.Count} items displayed");
 
@@ -2190,7 +2190,7 @@ public partial class MainWindow : Window
 
         if (panel is not DriverAdapterFileSystemPanel adapter || adapter.Driver == null)
         {
-            SetError($"Disk Info: '{panel.FileSystemType}' panels do not expose a disk image.");
+            SetError($"Disk Info: '{PanelAbilities.FileSystemName(panel)}' panels do not expose a disk image.");
             return;
         }
 
@@ -3007,7 +3007,7 @@ File Viewer (F3):
         }
         catch (NotSupportedException)
         {
-            SetError($"Cannot create directory: {activePanel.FileSystemType} does not support it");
+            SetError($"Cannot create directory: {PanelAbilities.FileSystemName(activePanel)} does not support it");
         }
         catch (Exception ex)
         {

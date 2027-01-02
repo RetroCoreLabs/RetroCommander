@@ -280,7 +280,7 @@ namespace RetroCommander.Desktop.Tests
         {
             string root = System.IO.Path.GetPathRoot(System.IO.Path.GetTempPath())!;
             System.DateTime now = System.DateTime.Now;
-            Assert.That(ViewModels.SidebarItemViewModel.CreateDrive("C", root).Kind, Is.EqualTo(ItemKind.Drive));
+            Assert.That(ViewModels.SidebarItemViewModel.CreateDrive(root).Kind, Is.EqualTo(ItemKind.Drive));
             Assert.That(ViewModels.SidebarItemViewModel.CreateUserFolder("Home", root + "home").Kind, Is.EqualTo(ItemKind.UserFolder));
             Assert.That(ViewModels.SidebarItemViewModel.CreateMount("a", "urn", "NDFS").Kind, Is.EqualTo(ItemKind.Mount));
             Assert.That(ViewModels.SidebarItemViewModel.CreateServer("a", "SFTP").Kind, Is.EqualTo(ItemKind.Server));

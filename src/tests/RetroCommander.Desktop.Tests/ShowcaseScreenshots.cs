@@ -23,6 +23,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroFrame.Avalonia.Themes;
 using RetroIO.Storage.Core;
@@ -157,7 +158,7 @@ namespace RetroCommander.Desktop.Tests
             // An NDFS disc first shows its disk information and waits for Mount to be pressed.
             MainWindowTestHost.PollUntil(() => Answered(window) || (window.Frame.StatusText ?? string.Empty).Contains("Mounted " + Path.GetFileName(image)) || (window.Frame.ErrorMessage ?? string.Empty).Length > 0);
             MainWindowTestHost.PollUntil(() => (window.Frame.StatusText ?? string.Empty).Contains("Mounted " + Path.GetFileName(image)) || (window.Frame.ErrorMessage ?? string.Empty).Length > 0);
-            MainWindowTestHost.PollUntil(() => window.LeftPanelFsType.Text != "Windows" && LeftRows(window) >= 2);
+            MainWindowTestHost.PollUntil(() => window.LeftPanelFsType.Text != NativeFileSystemPanel.SystemName && LeftRows(window) >= 2);
 
             // A picture must show the made-up disk, never one of the user's real folders, which is
             // what the left pane falls back to when the image does not open.
