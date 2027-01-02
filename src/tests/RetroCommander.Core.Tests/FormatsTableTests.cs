@@ -13,10 +13,10 @@ using RetroCommander.Core.Services;
 namespace RetroCommander.Core.Tests
 {
     /// <summary>
-    /// The README's "Supported filesystems" table is made from RetroIO's own descriptions of each
+    /// The table of src/docs/formats.md is made from RetroIO's own descriptions of each
     /// format (<see cref="SupportedFormats.MarkdownTable"/>, also printed by
     /// <c>retrocommander formats --markdown</c>). When a format is added, or a format learns to
-    /// write, this test fails until the README is updated with that command's output.
+    /// write, this test fails until that page is updated with that command's output.
     /// </summary>
     public class FormatsTableTests
     {
@@ -24,18 +24,18 @@ namespace RetroCommander.Core.Tests
         private const string End = "<!-- end of generated table -->";
 
         [Test]
-        public void TheReadmeTable_IsTheTableTheFormatListMakes()
+        public void TheFormatsPage_HasTheTableTheFormatListMakes()
         {
-            string readme = File.ReadAllText(ReadmePath()).Replace("\r\n", "\n", StringComparison.Ordinal);
-            int start = readme.IndexOf(Start, StringComparison.Ordinal);
-            Assert.That(start, Is.GreaterThanOrEqualTo(0), "the README has the start marker of the generated table");
+            string page = File.ReadAllText(FormatsPagePath()).Replace("\r\n", "\n", StringComparison.Ordinal);
+            int start = page.IndexOf(Start, StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0), "src/docs/formats.md has the start marker of the generated table");
             start += Start.Length;
-            int end = readme.IndexOf(End, start, StringComparison.Ordinal);
-            Assert.That(end, Is.GreaterThan(start), "the README has the end marker of the generated table");
+            int end = page.IndexOf(End, start, StringComparison.Ordinal);
+            Assert.That(end, Is.GreaterThan(start), "src/docs/formats.md has the end marker of the generated table");
 
-            string inReadme = readme.Substring(start, end - start);
-            Assert.That(inReadme, Is.EqualTo(SupportedFormats.MarkdownTable()),
-                "the README's table is out of date: put the output of 'retrocommander formats --markdown' between the two markers");
+            string onPage = page.Substring(start, end - start);
+            Assert.That(onPage, Is.EqualTo(SupportedFormats.MarkdownTable()),
+                "the table in src/docs/formats.md is out of date: put the output of 'retrocommander formats --markdown' between the two markers");
         }
 
         [Test]
@@ -53,21 +53,20 @@ namespace RetroCommander.Core.Tests
             Assert.That(lines, Is.EqualTo(SupportedFormats.List().Length + 2), "a header line, a rule line, and one line per format");
         }
 
-        // The repository's README.md: the first folder above the test's own that holds both it and
-        // the src folder.
-        private static string ReadmePath()
+        // src/docs/formats.md: looked for in the first folder above the test's own that holds docs/formats.md.
+        private static string FormatsPagePath()
         {
             DirectoryInfo? folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             while (folder != null)
             {
-                string readme = Path.Combine(folder.FullName, "README.md");
-                if (File.Exists(readme) && Directory.Exists(Path.Combine(folder.FullName, "src")))
+                string page = Path.Combine(folder.FullName, "docs", "formats.md");
+                if (File.Exists(page))
                 {
-                    return readme;
+                    return page;
                 }
                 folder = folder.Parent;
             }
-            Assert.Fail("no README.md with a src folder beside it above " + TestContext.CurrentContext.TestDirectory);
+            Assert.Fail("no docs/formats.md above " + TestContext.CurrentContext.TestDirectory);
             return string.Empty;
         }
     }

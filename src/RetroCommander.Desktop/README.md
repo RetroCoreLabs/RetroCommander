@@ -27,7 +27,7 @@ it is wrong.
 - **Browsing and extracting** from any format RetroIO reads.
 - **Copying between formats**, with file properties kept in a `.xat` side file when the copy goes into a folder.
 - **Creating blank images** — every format marked **New disk** in the
-  [Supported filesystems](https://github.com/RetroCoreLabs/RetroCommander#supported-filesystems) table — that are
+  [Disk and file formats](../docs/formats.md#disk-and-file-formats) table — that are
   formatted, not merely zeroed.
 - Inspecting an NDFS pack: disc information, users, quotas.
 - Viewing and editing a file in place.
@@ -69,6 +69,45 @@ it is wrong.
 | **Edit File** | Change it |
 | **Name not allowed** | Copying into a folder on this computer a file whose name the system does not allow (a Commodore name with PETSCII graphics, which reads as `?`; a `*` or `/`; on Windows also a name ending in a space or dot, or a device name such as `CON`). It says why and offers the name with each bad character turned into `_`; type another name, or Cancel to skip that file |
 | **Settings** | A tab beside the files, with its sections on the left; the last one, About, shows the version. The theme and the viewer font size apply at once; everything else is written by Save, and leaving with unsaved changes asks first |
+
+## Opening a disk image from Explorer
+
+Start RetroCommander with a disk image as its argument - `RetroCommander.Desktop.exe "Game Disk 1.d64"`, or a
+double-click on a linked file - and it mounts the image in the left pane and opens the image's folder
+in the right pane. Every extension a RetroIO driver declares works this way.
+
+On Windows, **Settings > File associations** lists those extensions with a tick box each. A tick
+links the extension to this copy of RetroCommander when you press Save, for the current user only
+(no administrator rights needed); removing the tick removes the link and leaves any other program's
+claim on the extension alone. If Windows has a default app chosen for an extension through its own
+"Open with" dialog, that choice still wins.
+
+## Copying between filesystems that do not agree
+
+```mermaid
+flowchart TB
+    SRC2["A file on an NDFS image<br/>owner, access, dates"]
+    ASK{"Where does<br/>the copy go?"}
+    DISK["Another disk image<br/>keeps the properties it understands"]
+    XATF["A folder on the PC<br/>NAME.EXT.xat beside the file"]
+    BACK["Copied onto a disk again:<br/>the .xat is read and its<br/>properties set on the new file"]
+
+    SRC2 --> ASK
+    ASK -->|"a disk"| DISK
+    ASK -->|"a folder"| XATF --> BACK
+
+    classDef media fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
+    classDef q     fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#000
+    classDef ok    fill:#4CAF50,stroke:#2E7D32,stroke-width:2px,color:#fff
+
+    class SRC2 media
+    class ASK q
+    class DISK,XATF,BACK ok
+```
+
+Each disk's driver says which file properties it keeps, and RetroIO's `FileCopy` carries them. A `.xat` is a small
+JSON file; what each filesystem puts in it, and what comes back from it, is in
+[File properties and .xat files](../RetroCommander.Cli/README.md#file-properties-and-xat-files).
 
 ## Connecting to a server
 

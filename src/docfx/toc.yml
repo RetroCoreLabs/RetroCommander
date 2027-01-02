@@ -4,10 +4,16 @@
   items:
   - name: Overview
     href: ../../README.md
-  - name: The application
+  - name: The tour
+    href: ../docs/tour.md
+  - name: Disk and file formats
+    href: ../docs/formats.md
+  - name: The window program
     href: ../RetroCommander.Desktop/README.md
-  - name: The command-line tool
+  - name: The command-line program
     href: ../RetroCommander.Cli/README.md
+  - name: Building RetroCommander
+    href: ../docs/building.md
   - name: Contributing
     href: ../../.github/CONTRIBUTING.md
   - name: Security

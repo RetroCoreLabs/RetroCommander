@@ -91,6 +91,22 @@ namespace RetroCommander.Desktop.Tests
             }, "/CBM", "sidtester.prg");
         }
 
+        [AvaloniaTest]
+        [Category("RealNetwork")]
+        public void FrontPageServer()
+        {
+            // The same server in the smaller window of the front page pictures (ShowcaseFrontPage.cs).
+            _small = true;
+            ServerTour("front-server", "tnfs", new Dictionary<string, string>
+            {
+                ["host"] = "tnfs.fujinet.online",
+                ["transport"] = "udp",
+            }, "/CBM", "sidtester.prg");
+        }
+
+        // The smaller window, without the side panel.
+        private bool _small;
+
         private Dictionary<string, string>? _shared;
 
         private static Dictionary<string, string> Login(string kind)
@@ -120,9 +136,11 @@ namespace RetroCommander.Desktop.Tests
             if (_shared != null)
                 w.SharedSettings.Set(kind, _shared);
             _windows.Add(w);
-            w.Width = 1280;
-            w.Height = 760;
+            w.Width = _small ? 1120 : 1280;
+            w.Height = _small ? 630 : 760;
             w.Show();
+            if (_small)
+                w.Commands["ui.sidepanel.set"].Invoke(new[] { "hidden" });
             w.Commands["ui.pane.goto"].Invoke(new[] { received, "left" });
             w.Commands["ui.pane.goto"].Invoke(new[] { received, "right" });
             Assert.That(MainWindowTestHost.PollUntil(() => w.RightPanelPath.Text == received), Is.True);

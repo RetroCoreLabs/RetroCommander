@@ -36,10 +36,13 @@ Console.WriteLine($"{panel.DisplayName} ({panel.FileSystemType}), read-only: {pa
 
 ## Where to go next
 
-- [Overview](https://github.com/RetroCoreLabs/RetroCommander/blob/main/README.md) - what it does, the formats it reads, opening a disk image from
-  Explorer, and copying between filesystems that do not agree.
-- [The application](../RetroCommander.Desktop/README.md) - the windows and dialogs, and opening an
-  unknown image.
+- [Overview](https://github.com/RetroCoreLabs/RetroCommander/blob/main/README.md) - what it does, and the way from the download to
+  the first copied file.
+- [The tour](../docs/tour.md) - a short recording for each kind of disk and server.
+- [Disk and file formats](../docs/formats.md) - what it opens, and what it can write.
+- [The window program](../RetroCommander.Desktop/README.md) - the windows and dialogs, connecting to a server, opening a
+  disk image from Explorer, and copying between filesystems that do not agree.
+- [Building RetroCommander](../docs/building.md) - from the source code to a working program.
 - [API reference](api/index.md) - every namespace, type and member.
 - [The repository](https://github.com/RetroCoreLabs/RetroCommander) - source, releases and the
   README.
