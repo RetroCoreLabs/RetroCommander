@@ -16,6 +16,7 @@ using System.IO;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 
 namespace RetroCommander.Desktop.Tests
 {
@@ -118,7 +119,7 @@ namespace RetroCommander.Desktop.Tests
         private void BackToFolder(MainWindow w)
         {
             w.Commands["ui.pane.goto"].Invoke(new[] { _disks, "left" });
-            Assert.That(MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text == "Windows" && Rows(w, true) > 3), Is.True, "back in the folder of disks");
+            Assert.That(MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text == NativeFileSystemPanel.SystemName && Rows(w, true) > 3), Is.True, "back in the folder of disks");
             w.Commands["ui.pane.activate"].Invoke(new[] { "left" });
             Settle();
         }

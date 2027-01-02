@@ -361,7 +361,7 @@ public partial class MainWindow
         return new JsonObject
         {
             ["path"] = PanelOf(left)?.CurrentPath,
-            ["fileSystem"] = PanelOf(left)?.FileSystemType,
+            ["fileSystem"] = PanelOf(left) is { } shown ? Core.Services.PanelAbilities.FileSystemName(shown) : null,
             ["summary"] = (left ? LeftPanelStatus : RightPanelStatus).Text,
             ["damage"] = (left ? LeftDamageStrip : RightDamageStrip).IsVisible ? (left ? LeftDamageText : RightDamageText).Text : null,
             ["canGoBack"] = (left ? BtnLeftBack : BtnRightBack).IsEnabled,

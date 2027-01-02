@@ -67,7 +67,21 @@ namespace RetroCommander.Core.Services
 
             return panel.IsReadOnly
                 ? "Cannot " + what + ": filesystem is read-only"
-                : "Cannot " + what + " here: " + panel.FileSystemType + " does not support it in this place";
+                : "Cannot " + what + " here: " + FileSystemName(panel) + " does not support it in this place";
+        }
+
+        /// <summary>
+        /// Gets the name to show for the kind of file system a panel is on.
+        /// </summary>
+        /// <param name="panel">
+        /// The panel.
+        /// </param>
+        /// <returns>
+        /// The name of this computer's system for a folder on it, else the panel's own file system type.
+        /// </returns>
+        public static string FileSystemName(IFileSystemPanel panel)
+        {
+            return panel is NativeFileSystemPanel ? NativeFileSystemPanel.SystemName : panel.FileSystemType;
         }
     }
 }

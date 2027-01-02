@@ -25,6 +25,7 @@ using System.IO;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 using RetroIO.Storage.Core;
 using RetroIO.Storage.Core.FileSources;
@@ -158,7 +159,7 @@ namespace RetroCommander.Desktop.Tests
             Settle();
             Save(open);
             w.Commands["ui.dialog.answer"].Invoke(new[] { "Open" });
-            Assert.That(MainWindowTestHost.PollUntil(() => (AskingWindow(w) == null && w.LeftPanelFsType.Text != "Windows") || HasError(w)), Is.True,
+            Assert.That(MainWindowTestHost.PollUntil(() => (AskingWindow(w) == null && w.LeftPanelFsType.Text != NativeFileSystemPanel.SystemName) || HasError(w)), Is.True,
                 kind + " opens: " + w.Frame.StatusText + OpenWindows(w));
             Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, kind + ": the error strip");
             MainWindowTestHost.PollUntil(() => Rows(w, true) > 0);

@@ -439,7 +439,7 @@ namespace RetroCommander.Cli
             {
                 if (panel is not DriverAdapterFileSystemPanel adapter || adapter.Driver == null)
                 {
-                    throw new CliException("'" + panel.FileSystemType + "' volumes are not disk images; info has nothing to show");
+                    throw new CliException("'" + PanelAbilities.FileSystemName(panel) + "' volumes are not disk images; info has nothing to show");
                 }
 
                 // The same builder the Disk Info window draws from, so both show the same facts.

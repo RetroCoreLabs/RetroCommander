@@ -26,7 +26,7 @@ public class CacheConfiguration
     /// </summary>
     public string CacheDirectory { get; set; } =
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Configuration.UserDataFolders.Local,
             "RetroCommander",
             "Cache");
 

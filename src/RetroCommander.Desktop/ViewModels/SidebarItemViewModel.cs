@@ -215,26 +215,22 @@ namespace RetroCommander.Desktop.ViewModels
         }
 
         /// <summary>
-        /// Builds a <see cref="SidebarItemType.Drive"/> item named after
-        /// <paramref name="driveLetter"/> with a colon, for example <c>C:</c>.
+        /// Builds a <see cref="SidebarItemType.Drive"/> item with the short name of the disk, for example <c>C:</c>.
         /// </summary>
-        /// <param name="driveLetter">
-        /// The drive letter, without the colon.
-        /// </param>
         /// <param name="path">
         /// The root path of the drive.
         /// </param>
         /// <returns>
         /// The new drive item.
         /// </returns>
-        public static SidebarItemViewModel CreateDrive(string driveLetter, string path)
+        public static SidebarItemViewModel CreateDrive(string path)
         {
             return new SidebarItemViewModel
             {
-                Name = $"{driveLetter}:",
+                Name = Core.Services.HostDisks.NameOf(path),
                 Path = path,
                 ItemType = SidebarItemType.Drive,
-                Tooltip = $"Local drive {driveLetter}:"
+                Tooltip = "Local disk: " + path
             };
         }
 

@@ -11,6 +11,7 @@ using System.IO;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
+using RetroCommander.Core.Providers;
 using RetroCommander.Core.Services;
 
 namespace RetroCommander.Desktop.Tests
@@ -30,6 +31,45 @@ namespace RetroCommander.Desktop.Tests
         // Mount waits for the search, so the first partition is still the one opened.
         [AvaloniaTest]
         public void MountPressedAtOnce_StillOpensTheFirstPartition() => OpenTheDisk(waitForThePartition: false);
+
+        // The badge over a pane names the system the program runs on, not Windows on every computer; the side panel lists each
+        // disk of this computer once, with a name of its own.
+        [AvaloniaTest]
+        public void AFolderOnThisComputer_ShowsItsSystem_AndEachDiskIsListedOnce()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "RetroCommander HostTests " + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            MainWindow? w = null;
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "a.txt"), "a");
+                w = new MainWindow(Path.Combine(folder, "test.log"));
+                w.Show();
+                w.Commands["ui.pane.goto"].Invoke(new[] { folder, "left" });
+                Assert.That(MainWindowTestHost.PollUntil(() => Rows(w) > 0), Is.True, "the folder is listed");
+
+                string system = OperatingSystem.IsLinux() ? "Linux" : OperatingSystem.IsMacOS() ? "macOS" : "Windows";
+                Assert.That(w.LeftPanelFsType.Text, Is.EqualTo(system));
+
+                List<string> names = new List<string>();
+                foreach (ViewModels.SidebarItemViewModel disk in w.NavigationSidebar.ViewModel.ThisPcSection.Items)
+                    names.Add(disk.Name);
+                Assert.That(names, Is.Not.Empty);
+                Assert.That(names, Is.Unique);
+                if (OperatingSystem.IsLinux())
+                    Assert.That(names, Does.Contain("/"));
+            }
+            finally
+            {
+                w?.Close();
+                Dispatcher.UIThread.RunJobs();
+                MainWindowTestHost.PollUntil(() =>
+                {
+                    try { Directory.Delete(folder, true); return true; }
+                    catch (IOException) { return false; }
+                });
+            }
+        }
 
         private static void OpenTheDisk(bool waitForThePartition)
         {
@@ -58,9 +98,9 @@ namespace RetroCommander.Desktop.Tests
                 }
                 w.Commands["ui.dialog.answer"].Invoke(new[] { "Mount" });
 
-                Assert.That(MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text != "Windows" || (w.Frame.ErrorMessage ?? string.Empty).Length > 0), Is.True);
+                Assert.That(MainWindowTestHost.PollUntil(() => w.LeftPanelFsType.Text != NativeFileSystemPanel.SystemName || (w.Frame.ErrorMessage ?? string.Empty).Length > 0), Is.True);
                 Assert.That(w.Frame.ErrorMessage ?? string.Empty, Is.Empty, "the error strip");
-                Assert.That(w.LeftPanelFsType.Text, Is.Not.EqualTo("Windows"), "the disk is open in the left pane");
+                Assert.That(w.LeftPanelFsType.Text, Is.Not.EqualTo(NativeFileSystemPanel.SystemName), "the disk is open in the left pane");
             }
             finally
             {

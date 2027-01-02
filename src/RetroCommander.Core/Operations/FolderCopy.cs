@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using RetroCommander.Core.Abstractions;
 using RetroCommander.Core.Providers;
+using RetroCommander.Core.Services;
 
 namespace RetroCommander.Core.Operations;
 
@@ -79,7 +80,7 @@ public sealed class FolderCopy
         DriverAdapterFileSystemPanel disk => new DriverAdapterFileSystemPanel(disk.Id, disk.Driver, disk.VolumeUrn),
         FileSourcePanel source => new FileSourcePanel(source.Id, source.Source, source.VolumeUrn, source.IsRemote),
         NativeFileSystemPanel host => new NativeFileSystemPanel(host.Id, host.CurrentPath),
-        _ => throw new NotSupportedException("folders of a " + panel.FileSystemType + " panel cannot be copied"),
+        _ => throw new NotSupportedException("folders of a " + PanelAbilities.FileSystemName(panel) + " panel cannot be copied"),
     };
 
     /// <summary>
